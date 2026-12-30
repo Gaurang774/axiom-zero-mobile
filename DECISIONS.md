@@ -74,3 +74,13 @@
   - Android Back button uses an overlay stack (`src/navigation/overlayStack.ts`) so open dialogs/sheets dismiss before popping navigation routes.
 - **Status:** Approved & implemented in M2.
 
+## ADR-012: M3.1 Citizen Localization, Draft Guard & Backend Discrepancies
+- **Decision:**
+  - Lightweight typed dictionary (`src/i18n/citizen.ts`) supports English (`en`), Marathi (`mr`), and Hindi (`hi`) interface text with zero extra i18n library overhead. Interface language persists in `@capacitor/preferences` (non-sensitive setting), while complaint language (`en | mr | hi | mixed`) remains strictly independent.
+  - Hide fixed `BottomNav` while any `INPUT`/`TEXTAREA` is focused or `window.visualViewport` shrinks > `140px`, preventing soft-keyboard overlap observed on `CPH2661`.
+  - `ConfirmDialog` stacks vertically (`flex-col`) on mobile so safe cancel/keep actions sit above destructive actions.
+  - Citizen text intake enforces the verified backend limit (`MAX_TEXT_CHARS = 2000`) rather than the website textarea's `1000` display cap.
+  - **Audit discrepancy noted (security):** Web `index.html:831` attaches `sessionStorage.officerToken` on `GET /api/grievances/{id}` if present. Mobile **strictly refuses** to attach officer tokens to citizen requests.
+  - **Audit discrepancy noted (schema):** Web `index.html` references `langfuse_trace_url` and `audit_logs` on submission/tracking where present, whereas `serialize_citizen_submission()` and `serialize_citizen_ticket()` omit them; mobile follows the citizen-safe serializer contract strictly.
+- **Status:** Implemented in M3.1.
+
