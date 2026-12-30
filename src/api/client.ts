@@ -449,6 +449,7 @@ export class AxiomApiClient {
       createdAt?: string;
       retry?: boolean;
       e05Enabled?: boolean;
+      originalAttemptProtected?: boolean;
       timeoutMs?: number;
       signal?: AbortSignal;
     }
@@ -481,12 +482,16 @@ export class AxiomApiClient {
 
     const nowIso = new Date().toISOString();
     let createdAt = options?.createdAt ?? nowIso;
+    let protectedOrigin = options?.originalAttemptProtected;
 
     // Persist submission credentials BEFORE sending when E05 is enabled so lost replies can be recovered.
     if (e05Enabled) {
       const existing = await getPendingSubmission(this.baseUrl, idempotencyKey).catch(() => null);
       if (existing?.createdAt) {
         createdAt = existing.createdAt;
+      }
+      if (protectedOrigin === undefined && existing?.originalAttemptProtected !== undefined) {
+        protectedOrigin = existing.originalAttemptProtected;
       }
       await savePendingSubmission(this.baseUrl, {
         idempotencyKey,
@@ -497,6 +502,7 @@ export class AxiomApiClient {
         updatedAt: nowIso,
         lastAttemptAt: nowIso,
         status: 'IN_FLIGHT',
+        ...(protectedOrigin !== undefined ? { originalAttemptProtected: protectedOrigin } : {}),
         ...(existing?.grievanceId ? { grievanceId: existing.grievanceId } : {}),
       });
     }
@@ -530,6 +536,7 @@ export class AxiomApiClient {
               status: existingToken ? 'CONFIRMED' : 'NEEDS_RECOVERY',
               grievanceId: res.data.grievance_id,
               lastErrorKind: '',
+              ...(protectedOrigin !== undefined ? { originalAttemptProtected: protectedOrigin } : {}),
             });
           } catch {
             storageSaved = false;
@@ -570,6 +577,7 @@ export class AxiomApiClient {
             status: storageSaved ? 'CONFIRMED' : 'NEEDS_RECOVERY',
             grievanceId: res.data.grievance_id,
             ...(!storageSaved ? { lastErrorKind: 'storage_failed' } : {}),
+            ...(protectedOrigin !== undefined ? { originalAttemptProtected: protectedOrigin } : {}),
           });
         } catch {
           storageSaved = false;
@@ -599,6 +607,7 @@ export class AxiomApiClient {
               lastAttemptAt: nowIso,
               status: 'CONFLICT',
               lastErrorKind: 'conflict',
+              ...(protectedOrigin !== undefined ? { originalAttemptProtected: protectedOrigin } : {}),
             });
           } else if (err instanceof ApiError && err.kind === 'offline') {
             await savePendingSubmission(this.baseUrl, {
@@ -611,6 +620,7 @@ export class AxiomApiClient {
               lastAttemptAt: nowIso,
               status: options?.retry ? 'UNCERTAIN' : 'WAITING_CONNECTIVITY',
               lastErrorKind: 'offline',
+              ...(protectedOrigin !== undefined ? { originalAttemptProtected: protectedOrigin } : {}),
             });
           } else {
             // Uncertain outcome (network drop / timeout / 5xx) — preserve key & nonce honestly.
@@ -624,6 +634,7 @@ export class AxiomApiClient {
               lastAttemptAt: nowIso,
               status: 'UNCERTAIN',
               lastErrorKind: err instanceof ApiError ? err.kind : 'unknown',
+              ...(protectedOrigin !== undefined ? { originalAttemptProtected: protectedOrigin } : {}),
             });
           }
         } catch {

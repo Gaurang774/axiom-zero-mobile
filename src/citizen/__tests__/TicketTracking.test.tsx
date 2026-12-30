@@ -55,7 +55,7 @@ function makeTicket(overrides: Partial<CitizenTicket> = {}): CitizenTicket {
       {
         notification_id: 1,
         channel: 'APP',
-        message: 'Assigned to Public Works Department.',
+        message: '[GRV-00804] Assigned to Public Works Department.',
         created_at: '2026-12-30T11:00:00Z',
       },
     ],
@@ -221,16 +221,20 @@ describe('M3.4 CitizenApp My Tickets & Ticket Detail lifecycle', () => {
     );
 
     fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /My Tickets/ }));
-    fireEvent.click(await screen.findByText('GRV-00804'));
+    fireEvent.click(await screen.findByRole('tab', { name: /Action needed/ }));
+    const card = (await screen.findByText('GRV-00804')).closest('button')!;
+    expect(card).toHaveTextContent('Assigned to Public Works Department.');
+    expect(card).not.toHaveTextContent('[GRV-00804]');
+    fireEvent.click(card);
 
-    // Confirm resolution flow
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm resolution' }));
+    // Confirm resolution flow (UX-04 direct question wording)
+    fireEvent.click(await screen.findByRole('button', { name: "Yes, it's fixed" }));
     fireEvent.click(await screen.findByRole('button', { name: 'Yes, confirm resolved' }));
     await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith('GRV-00804'));
     expect(await screen.findByText(/Your complaint is now closed/i)).toBeInTheDocument();
 
     // Closed ticket shows ONLY Reopen complaint (no Confirm resolution!)
-    expect(screen.queryByRole('button', { name: 'Confirm resolution' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Yes, it's fixed" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reopen complaint' }));
     fireEvent.change(screen.getByLabelText(/Tell us what is still unresolved/i), {
       target: { value: 'Water leaking again' },
@@ -282,7 +286,7 @@ describe('M3.4 CitizenApp My Tickets & Ticket Detail lifecycle', () => {
     fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /My Tickets/ }));
     fireEvent.click(await screen.findByText('GRV-00804'));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm resolution' }));
+    fireEvent.click(await screen.findByRole('button', { name: "Yes, it's fixed" }));
     fireEvent.click(await screen.findByRole('button', { name: 'Yes, confirm resolved' }));
     expect(await screen.findByText(/status changed on the server/i)).toBeInTheDocument();
 

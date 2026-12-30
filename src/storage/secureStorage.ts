@@ -29,6 +29,12 @@ export interface PendingSubmissionRecord {
   grievanceId?: string;
   /** High-level non-sensitive error code only (never keys, nonces, or tokens). */
   lastErrorKind?: string;
+  /**
+   * True ONLY when backend E05 idempotency support was verified BEFORE the very first
+   * POST /api/grievances left the device. Prevents duplicate retries if backend E05 is
+   * turned ON after an unprotected attempt committed and lost its response.
+   */
+  originalAttemptProtected?: boolean;
 }
 
 export interface SensitiveDraftRecord {

@@ -13,7 +13,11 @@ import {
   TicketIcon,
   type LifecycleStatus,
 } from '../components/ui';
-import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import {
+  localizeLifecycleStatus,
+  type CitizenStrings,
+  type InterfaceLanguage,
+} from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
 import {
   filterCitizenTickets,
@@ -224,30 +228,27 @@ export function MyTicketsScreen({
         <div className="space-y-2.5">
           {filtered.map((t) => {
             const actions = getCitizenAllowedActions(t);
-            const latest = getLatestCitizenUpdate(t);
+            const latest = getLatestCitizenUpdate(t, s);
             return (
-              <div key={t.grievance_id} className="space-y-1">
-                <CitizenComplaintCard
-                  grievanceId={t.grievance_id}
-                  summary={t.masked_text || t.raw_text || t.grievance_id}
-                  status={toLifecycleStatus(t.status)}
-                  categoryLabel={actions.isManualReview ? null : t.category}
-                  departmentLabel={actions.isManualReview ? null : t.department_name}
-                  manualReviewLabel={s.manualReviewLabel}
-                  expectedResolutionPrefix={s.expectedResolutionPrefix}
-                  {...(t.due_date
-                    ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
-                    : {})}
-                  {...(actions.isManualReview ? { derivedState: 'triage-hold' as const } : {})}
-                  onPress={() => onSelectTicket(t)}
-                />
-                {latest && (
-                  <p className="text-[12px] text-[#526579] px-1 line-clamp-1">
-                    <span className="font-semibold">{s.ticketsLastUpdatePrefix}:</span>{' '}
-                    {latest}
-                  </p>
-                )}
-              </div>
+              <CitizenComplaintCard
+                key={t.grievance_id}
+                {...(latest ? { latestUpdate: { label: s.ticketsLastUpdatePrefix, text: latest } } : {})}
+                grievanceId={t.grievance_id}
+                summary={t.masked_text || t.raw_text || t.grievance_id}
+                status={toLifecycleStatus(t.status)}
+                statusLabel={localizeLifecycleStatus(t.status, s)}
+                categoryLabel={actions.isManualReview ? null : t.category}
+                departmentLabel={actions.isManualReview ? null : t.department_name}
+                manualReviewLabel={s.manualReviewLabel}
+                expectedResolutionPrefix={s.expectedResolutionPrefix}
+                {...(t.due_date
+                  ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
+                  : {})}
+                {...(actions.isManualReview
+                  ? { derivedState: 'triage-hold' as const, derivedLabel: s.badgeManualReview }
+                  : {})}
+                onPress={() => onSelectTicket(t)}
+              />
             );
           })}
           {hiddenOlderCount > 0 && onLoadOlder && (

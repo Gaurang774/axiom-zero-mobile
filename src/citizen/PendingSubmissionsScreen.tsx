@@ -13,7 +13,7 @@ import type {
   SecureStorageBackendMode,
 } from '../storage/secureStorage';
 import { formatHumanDate } from '../utils/formatDate';
-import { isRiskyPendingDiscard } from './pendingQueue';
+import { isRiskyPendingDiscard, type PendingAction } from './pendingQueue';
 
 export interface PendingSubmissionsScreenProps {
   records: PendingSubmissionRecord[];
@@ -27,7 +27,7 @@ export interface PendingSubmissionsScreenProps {
   } | null;
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
-  onRetry: (record: PendingSubmissionRecord) => void;
+  onRetry: (record: PendingSubmissionRecord, action: PendingAction) => void;
   onRecover: (record: PendingSubmissionRecord) => void;
   onDiscard: (record: PendingSubmissionRecord) => void;
   onViewTicket: (grievanceId: string) => void;
@@ -100,6 +100,8 @@ function errorHintForKind(kind: string | undefined, s: CitizenStrings): string |
       return s.pendingErrE05Disabled;
     case 'e05_unverified':
       return s.pendingErrUnverified;
+    case 'e05_origin_unprotected':
+      return s.pendingErrOriginUnprotected;
     case 'service_unavailable':
       return s.pendingErrUnavailable;
     case 'interrupted':
@@ -174,14 +176,22 @@ export function PendingSubmissionsScreen({
           {records.map((rec) => {
             const isBusy = busyKey === rec.idempotencyKey;
             const anyBusy = busyKey !== null;
-            const pill = statusPillMeta(isBusy ? 'IN_FLIGHT' : rec.status, s);
+            const eligible = e05Enabled && (rec.status === 'WAITING_CONNECTIVITY' ||
+              (rec.status === 'UNCERTAIN' && rec.originalAttemptProtected === true)) &&
+              rec.lastErrorKind !== 'e05_origin_unprotected';
+            const check = eligible && (rec.lastErrorKind === 'e05_disabled' ||
+              rec.lastErrorKind === 'e05_unverified');
+            const sending = isBusy && eligible && !check;
+            const pill = statusPillMeta(sending ? 'IN_FLIGHT' : rec.status, s);
             const preview = (rec.payload.normalized_english || rec.payload.raw_text || '').trim();
             const loc = [rec.payload.broad_location_locality, rec.payload.broad_location_taluka]
               .filter(Boolean)
               .join(', ');
-            const desc = statusDescription(isBusy ? 'IN_FLIGHT' : rec.status, e05Enabled, s);
+            const desc = check ? s.pendingRecheckDesc : statusDescription(
+              sending ? 'IN_FLIGHT' : rec.status, eligible, s
+            );
             const errHint =
-              rec.status !== 'CONFIRMED' && rec.lastErrorKind !== 'conflict' && !isBusy
+              rec.status !== 'CONFIRMED' && rec.lastErrorKind !== 'conflict' && !isBusy && !check
                 ? errorHintForKind(rec.lastErrorKind, s)
                 : null;
 
@@ -233,23 +243,23 @@ export function PendingSubmissionsScreen({
                     </Button>
                   )}
 
-                  {(rec.status === 'WAITING_CONNECTIVITY' || rec.status === 'UNCERTAIN') &&
-                    e05Enabled &&
-                    rec.lastErrorKind !== 'e05_disabled' && (
-                      <Button
-                        variant="primary"
-                        loading={isBusy}
-                        disabled={!connected || anyBusy}
-                        onClick={() => onRetry(rec)}
-                      >
-                        {s.pendingRetryBtn}
-                      </Button>
-                    )}
+                  {eligible && (
+                    <Button
+                      variant="primary"
+                      loading={isBusy}
+                      disabled={!connected || anyBusy}
+                      onClick={() => onRetry(rec, check ? 'check' : 'send')}
+                    >
+                      {check ? s.pendingRecheckBtn : rec.status === 'WAITING_CONNECTIVITY'
+                        ? s.pendingSendBtn
+                        : s.pendingRetryBtn}
+                    </Button>
+                  )}
 
                   {(rec.status === 'CONFLICT' ||
-                    rec.lastErrorKind === 'e05_unverified' ||
+                    rec.lastErrorKind === 'e05_origin_unprotected' ||
                     (rec.status === 'UNCERTAIN' &&
-                      (!e05Enabled || rec.lastErrorKind === 'e05_disabled'))) && (
+                      (!eligible || check))) && (
                     <Button variant="outline" disabled={anyBusy} onClick={onCheckMyTickets}>
                       {s.pendingCheckTicketsBtn}
                     </Button>

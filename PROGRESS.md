@@ -3,9 +3,9 @@
 ## Current State
 
 - **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
-- **Active Branch:** `feat/citizen-extensions` (branched from merged `develop` `5b15d8f`, PR open into `develop`)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5.1 (`f7d3bf6`), **M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails** (`feat/citizen-extensions`)
-- **Next Step:** Review & merge the **M5 PR** (`feat/citizen-extensions` → `develop`), then proceed to **M6 — Mobile Optimization**. Do **not** merge or start M6 yet.
+- **Active Branch:** `feat/mobile-polish` (M6.3 + M6.4 + `jsdom` advisory fix + M8 unsigned release verification complete — **local commits awaiting push/merge approval**)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5 (`09ba927`), **M6.1 UX Audit** (`e5b60b6`), **M6.2** (`1d99086`, `f9ca499`, `10da60e`, `a229409`), **M6.3** (`06420e3`, `e4d9398`, `5ef19b8`), **M6.4** (`5ef8966`), **Dev Dep Fix** (`af7fcde`)
+- **Next Step:** Approve branch reconciliation (`feat/mobile-polish` → `develop` → `main`), complete human-only M7 checks (multilingual speech STT, 30s+ mic soak, fresh-install permission flow, browser `/console` visual check), then sign the release APK per [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ## Phase Summary (M0–M8)
 
@@ -20,8 +20,21 @@
 | M3.4 | `develop` (`5b15d8f`) | `DONE` | PR #3 merged into `develop` (`5b15d8f`): My Tickets, Ticket Detail, Confirm & Dispute/Reopen via `allowed_citizen_transitions`, 409 & timeout reconciliation, 30+ ticket newest-first pagination, Back-overlay ref fix, citizen-only cleanup (`ADR-016`) |
 | M4 | — | `OUT_OF_SCOPE` | Officer console (`O01–O13`) remains exclusively on the existing website (`ADR-016`). No `feat/officer` branch. |
 | M5.1 | `feat/citizen-extensions` (`f7d3bf6`) | `DONE` | **E05 Offline Resilience & `C12` Access Recovery:** approved & verified on `CPH2661` (`GRV-00801`) |
-| M5.2 | `feat/citizen-extensions` | `DONE_IN_PR` | **E01 Dynamic Intake Schema & Citizen Supplement + E02–E07 Guardrails:** `getIntakeSchema` + `submitTicketSupplement`, reusable `DynamicIntakeForm` (`text`/`integer`/`boolean`/`enum`/safe unknown), `TicketSupplementSheet` (`Add details` on assigned tickets), `missing_fields` gap honesty, partial/invalid HTTP `200` handling, M5.1 manual-send wording & E05 mismatch guard, `BottomSheet` `onCloseRef` focus fix, 82/82 tests, `CPH2661` E01+E05 E2E verified (`GRV-00802`) |
-| M6–M8 | — | `TODO` | Mobile polish, Complete testing, Signed release APK |
+| M5.2 | `develop` (`09ba927`) | `DONE` | PR #5 merged into `develop` (`09ba927`, incl. `7f07ed9` backend E05 capability-probe safety fix; 83/83 tests PASS, isolated `E05=OFF` drop-after-commit verified `grievances=801, work_orders=1`) |
+| M6.1 | `feat/mobile-polish` (`e5b60b6`) | `DONE` | Comprehensive citizen UX audit ONLY (`docs/M6_UX_AUDIT.md`): 30-state `CPH2661` screenshot inventory (incl. `font_scale 1.3×`), 7 personas, measured taps, 20 P1–P3 findings |
+| M6.2 | `feat/mobile-polish` (`1d99086`, `f9ca499`, `10da60e`) | `DONE_FOR_REVIEW` | All 8 `P1` findings (`UX-01`–`UX-08`) fixed + Part 8 E05 `OFF→ON` `originalAttemptProtected` duplicate guard (`91/91` tests PASS, prod leak scan clean, `CPH2661` before/after screenshots captured; `UX-06` device shot blocked by ColorOS `pm revoke`, unit test PASS) |
+| M6.3 | `feat/mobile-polish` (`06420e3`, `e4d9398`, `5ef19b8`) | `DONE_FOR_REVIEW` | UX-09–UX-17 & pending submission safeguards; spot-checked on `CPH2661` (`docs/screenshots/m6.4/`) — plain privacy copy, crisp `8` badge ring, `e.g. Station Road` at `1.3×`, fail-closed `Outcome needs check` on real pending draft (`23:43`) |
+| M6.4 | `feat/mobile-polish` (`5ef8966`) | `DONE_FOR_REVIEW` | `UX-18` (default complaint language = interface language until manually changed), `UX-19` (`800ms` offline-flicker debounce), `UX-20` (optional 6-tap voice → Draft Review shortcut, explicit submit preserved); **15/15 files, 106/106 tests PASS** |
+| M7 | — | `PARTIAL` | Automated + non-destructive `CPH2661` checks + logcat clean (`0` leaks) **PASS**; browser `/console` check `BLOCKED` (Chrome remote debugging unavailable); human MR/HI/mixed STT, 30s+ handset mic soak, fresh-install permission & cellular soak remain `NOT TESTED` |
+| M8 | `feat/mobile-polish` (`af7fcde`) | `READY_FOR_SIGNING` | `npm audit` = **0** (`jsdom@^28.1.0`), prod leak scan clean, unsigned R8 `assembleRelease` (`1,228,581` B, `lintVitalRelease` clean, `AxiomAudioPlugin` preserved in `seeds.txt`), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) added; awaiting production HTTPS URLs & signing keystore |
+
+## M6.3 citizen usability and pending submissions
+
+- Retain proof of retry protection when a queued complaint is first sent after reconnecting. A failed capability check can be repeated without sending a complaint. Sending still requires a separate tap and a fresh check. Unprotected uncertain submissions remain blocked. After an ambiguous submission the review screen prevents a fresh submit.
+- Simplified ticket updates, privacy copy and the action filter in English, Marathi and Hindi. Kept AI estimates labeled. Improved sheet focus, resolution choices, recording guidance, transcript language display, location examples and badge spacing. Omitted redundant summaries without changing the submitted data.
+- **PASS** TypeScript, 103 automated tests, production build, scan for debug and officer-only strings, Android debug build with E01 and E05 enabled, APK signature and packaged web asset comparison.
+- **PASS (browser, synthetic)** Chromium at 360 × 800, three compose languages at normal and simulated 130% text size, location placeholder fit, sheet focus wrap, microphone rationale, 31-second synthetic audio recording, stubbed English transcription and draft review. Automated tests simulate permanent permission denial and Settings navigation.
+- **NOT TESTED in this run** Android handset installation, hardware microphone, real Settings redirect, live multilingual speech recognition, physical offline replay and live backend. No backend changes or merge.
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
 
@@ -29,10 +42,12 @@
 2. **Continuous voice recording for at least 30 seconds (pending M3.2 physical test):** Verified 3–5s live recordings; >=30s soak remains `NOT TESTED`.
 3. **Permanent microphone permission denial & OS Settings redirect (pending M3.2 physical test):** ColorOS `CPH2661` blocks `adb shell pm revoke`; UI states covered by unit tests only (`NOT TESTED` on device).
 4. **Physical-device E05 replay & lost-response recovery UI with `VITE_EXT_E05=true` (COMPLETED in M5.1):** Verified on `CPH2661` against isolated E05-enabled backend (`5056`) via drop-after-commit fault proxy (`5055`): `POST /api/grievances` committed `GRV-00801` (`201`) → dropped socket → `am force-stop` + relaunch → `Pending submissions` (`Outcome needs check`) → `Retry safely` (`200 replayed: true`) → `Recover access` (`200` rotated token, persisted + verified `GET /api/grievances/GRV-00801`) → `grievances=801`, `work_orders=1`, `idempotency_keys=1`, `grievance_drafts=0`, logcat sensitive hits=`0`. Auto-submit on reconnect intentionally deferred until post-review.
-5. **Development dependency advisory remediation (target: before M8 release):** `npm audit --omit=dev` has `0` vulnerabilities; dev-only `jsdom` → `parse5` carries 2 high-severity advisories (`GHSA-wp8c-jm64-5g84`).
-6. **Network connectivity detection during USB reconnection (target: M6):** `@capacitor/network` briefly reported `OFFLINE` during USB re-enumeration while using `adb reverse`.
-7. **Real browser console UI verification of mobile-created complaints (target: cross-platform testing / M7):** Verified via `/api/queue` API; visual `/console` browser check pending.
-8. **Localized `StatusBadge` / `Priority` labels inside Marathi/Hindi views (target: M6):** Dates, headers, buttons, banners, and timeline labels are localized; status badge & raw priority tokens remain English.
+5. **Development dependency advisory remediation (`COMPLETED` in `af7fcde`):** Upgraded `jsdom` to `^28.1.0` (pulls patched `parse5 >= 8.1.1`, resolving `GHSA-wp8c-jm64-5g84`). Both `npm audit` and `npm audit --omit=dev` now report **0 vulnerabilities** (`106/106` tests PASS).
+6. **Network connectivity detection during USB reconnection (`MITIGATED` in M6.4 `5ef8966`):** `subscribeNetworkState()` debounces transient offline flickers by `800ms` while emitting online transitions immediately (unit-tested; real USB/cellular handoff soak pending M7).
+7. **Real browser console UI verification of mobile-created complaints (`BLOCKED` in this run):** Isolated synthetic `GRV-00801` returned `201` on port `5055`; browser subagent returned `BLOCKED` because Chrome remote debugging (`DevToolsActivePort`) is not enabled on this host.
+8. **Localized `StatusBadge` / `Priority` labels inside Marathi/Hindi views (`COMPLETED` in M6.2 `f9ca499`):** Verified in EN/MR/HI on `CPH2661` (`08-detail-resolution-question-mr.png`, `09-detail-resolution-question-hi.png`).
+9. **Fresh-install `UX-06` mic rationale visual screenshot on `CPH2661` (`NOT TESTED` on device; unit test `PASS`):** ColorOS blocks `adb shell pm revoke` (`REVOKE_EXIT=255`, `USER_SET`); verify visually during M6.4 / M7 on a clean install.
+10. **`origin/main` divergence check (M6.2 Part 1):** `origin/main` (`e543989`) contains only 2 merge commits ahead of `5b15d8f` (`d0c27af` PR #2 and `e543989` PR #4 by Gaurang) — zero independent code commits on `main`; 37-file clean diff against `origin/develop` (`09ba927`, M5 PR #5). `main` left untouched.
 
 ## M3.4 Verification Summary
 

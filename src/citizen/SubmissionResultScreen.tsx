@@ -10,7 +10,12 @@ import {
   StatusBadge,
   type LifecycleStatus,
 } from '../components/ui';
-import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import {
+  localizeLifecycleStatus,
+  type CitizenStrings,
+  type InterfaceLanguage,
+} from '../i18n/citizen';
+import { displayUpdate } from './ticketHelpers';
 import { formatHumanDate } from '../utils/formatDate';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
@@ -58,8 +63,8 @@ export function SubmissionResultScreen({
   const triagePending = full ? full.triage_pending : false;
   const categoryName = full?.category?.category ?? null;
   const departmentName = full?.department?.department_name ?? null;
-  const resolutionText = full?.resolution_text ?? null;
-  const summaryText = full?.ai_summary || full?.masked_text || null;
+  const resolutionText = displayUpdate(full?.resolution_text ?? '', s);
+  const summaryText = displayUpdate(full?.ai_summary ?? '', s) || full?.masked_text || null;
 
   return (
     <div className="space-y-4 pb-2">
@@ -113,12 +118,17 @@ export function SubmissionResultScreen({
             {s.resultStatusLabel}
           </span>
           {triagePending ? (
-            <StatusBadge kind="derived" state="triage-hold" />
+            <StatusBadge
+              kind="derived"
+              state="triage-hold"
+              label={s.badgeManualReview}
+            />
           ) : (
             <StatusBadge
               kind="lifecycle"
               status={toLifecycleStatus(response.status)}
               audience="citizen"
+              label={localizeLifecycleStatus(response.status ?? 'In Progress', s)}
             />
           )}
         </div>

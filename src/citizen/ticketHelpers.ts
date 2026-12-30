@@ -42,13 +42,23 @@ export function sortTicketIdsNewestFirst(ids: string[]): string[] {
   );
 }
 
-export function getLatestCitizenUpdate(ticket: CitizenTicket): string | null {
+// Strip only known leading service tags. Never change stored text or citizen input.
+export function displayUpdate(value: string, s: CitizenStrings): string {
+  const text = value.trim();
+  const tags = text.match(/^(?:\[(?:GRV-\d+|AI-Assisted Estimate)\]\s*)+/i)?.[0];
+  if (!tags) return text;
+  const body = text.slice(tags.length);
+  if (!/\[AI-Assisted Estimate\]/i.test(tags)) return body;
+  return body ? `${s.aiEstimateLabel} · ${body}` : s.aiEstimateLabel;
+}
+
+export function getLatestCitizenUpdate(ticket: CitizenTicket, s: CitizenStrings): string | null {
   if (Array.isArray(ticket.notifications) && ticket.notifications.length > 0) {
     const latest = ticket.notifications[ticket.notifications.length - 1];
-    if (latest?.message?.trim()) return latest.message.trim();
+    if (latest?.message?.trim()) return displayUpdate(latest.message, s);
   }
   if (ticket.resolution_text?.trim()) {
-    return ticket.resolution_text.trim();
+    return displayUpdate(ticket.resolution_text, s);
   }
   return null;
 }
@@ -129,7 +139,7 @@ export function buildCitizenTimeline(
       items.push({
         id: `notif-${n.notification_id ?? idx}`,
         title: s.timelineUpdateTitle,
-        description: n.message.trim(),
+        description: displayUpdate(n.message, s),
         ...(n.created_at ? { timestamp: formatHumanDate(n.created_at, lang) } : {}),
         tone: 'neutral',
       });
@@ -142,7 +152,7 @@ export function buildCitizenTimeline(
       id: 'resolution',
       title: s.timelineResolutionRecorded,
       ...(resolvedAt ? { timestamp: formatHumanDate(resolvedAt, lang) } : {}),
-      ...(ticket.resolution_text ? { description: ticket.resolution_text } : {}),
+      ...(ticket.resolution_text ? { description: displayUpdate(ticket.resolution_text, s) } : {}),
       tone: ticket.status === 'Closed' ? 'success' : 'active',
     });
   }

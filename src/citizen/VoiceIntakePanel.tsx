@@ -40,20 +40,22 @@ export interface VoiceIntakePanelProps {
   strings: CitizenStrings;
   existingTypedText: string;
   onApplyTranscript: (text: string, locality?: string, intake?: IntakeResponse | null) => void;
+  /** Optional 6-tap shortcut: proceed directly to Draft Review (never auto-submits). */
+  onProceedToReview?: (text: string, locality?: string, intake?: IntakeResponse | null) => void;
   onSwitchToText: () => void;
 }
 
 const LANGUAGE_LABELS: Record<string, string> = {
   en: 'English',
-  mr: 'मराठी (Marathi)',
-  hi: 'हिन्दी (Hindi)',
+  mr: 'मराठी',
+  hi: 'हिन्दी',
   mixed: 'Mixed',
 };
 
 function formatDetectedLang(code: string | undefined): string {
   if (!code) return '';
   const low = code.trim().toLowerCase();
-  return LANGUAGE_LABELS[low] ?? code;
+  return low === 'direct' || low === 'unknown' ? '' : LANGUAGE_LABELS[low] ?? code;
 }
 
 export function VoiceIntakePanel({
@@ -62,6 +64,7 @@ export function VoiceIntakePanel({
   strings: s,
   existingTypedText,
   onApplyTranscript,
+  onProceedToReview,
   onSwitchToText,
 }: VoiceIntakePanelProps) {
   const [micPerm, setMicPerm] = useState<MicPermissionStatus | null>(null);
@@ -450,6 +453,20 @@ export function VoiceIntakePanel({
     onApplyTranscript(clean, locality, isTranscriptEdited ? null : intakeResult);
   };
 
+  const handleDirectReviewClick = () => {
+    const clean = editedTranscript.trim();
+    if (!clean || !onProceedToReview) return;
+    if (existingTypedText.trim().length > 0 && existingTypedText.trim() !== clean) {
+      setReplaceDialogOpen(true);
+      return;
+    }
+    const locality = intakeResult?.broad_location_locality || undefined;
+    const isTranscriptEdited = clean !== originalTranscript.trim();
+    onProceedToReview(clean, locality, isTranscriptEdited ? null : intakeResult);
+  };
+
+  const canDirectReview =
+    Boolean(onProceedToReview) && existingTypedText.trim().length === 0;
   const hasAudio = audioMeta !== null;
   const showDeniedBanner = micPerm?.state === 'denied';
   const showNormalized =
@@ -515,7 +532,7 @@ export function VoiceIntakePanel({
 
       {voiceError && <NotificationBanner tone="danger" message={voiceError} />}
 
-      {audioMeta?.source !== 'file' && (
+      {audioMeta?.source !== 'file' && !showRationale && (
         <VoiceRecorder
           state={recState}
           layout="centered"
@@ -542,6 +559,12 @@ export function VoiceIntakePanel({
           onReRecord={() => void handleReRecord()}
           onDelete={() => void handleDeleteAudio()}
         />
+      )}
+
+      {recState === 'recording' && (
+        <p className="rounded-[12px] bg-[#e6f4ee] px-3 py-2 text-[14px] leading-[1.5] text-[#175242]">
+          {s.voiceRecordingHint}
+        </p>
       )}
 
       {audioMeta?.source === 'file' && recState !== 'recording' && (
@@ -616,13 +639,14 @@ export function VoiceIntakePanel({
 
       {intakeResult && (
         <section className="rounded-[16px] bg-white border border-[#1f6b56]/30 p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[15px] font-bold text-[#0f1f30]">
               {s.voiceTranscriptHeading}
             </h3>
-            {intakeResult.language && (
+            {formatDetectedLang(intakeResult.language) && (
               <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e6f4ee] text-[#175242]">
-                {s.voiceDetectedLangLabel}: {formatDetectedLang(intakeResult.language)}
+                <span className="sr-only">{s.voiceDetectedLangLabel} </span>
+                {formatDetectedLang(intakeResult.language)}
               </span>
             )}
           </div>
@@ -651,15 +675,37 @@ export function VoiceIntakePanel({
             {s.voiceNoAutoSubmitNote}
           </p>
 
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            disabled={editedTranscript.trim().length === 0 || transcribing}
-            onClick={handleApplyClick}
-          >
-            {s.voiceUseTranscriptBtn}
-          </Button>
+          {canDirectReview ? (
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={editedTranscript.trim().length === 0 || transcribing}
+                onClick={handleDirectReviewClick}
+              >
+                {s.voiceContinueToReviewBtn}
+              </Button>
+              <Button
+                variant="outline"
+                fullWidth
+                disabled={editedTranscript.trim().length === 0 || transcribing}
+                onClick={handleApplyClick}
+              >
+                {s.voiceEditInTextBtn}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={editedTranscript.trim().length === 0 || transcribing}
+              onClick={handleApplyClick}
+            >
+              {s.voiceUseTranscriptBtn}
+            </Button>
+          )}
 
           {transcribing ? (
             <Button variant="outline" fullWidth onClick={handleCancelTranscribe}>

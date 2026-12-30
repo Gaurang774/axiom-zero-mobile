@@ -29,8 +29,8 @@ export function BottomNav({
     <nav
       aria-label={ariaLabel}
       className={[
-        fixed ? 'fixed bottom-0 inset-x-0 z-30 safe-bottom' : 'relative',
-        'bg-white border-t border-[#dce5ee]',
+        fixed ? 'fixed bottom-0 inset-x-0 z-30' : 'relative shrink-0 z-20',
+        'safe-bottom bg-white border-t border-[#dce5ee]',
       ].join(' ')}
     >
       <div className="max-w-2xl mx-auto flex items-stretch px-1 py-1 gap-0.5">
@@ -65,7 +65,7 @@ export function BottomNav({
                   item.icon
                 )}
                 {item.badgeCount !== undefined && item.badgeCount > 0 && (
-                  <span className="tabular absolute -top-1 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#b42318] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="tabular absolute -top-1.5 -right-2.5 ring-2 ring-white min-w-[18px] h-[18px] px-1 rounded-full bg-[#b42318] text-white text-[10px] font-bold flex items-center justify-center">
                     {item.badgeCount > 99 ? '99+' : item.badgeCount}
                   </span>
                 )}

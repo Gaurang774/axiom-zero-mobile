@@ -187,7 +187,10 @@ export async function probeBackendE05Support(
   }
 }
 
+export type PendingAction = 'send' | 'check';
+
 export type RetrySubmissionOutcome =
+  | { outcome: 'READY' }
   | {
       outcome: 'CREATED';
       grievanceId: string;
@@ -209,12 +212,14 @@ export type RetrySubmissionOutcome =
   | { outcome: 'LOCKED' }
   | { outcome: 'E05_DISABLED'; capability: 'disabled' }
   | { outcome: 'E05_UNVERIFIED'; capability: 'unknown' }
+  | { outcome: 'E05_ORIGIN_UNPROTECTED' }
   | { outcome: 'CONFLICT'; errorKind: 'conflict' }
   | { outcome: 'FAILED'; status: PendingSubmissionStatus; errorKind: string };
 
 export async function retryPendingSubmission(
   client: AxiomApiClient,
-  record: PendingSubmissionRecord
+  record: PendingSubmissionRecord,
+  action: PendingAction = 'send'
 ): Promise<RetrySubmissionOutcome> {
   const key = record.idempotencyKey;
   if (activeKeys.has(key)) {
@@ -224,7 +229,7 @@ export async function retryPendingSubmission(
     return { outcome: 'E05_DISABLED', capability: 'disabled' };
   }
   // Never retry blindly when backend E05 support is already known to be disabled.
-  if (record.lastErrorKind === 'e05_disabled') {
+  if (action === 'send' && record.lastErrorKind === 'e05_disabled') {
     return { outcome: 'E05_DISABLED', capability: 'disabled' };
   }
 
@@ -234,10 +239,31 @@ export async function retryPendingSubmission(
       ? 'UNCERTAIN'
       : record.status;
 
+  // CRITICAL (Part 8): If a request may ALREADY have left the device (`UNCERTAIN`),
+  // current backend E05=ON alone does NOT prove the original attempt was recorded in
+  // `idempotency_keys`. Fail closed unless the ORIGINAL send was verified protected.
+  if (prevStatus === 'UNCERTAIN' && record.originalAttemptProtected !== true) {
+    await savePendingSubmission(origin, {
+      ...record,
+      origin,
+      status: 'UNCERTAIN',
+      lastErrorKind: 'e05_origin_unprotected',
+      updatedAt: new Date().toISOString(),
+      lastAttemptAt: new Date().toISOString(),
+    }).catch(() => {});
+    return { outcome: 'E05_ORIGIN_UNPROTECTED' };
+  }
+
+  if (prevStatus !== 'WAITING_CONNECTIVITY' && prevStatus !== 'UNCERTAIN') {
+    return { outcome: 'LOCKED' };
+  }
+  if (action === 'send' && record.lastErrorKind === 'e05_unverified') {
+    return { outcome: 'E05_UNVERIFIED', capability: 'unknown' };
+  }
+
   activeKeys.add(key);
   try {
-    // Always verify live backend E05 capability before re-sending POST /api/grievances.
-    // Sending an Idempotency-Key alone does NOT guarantee backend deduplication when E05 is off.
+    // Always verify live backend E05 capability before sending/re-sending POST /api/grievances.
     const capability = await probeBackendE05Support(client);
     if (capability === 'disabled') {
       await savePendingSubmission(origin, {
@@ -262,12 +288,28 @@ export async function retryPendingSubmission(
       return { outcome: 'E05_UNVERIFIED', capability: 'unknown' };
     }
 
+    if (action === 'check') {
+      // Checking availability never dispatches a complaint or upgrades the original attempt.
+      try {
+        await savePendingSubmission(origin, {
+          ...record, status: prevStatus, lastErrorKind: '', updatedAt: new Date().toISOString(),
+        });
+        return { outcome: 'READY' };
+      } catch {
+        return { outcome: 'FAILED', status: prevStatus, errorKind: 'storage' };
+      }
+    }
+
+    // Every write after dispatch must retain the same evidence as the API client's
+    // IN_FLIGHT record, even when the first send is from an offline queue.
+    record = { ...record, originalAttemptProtected: true };
     const res = await client.submitGrievanceSafe(record.payload, {
       idempotencyKey: record.idempotencyKey,
       recoveryNonce: record.recoveryNonce,
       createdAt: record.createdAt,
       retry: true,
       e05Enabled: true,
+      originalAttemptProtected: true,
       timeoutMs: 25000,
     });
 

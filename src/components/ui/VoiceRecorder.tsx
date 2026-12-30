@@ -78,15 +78,20 @@ export function VoiceRecorder({
   return (
     <div className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
       {state === 'idle' && layout === 'centered' && (
-        <div className="py-4 flex flex-col items-center text-center gap-4">
+        <div className="py-4 flex flex-col items-center text-center gap-3.5">
           <button
             type="button"
             disabled={disabled}
             aria-label={recordBtn}
             onClick={onStartRecord}
-            className="ax-focus ax-press w-24 h-24 rounded-full bg-[#1f6b56] hover:bg-[#195847] disabled:opacity-50 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(31,107,86,0.55)] cursor-pointer"
+            className="ax-focus ax-press group flex flex-col items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer rounded-[20px] px-4 py-1"
           >
-            <MicIcon className="w-10 h-10" />
+            <span className="w-24 h-24 rounded-full bg-[#1f6b56] group-hover:bg-[#195847] text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(31,107,86,0.55)]">
+              <MicIcon className="w-10 h-10" />
+            </span>
+            <span className="text-[15px] font-bold text-[#1f6b56] leading-[1.3]">
+              {recordBtn}
+            </span>
           </button>
           <div className="space-y-1">
             <p className="text-[17px] font-bold text-[#0f1f30] leading-[1.35]">

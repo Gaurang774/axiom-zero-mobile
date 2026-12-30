@@ -40,6 +40,7 @@ import {
   getCitizenStrings,
   getComplaintLanguageOptions,
   isInterfaceLanguage,
+  localizeLifecycleStatus,
   type InterfaceLanguage,
 } from '../i18n/citizen';
 import { registerOverlay } from '../navigation/overlayStack';
@@ -76,6 +77,7 @@ import {
   queueOfflinePendingSubmission,
   recoverPendingTicketAccess,
   retryPendingSubmission,
+  type PendingAction,
   verifyExistingTicketAccess,
 } from './pendingQueue';
 import {
@@ -154,6 +156,7 @@ export function CitizenApp({
     idempotencyKey: string;
     recoveryNonce: string;
     payload: GrievanceSubmitRequest;
+    originalAttemptProtected: boolean;
   } | null>(null);
   const [submissionResult, setSubmissionResult] = useState<{
     outcome: 'CREATED' | 'REPLAYED';
@@ -206,6 +209,7 @@ export function CitizenApp({
   const submitInFlightRef = useRef(false);
   const ticketMutationRef = useRef(false);
   const pendingActionRef = useRef(false);
+  const complaintLangTouchedRef = useRef(false);
   const selectedTicketRef = useRef<CitizenTicket | null>(selectedTicket);
   selectedTicketRef.current = selectedTicket;
   const mainRef = useRef<HTMLElement>(null);
@@ -228,6 +232,10 @@ export function CitizenApp({
     void getSavedInterfaceLanguage().then((stored) => {
       if (mounted && isInterfaceLanguage(stored)) {
         setInterfaceLang(stored);
+        // UX-18: start complaint language in interface language until manually overridden or draft hydrated.
+        if (!complaintLangTouchedRef.current) {
+          setDraft((prev) => ({ ...prev, complaintLanguage: stored }));
+        }
       }
     });
     return () => {
@@ -244,6 +252,7 @@ export function CitizenApp({
         if (!mounted) return;
         const saved = drafts.find((d) => d.draftId === ACTIVE_DRAFT_ID);
         if (saved && (saved.rawText.trim().length > 0 || (saved.locality ?? '').trim().length > 0)) {
+          complaintLangTouchedRef.current = true;
           const validLang: SupportedLanguage =
             saved.complaintLanguage === 'mr' ||
             saved.complaintLanguage === 'hi' ||
@@ -595,13 +604,13 @@ export function CitizenApp({
   }, [loadPendingRecords]);
 
   const handleRetryPending = useCallback(
-    async (record: PendingSubmissionRecord) => {
+    async (record: PendingSubmissionRecord, action: PendingAction) => {
       if (pendingActionRef.current) return;
       pendingActionRef.current = true;
       setPendingBusyKey(record.idempotencyKey);
       setPendingBanner(null);
       try {
-        const res = await retryPendingSubmission(client, record);
+        const res = await retryPendingSubmission(client, record, action);
         await loadPendingRecords();
         if (res.outcome === 'CREATED') {
           onTicketsChanged?.();
@@ -618,10 +627,16 @@ export function CitizenApp({
           setPendingBanner({ tone: 'info', message: s.pendingDescRecovery });
         } else if (res.outcome === 'CONFLICT') {
           setPendingBanner({ tone: 'danger', message: s.pendingDescConflict });
+        } else if (res.outcome === 'READY') {
+          setPendingBanner({ tone: 'success', message: s.pendingRecheckReady });
+        } else if (res.outcome === 'FAILED' && res.errorKind === 'storage') {
+          setPendingBanner({ tone: 'warning', message: s.pendingRecheckDesc });
         } else if (res.outcome === 'E05_DISABLED') {
           setPendingBanner({ tone: 'warning', message: s.pendingErrE05Disabled });
         } else if (res.outcome === 'E05_UNVERIFIED') {
           setPendingBanner({ tone: 'warning', message: s.pendingErrUnverified });
+        } else if (res.outcome === 'E05_ORIGIN_UNPROTECTED') {
+          setPendingBanner({ tone: 'warning', message: s.pendingErrOriginUnprotected });
         } else if (res.outcome === 'FAILED') {
           setPendingBanner({
             tone: 'warning',
@@ -647,11 +662,14 @@ export function CitizenApp({
       loadPendingRecords,
       loadSavedTickets,
       onTicketsChanged,
+      s.pendingRecheckReady,
+      s.pendingRecheckDesc,
       s.pendingDescConflict,
       s.pendingDescRecovery,
       s.pendingDescUncertain,
       s.pendingErrE05Disabled,
       s.pendingErrUnverified,
+      s.pendingErrOriginUnprotected,
       s.pendingErrOffline,
       s.pendingErrRateLimit,
       s.pendingErrStorageFailed,
@@ -775,6 +793,10 @@ export function CitizenApp({
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
+    // UX-18: keep complaint language synced only until the user manually picks a complaint language.
+    if (!complaintLangTouchedRef.current) {
+      setDraft((prev) => ({ ...prev, complaintLanguage: next }));
+    }
     setLangSheetOpen(false);
     await saveInterfaceLanguage(next);
   };
@@ -832,10 +854,14 @@ export function CitizenApp({
     setActiveTab('home');
   };
 
-  const openReviewWithSnapshot = (snap: IntakeSnapshot, warning: string | null) => {
+  const openReviewWithSnapshot = (
+    snap: IntakeSnapshot,
+    warning: string | null,
+    localityOverride?: string
+  ) => {
     const mergedLoc = mergeInitialReviewLocation({
       userTaluka: '',
-      userLocality: draft.areaLandmark,
+      userLocality: localityOverride ?? draft.areaLandmark,
       aiTaluka: snap.originalTaluka,
       aiLocality: snap.originalLocality,
     });
@@ -848,6 +874,60 @@ export function CitizenApp({
     });
     setSubmitError(null);
     setComposeStep('review');
+  };
+
+  const handleProceedFromVoiceToReview = async (
+    text: string,
+    locality?: string,
+    intake?: IntakeResponse | null
+  ) => {
+    const effectiveLocality = draft.areaLandmark.trim() ? draft.areaLandmark : (locality ?? '');
+    setDraft((prev) => ({
+      ...prev,
+      text,
+      areaLandmark: effectiveLocality,
+    }));
+    setTouchedText(false);
+    setTranscriptAppliedNotice(false);
+
+    if (intake) {
+      const snap = snapshotFromIntake(text, intake);
+      openReviewWithSnapshot(snap, null, effectiveLocality);
+      return;
+    }
+
+    // Transcript was edited: invalidate stale snapshot and re-run intake (or honest fallback).
+    setIntakeSnapshot(null);
+    if (!connected) {
+      const fallback = createDirectFallbackSnapshot(
+        text,
+        draft.complaintLanguage,
+        effectiveLocality
+      );
+      openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
+      return;
+    }
+
+    const seq = ++intakeSeqRef.current;
+    setPreparingReview(true);
+    setDraft((prev) => ({ ...prev, inputMode: 'text' }));
+    try {
+      const res = await client.parseIntakeText(text.trim(), { useIntake: true });
+      if (seq !== intakeSeqRef.current) return;
+      openReviewWithSnapshot(snapshotFromIntake(text, res.data), null, effectiveLocality);
+    } catch {
+      if (seq !== intakeSeqRef.current) return;
+      const fallback = createDirectFallbackSnapshot(
+        text,
+        draft.complaintLanguage,
+        effectiveLocality
+      );
+      openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
+    } finally {
+      if (seq === intakeSeqRef.current) {
+        setPreparingReview(false);
+      }
+    }
   };
 
   const handleContinueDraft = async () => {
@@ -895,7 +975,7 @@ export function CitizenApp({
 
   const mapSubmitError = (
     err: unknown,
-    hasPendingKey: boolean
+    canRetrySafely: boolean
   ): { message: string; isAmbiguous: boolean; canSafeRetry: boolean } => {
     const e05Enabled = Boolean(client.getExtensionFlags().E05);
     if (err instanceof ApiError) {
@@ -904,9 +984,9 @@ export function CitizenApp({
       }
       if (err.kind === 'timeout' || err.kind === 'network') {
         return {
-          message: s.reviewSubmitTimeoutErr,
+          message: canRetrySafely ? s.reviewSubmitTimeoutErr : s.pendingErrOriginUnprotected,
           isAmbiguous: true,
-          canSafeRetry: e05Enabled && hasPendingKey,
+          canSafeRetry: e05Enabled && canRetrySafely,
         };
       }
       if (err.status === 400) {
@@ -921,18 +1001,20 @@ export function CitizenApp({
       return {
         message: s.reviewSubmitServerErr,
         isAmbiguous: (err.status ?? 0) >= 500,
-        canSafeRetry: e05Enabled && hasPendingKey && (err.status ?? 0) >= 500,
+        canSafeRetry: e05Enabled && canRetrySafely && (err.status ?? 0) >= 500,
       };
     }
     return {
       message: s.reviewSubmitServerErr,
       isAmbiguous: true,
-      canSafeRetry: e05Enabled && hasPendingKey,
+      canSafeRetry: e05Enabled && canRetrySafely,
     };
   };
 
   const handleSubmitComplaint = async (retrySameKey = false) => {
     if (!intakeSnapshot || submitInFlightRef.current || submitting) return;
+    if (submitError?.isAmbiguous && !retrySameKey) return;
+    if (retrySameKey && (!connected || !pendingAttempt || !submitError?.canSafeRetry)) return;
     const isE05 = Boolean(client.getExtensionFlags().E05);
     const payload =
       retrySameKey && pendingAttempt
@@ -985,34 +1067,52 @@ export function CitizenApp({
       return;
     }
 
-    if (isE05) {
-      setPendingAttempt({ idempotencyKey, recoveryNonce, payload });
-    }
-
     submitInFlightRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
+    let attemptProtected = retrySameKey && Boolean(pendingAttempt?.originalAttemptProtected);
 
     try {
-      // Never blindly retry an ambiguous complaint if backend E05 support is disabled or unknown.
-      if (retrySameKey && isE05) {
+      // Never blindly retry an ambiguous complaint if original attempt protection was not verified.
+      if (retrySameKey && isE05 && !pendingAttempt?.originalAttemptProtected) {
+        setSubmitError({
+          message: s.pendingErrOriginUnprotected,
+          isAmbiguous: true,
+          canSafeRetry: false,
+        });
+        return;
+      }
+
+      // Probe live backend E05 capability BEFORE the first send and before any retry so
+      // OFF->ON transitions never trick the client into duplicating an unprotected attempt.
+      if (isE05) {
         const cap = await probeBackendE05Support(client);
-        if (cap === 'disabled') {
-          setSubmitError({
-            message: s.pendingErrE05Disabled,
-            isAmbiguous: true,
-            canSafeRetry: false,
-          });
-          return;
+        if (retrySameKey) {
+          if (cap === 'disabled') {
+            setSubmitError({
+              message: s.pendingErrE05Disabled,
+              isAmbiguous: true,
+              canSafeRetry: false,
+            });
+            return;
+          }
+          if (cap === 'unknown') {
+            setSubmitError({
+              message: s.pendingErrUnverified,
+              isAmbiguous: true,
+              canSafeRetry: false,
+            });
+            return;
+          }
+        } else {
+          attemptProtected = cap === 'supported';
         }
-        if (cap === 'unknown') {
-          setSubmitError({
-            message: s.pendingErrUnverified,
-            isAmbiguous: true,
-            canSafeRetry: false,
-          });
-          return;
-        }
+        setPendingAttempt({
+          idempotencyKey,
+          recoveryNonce,
+          payload,
+          originalAttemptProtected: attemptProtected,
+        });
       }
 
       const submitOpts: Parameters<AxiomApiClient['submitGrievanceSafe']>[1] = {
@@ -1022,6 +1122,7 @@ export function CitizenApp({
       if (isE05) {
         submitOpts.idempotencyKey = idempotencyKey;
         submitOpts.recoveryNonce = recoveryNonce;
+        submitOpts.originalAttemptProtected = attemptProtected;
         if (retrySameKey) submitOpts.retry = true;
       }
       const res = await client.submitGrievanceSafe(payload, submitOpts);
@@ -1053,7 +1154,7 @@ export function CitizenApp({
       void loadSavedTickets();
       void loadPendingRecords();
     } catch (err) {
-      setSubmitError(mapSubmitError(err, isE05));
+      setSubmitError(mapSubmitError(err, isE05 && attemptProtected));
       if (isE05) void loadPendingRecords();
     } finally {
       submitInFlightRef.current = false;
@@ -1157,8 +1258,8 @@ export function CitizenApp({
 
       <main
         ref={mainRef}
-        className={`flex-1 overflow-y-auto max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
-          keyboardOpen ? 'pb-8' : 'pb-32'
+        className={`flex-1 min-h-0 overflow-y-auto max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
+          keyboardOpen ? 'pb-8' : 'pb-6'
         }`}
       >
         {!connected && (
@@ -1292,6 +1393,7 @@ export function CitizenApp({
                           grievanceId={t.grievance_id}
                           summary={t.masked_text || t.raw_text || t.grievance_id}
                           status={toLifecycleStatus(t.status)}
+                          statusLabel={localizeLifecycleStatus(t.status, s)}
                           categoryLabel={actions.isManualReview ? null : t.category}
                           departmentLabel={actions.isManualReview ? null : t.department_name}
                           manualReviewLabel={s.manualReviewLabel}
@@ -1299,7 +1401,9 @@ export function CitizenApp({
                           {...(t.due_date
                             ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
                             : {})}
-                          {...(actions.isManualReview ? { derivedState: 'triage-hold' as const } : {})}
+                          {...(actions.isManualReview
+                            ? { derivedState: 'triage-hold' as const, derivedLabel: s.badgeManualReview }
+                            : {})}
                           onPress={() => {
                             setSelectedTicket(t);
                             setDetailBanner(null);
@@ -1383,9 +1487,10 @@ export function CitizenApp({
               label={s.complaintLangLabel}
               options={complaintLangOptions}
               value={draft.complaintLanguage}
-              onChange={(lang: SupportedLanguage) =>
-                setDraft((prev) => ({ ...prev, complaintLanguage: lang }))
-              }
+              onChange={(lang: SupportedLanguage) => {
+                complaintLangTouchedRef.current = true;
+                setDraft((prev) => ({ ...prev, complaintLanguage: lang }));
+              }}
             />
 
             <div
@@ -1449,6 +1554,9 @@ export function CitizenApp({
                   setIntakeSnapshot(intake ? snapshotFromIntake(text, intake) : null);
                   setTouchedText(false);
                   setTranscriptAppliedNotice(true);
+                }}
+                onProceedToReview={(text, locality, intake) => {
+                  void handleProceedFromVoiceToReview(text, locality, intake);
                 }}
               />
             ) : (
@@ -1582,7 +1690,7 @@ export function CitizenApp({
             feedbackBanner={pendingBanner}
             interfaceLang={interfaceLang}
             strings={s}
-            onRetry={(rec) => void handleRetryPending(rec)}
+            onRetry={handleRetryPending}
             onRecover={(rec) => void handleRecoverPending(rec)}
             onDiscard={(rec) => void handleDiscardPending(rec)}
             onViewTicket={(gid) => {
@@ -1704,6 +1812,7 @@ export function CitizenApp({
 
       {!keyboardOpen && (
         <BottomNav
+          fixed={false}
           ariaLabel={s.appName}
           items={navItems}
           activeId={activeTab}
