@@ -1,7 +1,8 @@
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { dismissTopOverlay } from './overlayStack';
 
-export type FoundationRoute = 'home' | 'diagnostics' | 'settings';
+export type FoundationRoute = 'home' | 'showcase' | 'diagnostics' | 'settings';
 
 export function pushRoute(stack: FoundationRoute[], next: FoundationRoute): FoundationRoute[] {
   if (stack[stack.length - 1] === next) return stack;
@@ -17,7 +18,7 @@ export function popRoute(stack: FoundationRoute[]): { nextStack: FoundationRoute
 
 /**
  * Bind Android hardware back button.
- * Returns `onBack()` returning true if app popped an internal route, false to minimize/exit app.
+ * Dismisses the topmost active overlay (sheet/dialog) first, then pops internal route stack.
  */
 export function bindAndroidBackButton(onBack: () => boolean): () => void {
   if (!Capacitor.isNativePlatform()) {
@@ -28,6 +29,9 @@ export function bindAndroidBackButton(onBack: () => boolean): () => void {
   let listenerHandle: { remove: () => Promise<void> } | null = null;
 
   void App.addListener('backButton', ({ canGoBack }) => {
+    if (dismissTopOverlay()) {
+      return;
+    }
     const handled = onBack();
     if (!handled && !canGoBack) {
       void App.minimizeApp();

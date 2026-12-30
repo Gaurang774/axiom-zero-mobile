@@ -11,6 +11,11 @@ import {
   getDefaultBaseUrl,
   validateEndpointUrl,
 } from './config/env';
+import { ComponentShowcase } from './showcase/ComponentShowcase';
+import {
+  FullScreenPreview,
+  type FullScreenPreviewId,
+} from './showcase/FullScreenPreviews';
 import {
   bindAndroidBackButton,
   popRoute,
@@ -52,6 +57,7 @@ export function App() {
   const isNative = Capacitor.isNativePlatform();
   const [routeStack, setRouteStack] = useState<FoundationRoute[]>(['home']);
   const currentRoute = routeStack[routeStack.length - 1] ?? 'home';
+  const [fullScreenPreview, setFullScreenPreview] = useState<FullScreenPreviewId | null>(null);
 
   const [network, setNetwork] = useState<NetworkState>({ connected: true, connectionType: 'unknown' });
   const [storageMode, setStorageMode] = useState<SecureStorageBackendMode>('memory-only');
@@ -414,6 +420,16 @@ export function App() {
     }
   };
 
+  if (import.meta.env.MODE !== 'production' && fullScreenPreview !== null) {
+    return (
+      <FullScreenPreview
+        preview={fullScreenPreview}
+        onNavigate={setFullScreenPreview}
+        onExit={() => setFullScreenPreview(null)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#eef3f7] text-[#0f1f30]">
       <header className="safe-top bg-[#0f1f30] text-white sticky top-0 z-20 border-b border-white/10">
@@ -491,15 +507,28 @@ export function App() {
             </div>
 
             {import.meta.env.MODE !== 'production' && (
-              <button
-                type="button"
-                onClick={() => navigate('diagnostics')}
-                className="w-full min-h-[48px] rounded-xl bg-[#1f6b56] text-white font-semibold text-sm active:scale-[0.99]"
-              >
-                Open Dev Diagnostics (M1 Probes)
-              </button>
+              <div className="grid grid-cols-1 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => navigate('showcase')}
+                  className="w-full min-h-[48px] rounded-xl bg-[#1f6b56] text-white font-semibold text-sm active:scale-[0.99]"
+                >
+                  Open M2 Component Showcase
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('diagnostics')}
+                  className="w-full min-h-[48px] rounded-xl bg-white border border-[#c1cedc] text-[#0f1f30] font-semibold text-sm active:scale-[0.99]"
+                >
+                  Open Dev Diagnostics (M1 Probes)
+                </button>
+              </div>
             )}
           </section>
+        )}
+
+        {import.meta.env.MODE !== 'production' && currentRoute === 'showcase' && (
+          <ComponentShowcase onOpenFullScreen={setFullScreenPreview} />
         )}
 
         {import.meta.env.MODE !== 'production' && currentRoute === 'diagnostics' && (
@@ -828,9 +857,18 @@ export function App() {
             <>
               <button
                 type="button"
+                onClick={() => navigate('showcase')}
+                className={`flex-1 min-h-[56px] text-xs font-semibold ${
+                  currentRoute === 'showcase' ? 'text-[#1f6b56]' : 'text-[#526579]'
+                }`}
+              >
+                Showcase
+              </button>
+              <button
+                type="button"
                 onClick={() => navigate('diagnostics')}
                 className={`flex-1 min-h-[56px] text-xs font-semibold ${
-                  currentRoute === 'diagnostics' ? 'text-[#1f6b56]' : 'text-[#5f7185]'
+                  currentRoute === 'diagnostics' ? 'text-[#1f6b56]' : 'text-[#526579]'
                 }`}
               >
                 Diagnostics
@@ -839,7 +877,7 @@ export function App() {
                 type="button"
                 onClick={() => navigate('settings')}
                 className={`flex-1 min-h-[56px] text-xs font-semibold ${
-                  currentRoute === 'settings' ? 'text-[#1f6b56]' : 'text-[#5f7185]'
+                  currentRoute === 'settings' ? 'text-[#1f6b56]' : 'text-[#526579]'
                 }`}
               >
                 Settings

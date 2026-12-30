@@ -63,3 +63,14 @@
   - Keep `jsdom`/`parse5` dev-only audit remediation deferred to a dedicated dependency-hygiene commit (`npm audit --omit=dev` has `0` vulnerabilities).
 - **Status:** Implemented in M1.1.
 
+## ADR-011: M2 Design System Tokens, Navigation, Contrast & Civic Language
+- **Decision:**
+  - Navigation labels approved: Citizen (`Home`, `New Complaint` [visually prominent], `My Tickets`, `More`); Officer (`Overview`, `Queue`, `Operations` [Groups + Work Orders], `More`).
+  - Citizen copy avoids architecture jargon (*"Saved securely on this device"*, *"An officer will review your complaint"*, *"Retry safely"*, *"Expected resolution date"*, *"Personal information screened"*). Idempotency keys & recovery nonces stay strictly internal.
+  - Voice-first parity: complaint composition presents *Speak your complaint* and *Type your complaint* as equally accessible primary actions.
+  - WCAG AA contrast verified mathematically & enforced via semantic tokens: `#526579` muted text on `#EEF3F7` canvas (`5.38:1` vs `#5F7185` `4.49:1`), `#924F04` dark amber text on `#FEF3DC` amber-soft (`5.70:1` vs `#C26D09` `3.48:1`).
+  - Light theme implemented first via semantic CSS custom properties structured for future `[data-theme="dark"]` without component rewrites.
+  - Preserve full parity in docs & design: E01 both 4-CSV and advanced raw JSON policy activation; E07 authorized demo simulation clock controls; E04 both `officer_note` and paired `before_after` modes; E05 secure recovery workflow.
+  - Android Back button uses an overlay stack (`src/navigation/overlayStack.ts`) so open dialogs/sheets dismiss before popping navigation routes.
+- **Status:** Approved & implemented in M2.
+
