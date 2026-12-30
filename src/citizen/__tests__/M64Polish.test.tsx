@@ -5,7 +5,6 @@ import { subscribeNetworkState } from '../../api/network';
 import * as voiceService from '../../audio/voiceService';
 import { getCitizenStrings } from '../../i18n/citizen';
 import { __resetStorageForTests } from '../../storage/secureStorage';
-import { CitizenApp } from '../CitizenApp';
 import { VoiceIntakePanel } from '../VoiceIntakePanel';
 
 vi.mock('@capacitor/network', () => ({
@@ -44,39 +43,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-});
-
-describe('M6.4 UX-18 automatic complaint language default', () => {
-  it('syncs complaint language with interface language until manually overridden', async () => {
-    render(
-      <CitizenApp
-        client={CLIENT}
-        connected
-        storageMode="android-keystore"
-        savedTicketIds={[]}
-      />
-    );
-
-    // Switch interface language to Marathi BEFORE opening compose.
-    fireEvent.click(screen.getByRole('button', { name: 'App language' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'मराठी' }));
-
-    // Open New Complaint (Text): complaint language should default to मराठी.
-    fireEvent.click(screen.getByRole('button', { name: 'तुमची तक्रार लिहा' }));
-    const mrComplaintBtn = screen.getByRole('radio', { name: /मराठी/ });
-    expect(mrComplaintBtn).toHaveAttribute('aria-checked', 'true');
-
-    // Manually override complaint language to English.
-    const enComplaintBtn = screen.getByRole('radio', { name: /English/ });
-    fireEvent.click(enComplaintBtn);
-    expect(enComplaintBtn).toHaveAttribute('aria-checked', 'true');
-
-    // Switch interface language to Hindi via More -> complaint language must stay English (independent!).
-    fireEvent.click(screen.getByRole('button', { name: 'अधिक' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'हिन्दी' }));
-    fireEvent.click(screen.getByRole('button', { name: 'नई शिकायत' }));
-    expect(screen.getByRole('radio', { name: /English/ })).toHaveAttribute('aria-checked', 'true');
-  });
 });
 
 describe('M6.4 UX-19 offline banner debounce', () => {

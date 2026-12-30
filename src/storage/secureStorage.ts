@@ -44,7 +44,6 @@ export interface SensitiveDraftRecord {
   normalizedEnglish?: string;
   taluka?: string;
   locality?: string;
-  complaintLanguage?: string;
 }
 
 const KEY_PREFIX = 'axiom_zero_';

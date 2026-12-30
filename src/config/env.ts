@@ -5,6 +5,13 @@ export const DEV_USB_DEFAULT_URL = 'http://127.0.0.1:5050';
 export const DEV_EMULATOR_DEFAULT_URL = 'http://10.0.2.2:5050';
 
 const ALLOWED_DEV_HTTP_HOSTS = new Set(['127.0.0.1', 'localhost', '10.0.2.2']);
+const PRIVATE_IPV4 = /^(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
+
+/** One private-network address a dev build may reach over plain HTTP. `android/app/build.gradle` reads it too. */
+function isAllowedDevLanHost(hostname: string): boolean {
+  const lanHost = String(import.meta.env.VITE_DEV_HTTP_HOST || '').trim();
+  return lanHost !== '' && hostname === lanHost && PRIVATE_IPV4.test(lanHost);
+}
 
 export function isDevBuild(): boolean {
   return import.meta.env.MODE !== 'production';
@@ -52,7 +59,10 @@ export function validateEndpointUrl(raw: string, devMode: boolean = isDevBuild()
   const parsed = new URL(normalized);
   if (devMode) {
     if (parsed.protocol === 'https:') return normalized;
-    if (parsed.protocol === 'http:' && ALLOWED_DEV_HTTP_HOSTS.has(parsed.hostname)) {
+    if (
+      parsed.protocol === 'http:' &&
+      (ALLOWED_DEV_HTTP_HOSTS.has(parsed.hostname) || isAllowedDevLanHost(parsed.hostname))
+    ) {
       return normalized;
     }
     throw new Error(

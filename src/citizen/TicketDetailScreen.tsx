@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { AxiomApiClient } from '../api/client';
 import type { CitizenTicket, SupplementResponse } from '../api/types';
 import {
@@ -44,6 +44,8 @@ export interface TicketDetailScreenProps {
   refreshing: boolean;
   mutating: boolean;
   feedbackBanner: { tone: 'success' | 'warning' | 'danger' | 'info'; message: string } | null;
+  /** Photos & videos already on this ticket, and adding more. */
+  mediaSlot?: ReactNode;
   onRefresh: () => void;
   onSupplementSaved?: (res: SupplementResponse) => void;
   onConfirmResolution: () => Promise<void>;
@@ -61,6 +63,7 @@ export function TicketDetailScreen({
   refreshing,
   mutating,
   feedbackBanner,
+  mediaSlot,
   onRefresh,
   onSupplementSaved,
   onConfirmResolution,
@@ -347,6 +350,8 @@ export function TicketDetailScreen({
           <NotificationBanner tone="info" message={s.detailNoActionsNote} />
         )}
       </section>
+
+      {mediaSlot}
 
       {/* Backend-only vertical Timeline */}
       {timeline.length > 0 && (

@@ -6,11 +6,13 @@ coverage/
 # Environment & secrets
 .env
 .env.local
+.env.production
 .env.*.local
 
 # Keystores & signing credentials
 *.jks
 *.keystore
+*.p12
 keystore.properties
 
 # Android build artifacts & local SDK path

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   GrievanceReplayResponse,
   GrievanceSubmitResponse,
@@ -37,6 +38,8 @@ export interface SubmissionResultScreenProps {
   needsRecovery?: boolean;
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
+  /** Upload progress for photos & videos sent with this complaint. */
+  mediaSlot?: ReactNode;
   onViewTicket: () => void;
   onRecoverAccess?: () => void;
   onReturnHome: () => void;
@@ -53,6 +56,7 @@ export function SubmissionResultScreen({
   needsRecovery = false,
   interfaceLang,
   strings: s,
+  mediaSlot,
   onViewTicket,
   onRecoverAccess,
   onReturnHome,
@@ -104,6 +108,8 @@ export function SubmissionResultScreen({
           message={s.resultNeedsRecoveryNote}
         />
       )}
+
+      {mediaSlot}
 
       {triagePending && (
         <NotificationBanner

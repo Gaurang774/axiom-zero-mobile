@@ -14,7 +14,6 @@ import {
   FilterChips,
   HomeIcon,
   Input,
-  LanguageSelector,
   OfficerComplaintCard,
   PlusCircleIcon,
   SearchBar,
@@ -102,13 +101,6 @@ describe('M2 design system components', () => {
     expect(screen.getByText('HIGH')).toBeInTheDocument();
     expect(screen.getByText('Overdue')).toBeInTheDocument();
     expect(screen.getByText('Grouped')).toBeInTheDocument();
-  });
-
-  it('supports LanguageSelector separation for interface vs complaint', () => {
-    const onChange = vi.fn();
-    render(<LanguageSelector purpose="complaint" value="en" onChange={onChange} />);
-    fireEvent.click(screen.getByRole('radio', { name: 'मराठी' }));
-    expect(onChange).toHaveBeenCalledWith('mr');
   });
 
   it('supports VoiceRecorder idle, recording, and recorded controls', () => {

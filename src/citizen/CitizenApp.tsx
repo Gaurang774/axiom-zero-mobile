@@ -22,7 +22,6 @@ import {
   HomeIcon,
   Input,
   KeyboardIcon,
-  LanguageSelector,
   LoadingSkeleton,
   MenuIcon,
   MicIcon,
@@ -33,12 +32,10 @@ import {
   TicketIcon,
   type BottomNavItem,
   type LifecycleStatus,
-  type SupportedLanguage,
 } from '../components/ui';
 import {
   INTERFACE_LANGUAGE_OPTIONS,
   getCitizenStrings,
-  getComplaintLanguageOptions,
   isInterfaceLanguage,
   localizeLifecycleStatus,
   type InterfaceLanguage,
@@ -66,6 +63,8 @@ import {
   type CitizenTab,
 } from './types';
 import { VoiceIntakePanel } from './VoiceIntakePanel';
+import { MediaPicker } from './MediaPicker';
+import { MediaUploadStatus, TicketMediaPanel } from './TicketMediaPanel';
 import { DraftReviewScreen } from './DraftReviewScreen';
 import { SubmissionResultScreen } from './SubmissionResultScreen';
 import { MyTicketsScreen } from './MyTicketsScreen';
@@ -91,6 +90,8 @@ import {
 } from './draftReview';
 import { getCitizenAllowedActions, sortTicketIdsNewestFirst } from './ticketHelpers';
 import { cleanupOrphanRecordings } from '../audio/voiceService';
+import { releaseAttachment, type MediaAttachment } from '../media/mediaService';
+import { useMediaUploads } from '../media/useMediaUploads';
 
 const ACTIVE_DRAFT_ID = 'citizen_active_draft';
 
@@ -116,7 +117,7 @@ export interface CitizenAppProps {
   /** Called after a confirmed submission so saved tickets reload immediately. */
   onTicketsChanged?: () => void;
   /** Optional dev-only callback slots (never passed in production builds). */
-  onOpenDevTool?: (tool: 'diagnostics' | 'showcase' | 'settings') => void;
+  onOpenDevTool?: () => void;
 }
 
 export function CitizenApp({
@@ -163,7 +164,15 @@ export function CitizenApp({
     response: GrievanceSubmitResponse | GrievanceReplayResponse;
     storageSaved: boolean;
     needsRecovery?: boolean;
+    /** Attachments could not be sent because this phone has no working access to the ticket yet. */
+    mediaNotSent?: boolean;
   } | null>(null);
+
+  // Photos & videos stay in memory only: they are too large for encrypted Keystore storage.
+  const [stagedMedia, setStagedMedia] = useState<MediaAttachment[]>([]);
+  const stagedMediaRef = useRef<MediaAttachment[]>(stagedMedia);
+  stagedMediaRef.current = stagedMedia;
+  const mediaUploads = useMediaUploads(client);
 
   // M5.1 E05 Pending Submissions & C12 Access Recovery state
   const [moreView, setMoreView] = useState<'root' | 'pending'>('root');
@@ -177,8 +186,9 @@ export function CitizenApp({
   const [tickets, setTickets] = useState<CitizenTicket[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [ticketFetchLimit, setTicketFetchLimit] = useState(25);
-  const [ticketsError, setTicketsError] = useState<string | null>(null);
-  const [ticketsPartialWarning, setTicketsPartialWarning] = useState<string | null>(null);
+  // A code, not translated text: loading must not depend on the language, or switching it refetches every ticket.
+  const [ticketsLoadIssue, setTicketsLoadIssue] = useState<'failed' | 'partial' | null>(null);
+  const ticketsLoadSeq = useRef(0);
   const [selectedTicket, setSelectedTicket] = useState<CitizenTicket | null>(null);
   const [detailRefreshing, setDetailRefreshing] = useState(false);
   const [detailMutating, setDetailMutating] = useState(false);
@@ -189,7 +199,8 @@ export function CitizenApp({
   const [draftHydrated, setDraftHydrated] = useState(false);
 
   const s = getCitizenStrings(interfaceLang);
-  const complaintLangOptions = getComplaintLanguageOptions(s);
+  const ticketsError = ticketsLoadIssue === 'failed' ? s.ticketLoadErrorMsg : null;
+  const ticketsPartialWarning = ticketsLoadIssue === 'partial' ? s.partialTicketLoadMsg : null;
   const validation = validateComplaintText(draft.text);
   const isComposeValid = validation === 'ok';
   const origin = client.getBaseUrl();
@@ -209,7 +220,6 @@ export function CitizenApp({
   const submitInFlightRef = useRef(false);
   const ticketMutationRef = useRef(false);
   const pendingActionRef = useRef(false);
-  const complaintLangTouchedRef = useRef(false);
   const selectedTicketRef = useRef<CitizenTicket | null>(selectedTicket);
   selectedTicketRef.current = selectedTicket;
   const mainRef = useRef<HTMLElement>(null);
@@ -232,10 +242,6 @@ export function CitizenApp({
     void getSavedInterfaceLanguage().then((stored) => {
       if (mounted && isInterfaceLanguage(stored)) {
         setInterfaceLang(stored);
-        // UX-18: start complaint language in interface language until manually overridden or draft hydrated.
-        if (!complaintLangTouchedRef.current) {
-          setDraft((prev) => ({ ...prev, complaintLanguage: stored }));
-        }
       }
     });
     return () => {
@@ -252,19 +258,10 @@ export function CitizenApp({
         if (!mounted) return;
         const saved = drafts.find((d) => d.draftId === ACTIVE_DRAFT_ID);
         if (saved && (saved.rawText.trim().length > 0 || (saved.locality ?? '').trim().length > 0)) {
-          complaintLangTouchedRef.current = true;
-          const validLang: SupportedLanguage =
-            saved.complaintLanguage === 'mr' ||
-            saved.complaintLanguage === 'hi' ||
-            saved.complaintLanguage === 'mixed' ||
-            saved.complaintLanguage === 'en'
-              ? saved.complaintLanguage
-              : 'en';
           setDraft((prev) => ({
             ...prev,
             text: saved.rawText,
             areaLandmark: saved.locality ?? '',
-            complaintLanguage: validLang,
           }));
         }
       })
@@ -289,7 +286,6 @@ export function CitizenApp({
           updatedAt: new Date().toISOString(),
           rawText: draft.text,
           locality: draft.areaLandmark,
-          complaintLanguage: draft.complaintLanguage,
         }).catch(() => {
           // Do not crash UI if secure storage write fails
         });
@@ -316,22 +312,20 @@ export function CitizenApp({
 
   // Load genuinely saved citizen tickets (zero synthetic records, never officer tokens).
   const loadSavedTickets = useCallback(async () => {
+    const seq = ++ticketsLoadSeq.current;
     if (savedTicketIds.length === 0) {
       setTickets([]);
-      setTicketsError(null);
-      setTicketsPartialWarning(null);
+      setTicketsLoadIssue(null);
       setTicketsLoading(false);
       return;
     }
     if (!connected) {
-      setTicketsError(s.ticketLoadErrorMsg);
-      setTicketsPartialWarning(null);
+      setTicketsLoadIssue('failed');
       setTicketsLoading(false);
       return;
     }
     setTicketsLoading(true);
-    setTicketsError(null);
-    setTicketsPartialWarning(null);
+    setTicketsLoadIssue(null);
     try {
       // Sort newest IDs first so fresh tickets never fall off the initial batch; older tokens stay untouched in storage.
       const orderedIds = sortTicketIdsNewestFirst(savedTicketIds);
@@ -339,6 +333,7 @@ export function CitizenApp({
       const settled = await Promise.allSettled(
         ids.map((id) => client.getCitizenTicket(id))
       );
+      if (seq !== ticketsLoadSeq.current) return; // A newer load owns the list.
       const loaded: CitizenTicket[] = [];
       let failedCount = 0;
       for (const r of settled) {
@@ -349,20 +344,26 @@ export function CitizenApp({
         }
       }
       if (loaded.length > 0) {
-        setTickets(loaded);
+        // Keep the last known copy of any ticket that failed to refresh, so it does not vanish from the list.
+        const loadedIds = new Set(loaded.map((t) => t.grievance_id));
+        setTickets((prev) =>
+          [...loaded, ...prev.filter((t) => ids.includes(t.grievance_id) && !loadedIds.has(t.grievance_id))].sort(
+            (a, b) => ids.indexOf(a.grievance_id) - ids.indexOf(b.grievance_id)
+          )
+        );
         if (failedCount > 0) {
-          setTicketsPartialWarning(s.partialTicketLoadMsg);
+          setTicketsLoadIssue('partial');
         }
       } else if (failedCount > 0) {
         // Preserve any previously retrieved ticket snapshot if refresh temporarily fails.
-        setTicketsError(s.ticketLoadErrorMsg);
+        setTicketsLoadIssue('failed');
       }
     } catch {
-      setTicketsError(s.ticketLoadErrorMsg);
+      if (seq === ticketsLoadSeq.current) setTicketsLoadIssue('failed');
     } finally {
-      setTicketsLoading(false);
+      if (seq === ticketsLoadSeq.current) setTicketsLoading(false);
     }
-  }, [client, connected, savedTicketIds, ticketFetchLimit, s.ticketLoadErrorMsg, s.partialTicketLoadMsg]);
+  }, [client, connected, savedTicketIds, ticketFetchLimit]);
 
   const upsertTicket = useCallback((updated: CitizenTicket) => {
     setTickets((prev) => {
@@ -781,7 +782,7 @@ export function CitizenApp({
             setComposeStep('edit');
             return;
           }
-          if (hasUnsentDraft(draftRef.current)) {
+          if (hasUnsentDraft(draftRef.current) || stagedMediaRef.current.length > 0) {
             setDiscardDialogOpen(true);
             return;
           }
@@ -793,10 +794,6 @@ export function CitizenApp({
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
-    // UX-18: keep complaint language synced only until the user manually picks a complaint language.
-    if (!complaintLangTouchedRef.current) {
-      setDraft((prev) => ({ ...prev, complaintLanguage: next }));
-    }
     setLangSheetOpen(false);
     await saveInterfaceLanguage(next);
   };
@@ -822,18 +819,19 @@ export function CitizenApp({
       setComposeStep('edit');
       return;
     }
-    if (hasUnsentDraft(draft)) {
+    if (hasUnsentDraft(draft) || stagedMedia.length > 0) {
       setDiscardDialogOpen(true);
       return;
     }
     setActiveTab('home');
   };
 
-  const clearDraftState = () => {
+  const clearDraftState = (keepMedia = false) => {
     intakeSeqRef.current += 1;
+    if (!keepMedia) stagedMedia.forEach(releaseAttachment);
+    setStagedMedia([]);
     setDraft((prev) => ({
       ...INITIAL_CITIZEN_DRAFT,
-      complaintLanguage: prev.complaintLanguage,
       inputMode: prev.inputMode,
     }));
     void removeSensitiveDraft(origin, ACTIVE_DRAFT_ID).catch(() => {});
@@ -901,7 +899,7 @@ export function CitizenApp({
     if (!connected) {
       const fallback = createDirectFallbackSnapshot(
         text,
-        draft.complaintLanguage,
+        'unknown',
         effectiveLocality
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
@@ -919,7 +917,7 @@ export function CitizenApp({
       if (seq !== intakeSeqRef.current) return;
       const fallback = createDirectFallbackSnapshot(
         text,
-        draft.complaintLanguage,
+        'unknown',
         effectiveLocality
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
@@ -943,7 +941,7 @@ export function CitizenApp({
     if (!connected) {
       const fallback = createDirectFallbackSnapshot(
         draft.text,
-        draft.complaintLanguage,
+        'unknown',
         draft.areaLandmark
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote);
@@ -962,7 +960,7 @@ export function CitizenApp({
       // Do not fabricate normalization or fake summary; proceed honestly with citizen's original text.
       const fallback = createDirectFallbackSnapshot(
         draft.text,
-        draft.complaintLanguage,
+        'unknown',
         draft.areaLandmark
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote);
@@ -1105,6 +1103,15 @@ export function CitizenApp({
             return;
           }
         } else {
+          if (cap === 'unknown') {
+            // Nothing has been sent yet. Sending now would be unprotected, so a lost reply could never be retried.
+            setSubmitError({
+              message: s.reviewSubmitUnreachableErr,
+              isAmbiguous: false,
+              canSafeRetry: false,
+            });
+            return;
+          }
           attemptProtected = cap === 'supported';
         }
         setPendingAttempt({
@@ -1142,12 +1149,18 @@ export function CitizenApp({
         needsRecovery = true;
       }
 
-      clearDraftState();
+      // Send attachments only when this phone holds a working token for the ticket.
+      const canSendMedia = !needsRecovery && (res.outcome === 'REPLAYED' || res.storageSaved);
+      if (canSendMedia && stagedMedia.length > 0) {
+        mediaUploads.enqueue(res.data.grievance_id, stagedMedia);
+      }
+      clearDraftState(canSendMedia);
       setSubmissionResult({
         outcome: res.outcome,
         response: res.data,
         storageSaved: res.storageSaved,
         needsRecovery,
+        mediaNotSent: stagedMedia.length > 0 && !canSendMedia,
       });
       setComposeStep('result');
       onTicketsChanged?.();
@@ -1161,6 +1174,18 @@ export function CitizenApp({
       setSubmitting(false);
     }
   };
+
+  const mediaPicker = (
+    <MediaPicker
+      items={stagedMedia}
+      strings={s}
+      disabled={submitting || preparingReview || Boolean(submitError?.isAmbiguous)}
+      onAdd={(item) => setStagedMedia((prev) => [...prev, item])}
+      onRemove={(item) => setStagedMedia((prev) => prev.filter((x) => x.id !== item.id))}
+    />
+  );
+  const uploadsFor = (grievanceId: string) =>
+    mediaUploads.entries.filter((e) => e.grievanceId === grievanceId);
 
   const navItems: BottomNavItem[] = [
     { id: 'home', label: s.navHome, icon: <HomeIcon className="w-5 h-5" /> },
@@ -1356,7 +1381,7 @@ export function CitizenApp({
                 )}
               </div>
 
-              {ticketsLoading ? (
+              {ticketsLoading && tickets.length === 0 ? (
                 <LoadingSkeleton variant="card" count={1} label={s.loadingTickets} />
               ) : (
                 <div className="space-y-2.5">
@@ -1433,6 +1458,18 @@ export function CitizenApp({
             needsRecovery={Boolean(submissionResult.needsRecovery)}
             interfaceLang={interfaceLang}
             strings={s}
+            mediaSlot={
+              submissionResult.mediaNotSent ? (
+                <NotificationBanner tone="warning" message={s.mediaAddLaterNote} />
+              ) : (
+                <MediaUploadStatus
+                  entries={uploadsFor(submissionResult.response.grievance_id)}
+                  strings={s}
+                  connected={connected}
+                  onRetry={mediaUploads.retry}
+                />
+              )
+            }
             onViewTicket={() => {
               const gid = submissionResult.response.grievance_id;
               setSubmissionResult(null);
@@ -1468,6 +1505,14 @@ export function CitizenApp({
             submitting={submitting}
             submitError={submitError}
             intakeWarning={intakeWarning}
+            mediaSlot={
+              <>
+                {mediaPicker}
+                {!connected && stagedMedia.length > 0 && (
+                  <NotificationBanner tone="warning" message={s.mediaOfflineNote} />
+                )}
+              </>
+            }
             onChangeEdits={(next) => {
               setReviewEdits(next);
               if (submitError && !submitError.isAmbiguous) setSubmitError(null);
@@ -1481,17 +1526,7 @@ export function CitizenApp({
 
         {activeTab === 'compose' && composeStep === 'edit' && (
           <div className="space-y-5">
-            <LanguageSelector
-              compact
-              purpose="complaint"
-              label={s.complaintLangLabel}
-              options={complaintLangOptions}
-              value={draft.complaintLanguage}
-              onChange={(lang: SupportedLanguage) => {
-                complaintLangTouchedRef.current = true;
-                setDraft((prev) => ({ ...prev, complaintLanguage: lang }));
-              }}
-            />
+            <p className="text-[13.5px] text-[#526579] leading-[1.5]">{s.anyLanguageHint}</p>
 
             <div
               role="tablist"
@@ -1535,6 +1570,7 @@ export function CitizenApp({
             </div>
 
             {draft.inputMode === 'voice' ? (
+              <>
               <VoiceIntakePanel
                 client={client}
                 connected={connected}
@@ -1559,6 +1595,8 @@ export function CitizenApp({
                   void handleProceedFromVoiceToReview(text, locality, intake);
                 }}
               />
+              {mediaPicker}
+              </>
             ) : (
               <section className="space-y-4">
                 {transcriptAppliedNotice && (
@@ -1596,6 +1634,8 @@ export function CitizenApp({
                   placeholder={s.areaPlaceholder}
                   maxLength={80}
                 />
+
+                {mediaPicker}
 
                 {hasUnsentDraft(draft) && (
                   <p className="text-[12.5px] text-[#526579] leading-[1.45]">
@@ -1644,6 +1684,18 @@ export function CitizenApp({
             refreshing={detailRefreshing}
             mutating={detailMutating}
             feedbackBanner={detailBanner}
+            mediaSlot={
+              <TicketMediaPanel
+                key={selectedTicket.grievance_id}
+                client={client}
+                grievanceId={selectedTicket.grievance_id}
+                uploads={uploadsFor(selectedTicket.grievance_id)}
+                connected={connected}
+                strings={s}
+                onSend={(items) => mediaUploads.enqueue(selectedTicket.grievance_id, items)}
+                onRetry={mediaUploads.retry}
+              />
+            }
             onRefresh={() => void refreshSingleTicket(selectedTicket.grievance_id)}
             onSupplementSaved={() => {
               void refreshSingleTicket(selectedTicket.grievance_id);
@@ -1794,13 +1846,7 @@ export function CitizenApp({
                   Developer Tools (Debug Build Only)
                 </h2>
                 <div className="grid grid-cols-1 gap-2">
-                  <Button variant="outline" onClick={() => onOpenDevTool('diagnostics')}>
-                    M1 Diagnostics
-                  </Button>
-                  <Button variant="outline" onClick={() => onOpenDevTool('showcase')}>
-                    M2 Component Showcase
-                  </Button>
-                  <Button variant="outline" onClick={() => onOpenDevTool('settings')}>
+                  <Button variant="outline" onClick={() => onOpenDevTool()}>
                     Dev Server Settings
                   </Button>
                 </div>

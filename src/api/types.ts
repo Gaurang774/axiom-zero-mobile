@@ -184,3 +184,14 @@ export interface CitizenTicket {
   notifications: CitizenNotification[];
   allowed_citizen_transitions: string[];
 }
+
+/** One citizen photo or video stored against a ticket. */
+export interface TicketMediaItem {
+  video_id: string;
+  grievance_id: string;
+  original_filename: string;
+  mime_type: string;
+  format: string;
+  size_bytes: number;
+  created_at: string;
+}

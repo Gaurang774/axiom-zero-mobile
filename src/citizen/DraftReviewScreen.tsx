@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Button,
   Input,
@@ -27,22 +27,11 @@ export interface DraftReviewScreenProps {
     canSafeRetry: boolean;
   } | null;
   intakeWarning: string | null;
+  /** Photo & video attachments, editable until the complaint is sent. */
+  mediaSlot?: ReactNode;
   onChangeEdits: (next: ReviewEditState) => void;
   onBackToEdit: () => void;
   onSubmit: (retrySameKey?: boolean) => void;
-}
-
-const LANGUAGE_LABELS: Record<string, string> = {
-  en: 'English',
-  mr: 'मराठी (Marathi)',
-  hi: 'हिन्दी (Hindi)',
-  mixed: 'Mixed',
-};
-
-function formatLang(code: string): string {
-  const low = (code || '').trim().toLowerCase();
-  if (!low || low === 'unknown' || low === 'direct') return '';
-  return LANGUAGE_LABELS[low] ?? code;
 }
 
 export function DraftReviewScreen({
@@ -54,6 +43,7 @@ export function DraftReviewScreen({
   submitting,
   submitError,
   intakeWarning,
+  mediaSlot,
   onChangeEdits,
   onBackToEdit,
   onSubmit,
@@ -77,7 +67,6 @@ export function DraftReviewScreen({
     return s.reviewMissingGeneric;
   });
   const uniqueMissing = Array.from(new Set(missingMessages));
-  const langBadge = formatLang(snapshot.language);
   const showOriginalSeparately =
     snapshot.rawText.trim().length > 0 &&
     snapshot.rawText.trim() !== trimmedNorm;
@@ -97,18 +86,9 @@ export function DraftReviewScreen({
       )}
 
       {/* Original / accepted complaint reference when normalized text differs */}
-      {(showOriginalSeparately || langBadge) && (
+      {showOriginalSeparately && (
         <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[14px] font-bold text-[#0f1f30]">
-              {s.reviewOriginalLabel}
-            </h2>
-            {langBadge && (
-              <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e6f4ee] text-[#175242]">
-                {langBadge}
-              </span>
-            )}
-          </div>
+          <h2 className="text-[14px] font-bold text-[#0f1f30]">{s.reviewOriginalLabel}</h2>
           <p className="text-[14px] text-[#526579] leading-[1.5] whitespace-pre-wrap wrap-anywhere">
             {snapshot.rawText}
           </p>
@@ -178,6 +158,8 @@ export function DraftReviewScreen({
           placeholder={s.reviewLocalityPlaceholder}
         />
       </section>
+
+      {mediaSlot}
 
       {submitError && (
         <NotificationBanner

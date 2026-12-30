@@ -21,6 +21,7 @@ import type {
   MetaResponse,
   RecoverAccessResponse,
   SupplementResponse,
+  TicketMediaItem,
 } from './types';
 import { isReplayResponse } from './types';
 import {
@@ -748,6 +749,69 @@ export class AxiomApiClient {
     };
     if (options?.signal !== undefined) req.signal = options.signal;
     return this.uploadMultipart<IntakeResponse>(req);
+  }
+
+  /** Citizen photo/video evidence. The backend route is named `videos` but also stores photos. */
+  uploadTicketMedia(
+    grievanceId: string,
+    file: { blob: Blob; fileName: string; mimeType: string },
+    options?: { signal?: AbortSignal; timeoutMs?: number }
+  ) {
+    const req: Parameters<AxiomApiClient['uploadMultipart']>[0] = {
+      path: `/api/grievances/${encodeURIComponent(grievanceId.trim().toUpperCase())}/videos`,
+      auth: 'citizen',
+      grievanceId,
+      files: [{ key: 'file', blob: file.blob, fileName: file.fileName, contentType: file.mimeType }],
+      timeoutMs: options?.timeoutMs ?? 120000,
+    };
+    if (options?.signal !== undefined) req.signal = options.signal;
+    return this.uploadMultipart<TicketMediaItem>(req);
+  }
+
+  listTicketMedia(grievanceId: string) {
+    return this.request<{ grievance_id: string; items: TicketMediaItem[] }>({
+      method: 'GET',
+      path: `/api/grievances/${encodeURIComponent(grievanceId.trim().toUpperCase())}/videos`,
+      auth: 'citizen',
+      grievanceId,
+    });
+  }
+
+  /** Download one saved photo or video. It needs the ticket token header, so a plain `<img src>` cannot load it. */
+  async getTicketMediaFile(item: TicketMediaItem): Promise<Blob> {
+    await this.ensureOnline();
+    const { headers: authHeaders, knownSecrets } = await this.buildAuthHeaders({
+      auth: 'citizen',
+      grievanceId: item.grievance_id,
+    });
+    const url = buildUrl(
+      this.baseUrl,
+      `/api/grievances/${encodeURIComponent(item.grievance_id)}/videos/${encodeURIComponent(item.video_id)}`
+    );
+    const headers = { Accept: item.mime_type, ...authHeaders };
+    const timeoutMs = 60000;
+
+    if (Capacitor.isNativePlatform()) {
+      const res = await this.runNativeRequest(url, {
+        url,
+        method: 'GET',
+        headers,
+        connectTimeout: timeoutMs,
+        readTimeout: timeoutMs,
+        responseType: 'blob', // Capacitor returns the body as base64 text.
+      });
+      if (res.status < 200 || res.status >= 300) {
+        throw classifyHttpError(res.status, null, { knownSecrets });
+      }
+      const binary = atob(String(res.data).replace(/\s/g, ''));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: item.mime_type });
+    }
+
+    const res = await this.runWebFetch(url, { method: 'GET', headers }, timeoutMs);
+    if (!res.ok) throw classifyHttpError(res.status, null, { knownSecrets });
+    return new Blob([await res.arrayBuffer()], { type: item.mime_type });
   }
 
   /**

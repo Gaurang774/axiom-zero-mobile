@@ -52,15 +52,21 @@ export function displayUpdate(value: string, s: CitizenStrings): string {
   return body ? `${s.aiEstimateLabel} · ${body}` : s.aiEstimateLabel;
 }
 
+const RESOLUTION_STATUSES = new Set(['Pending Citizen Confirmation', 'Resolved', 'Closed']);
+
 export function getLatestCitizenUpdate(ticket: CitizenTicket, s: CitizenStrings): string | null {
-  if (Array.isArray(ticket.notifications) && ticket.notifications.length > 0) {
-    const latest = ticket.notifications[ticket.notifications.length - 1];
-    if (latest?.message?.trim()) return displayUpdate(latest.message, s);
-  }
-  if (ticket.resolution_text?.trim()) {
-    return displayUpdate(ticket.resolution_text, s);
-  }
-  return null;
+  const resolution = ticket.resolution_text?.trim();
+  // The backend sends no notification for a resolution, so older routing messages must not hide it.
+  if (resolution && RESOLUTION_STATUSES.has(ticket.status)) return displayUpdate(resolution, s);
+  // Compare dates: the backend returns notifications newest first.
+  const latest = (Array.isArray(ticket.notifications) ? ticket.notifications : [])
+    .filter((n) => n.message?.trim())
+    .reduce<CitizenTicket['notifications'][number] | null>(
+      (best, n) => (!best || Date.parse(n.created_at) > Date.parse(best.created_at) ? n : best),
+      null
+    );
+  if (latest) return displayUpdate(latest.message, s);
+  return resolution ? displayUpdate(resolution, s) : null;
 }
 
 export function filterCitizenTickets(

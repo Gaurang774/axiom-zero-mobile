@@ -1,10 +1,9 @@
-import type { SupportedLanguage } from '../components/ui/LanguageSelector';
+import type { InterfaceLanguage } from '../i18n/citizen';
 
-const LOCALE_MAP: Record<SupportedLanguage, string> = {
+const LOCALE_MAP: Record<InterfaceLanguage, string> = {
   en: 'en-IN',
   mr: 'mr-IN',
   hi: 'hi-IN',
-  mixed: 'en-IN',
 };
 
 /**
@@ -13,7 +12,7 @@ const LOCALE_MAP: Record<SupportedLanguage, string> = {
  */
 export function formatHumanDate(
   isoDate: string | null | undefined,
-  lang: SupportedLanguage = 'en'
+  lang: InterfaceLanguage = 'en'
 ): string {
   if (!isoDate) return '';
   const parsed = new Date(isoDate.length === 10 ? `${isoDate}T00:00:00` : isoDate);

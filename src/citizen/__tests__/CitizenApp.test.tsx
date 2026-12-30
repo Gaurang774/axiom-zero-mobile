@@ -50,7 +50,7 @@ describe('M3.1 CitizenApp', () => {
     expect(screen.queryByText('GRV-00804')).not.toBeInTheDocument();
   });
 
-  it('persists interface language independently from complaint language across restarts', async () => {
+  it('persists interface language across restarts and offers no complaint language setting', async () => {
     const { unmount } = render(
       <CitizenApp
         client={client}
@@ -79,13 +79,9 @@ describe('M3.1 CitizenApp', () => {
     const navAfter = await waitFor(() => screen.getByRole('navigation'));
     expect(await within(navAfter).findByRole('button', { name: 'मुख्यपृष्ठ' })).toBeInTheDocument();
 
-    // Complaint language stays independent (switch to Hindi complaint while UI stays Marathi)
     fireEvent.click(within(navAfter).getByRole('button', { name: 'नवीन तक्रार' }));
-    const hiRadio = screen.getByRole('radio', { name: 'हिन्दी' });
-    fireEvent.click(hiRadio);
-    expect(hiRadio).toHaveAttribute('aria-checked', 'true');
-    // App UI chrome remains Marathi
-    expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'मुख्यपृष्ठ' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.getByText(/कोणत्याही भाषेत लिहा किंवा बोला/)).toBeInTheDocument();
   });
 
   it('preserves typed complaint across Voice/Text switching and tab navigation, and blocks submit until M3.3', async () => {
