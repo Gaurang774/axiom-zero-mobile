@@ -187,7 +187,10 @@ export async function probeBackendE05Support(
   }
 }
 
+export type PendingAction = 'send' | 'check';
+
 export type RetrySubmissionOutcome =
+  | { outcome: 'READY' }
   | {
       outcome: 'CREATED';
       grievanceId: string;
@@ -215,7 +218,8 @@ export type RetrySubmissionOutcome =
 
 export async function retryPendingSubmission(
   client: AxiomApiClient,
-  record: PendingSubmissionRecord
+  record: PendingSubmissionRecord,
+  action: PendingAction = 'send'
 ): Promise<RetrySubmissionOutcome> {
   const key = record.idempotencyKey;
   if (activeKeys.has(key)) {
@@ -225,7 +229,7 @@ export async function retryPendingSubmission(
     return { outcome: 'E05_DISABLED', capability: 'disabled' };
   }
   // Never retry blindly when backend E05 support is already known to be disabled.
-  if (record.lastErrorKind === 'e05_disabled') {
+  if (action === 'send' && record.lastErrorKind === 'e05_disabled') {
     return { outcome: 'E05_DISABLED', capability: 'disabled' };
   }
 
@@ -248,6 +252,13 @@ export async function retryPendingSubmission(
       lastAttemptAt: new Date().toISOString(),
     }).catch(() => {});
     return { outcome: 'E05_ORIGIN_UNPROTECTED' };
+  }
+
+  if (prevStatus !== 'WAITING_CONNECTIVITY' && prevStatus !== 'UNCERTAIN') {
+    return { outcome: 'LOCKED' };
+  }
+  if (action === 'send' && record.lastErrorKind === 'e05_unverified') {
+    return { outcome: 'E05_UNVERIFIED', capability: 'unknown' };
   }
 
   activeKeys.add(key);
@@ -277,6 +288,21 @@ export async function retryPendingSubmission(
       return { outcome: 'E05_UNVERIFIED', capability: 'unknown' };
     }
 
+    if (action === 'check') {
+      // Checking availability never dispatches a complaint or upgrades the original attempt.
+      try {
+        await savePendingSubmission(origin, {
+          ...record, status: prevStatus, lastErrorKind: '', updatedAt: new Date().toISOString(),
+        });
+        return { outcome: 'READY' };
+      } catch {
+        return { outcome: 'FAILED', status: prevStatus, errorKind: 'storage' };
+      }
+    }
+
+    // Every write after dispatch must retain the same evidence as the API client's
+    // IN_FLIGHT record, even when the first send is from an offline queue.
+    record = { ...record, originalAttemptProtected: true };
     const res = await client.submitGrievanceSafe(record.payload, {
       idempotencyKey: record.idempotencyKey,
       recoveryNonce: record.recoveryNonce,

@@ -15,6 +15,7 @@ import {
   type CitizenStrings,
   type InterfaceLanguage,
 } from '../i18n/citizen';
+import { displayUpdate } from './ticketHelpers';
 import { formatHumanDate } from '../utils/formatDate';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
@@ -62,8 +63,8 @@ export function SubmissionResultScreen({
   const triagePending = full ? full.triage_pending : false;
   const categoryName = full?.category?.category ?? null;
   const departmentName = full?.department?.department_name ?? null;
-  const resolutionText = full?.resolution_text ?? null;
-  const summaryText = full?.ai_summary || full?.masked_text || null;
+  const resolutionText = displayUpdate(full?.resolution_text ?? '', s);
+  const summaryText = displayUpdate(full?.ai_summary ?? '', s) || full?.masked_text || null;
 
   return (
     <div className="space-y-4 pb-2">

@@ -65,7 +65,7 @@ export function BottomNav({
                   item.icon
                 )}
                 {item.badgeCount !== undefined && item.badgeCount > 0 && (
-                  <span className="tabular absolute -top-1 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#b42318] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="tabular absolute -top-1.5 -right-2.5 ring-2 ring-white min-w-[18px] h-[18px] px-1 rounded-full bg-[#b42318] text-white text-[10px] font-bold flex items-center justify-center">
                     {item.badgeCount > 99 ? '99+' : item.badgeCount}
                   </span>
                 )}

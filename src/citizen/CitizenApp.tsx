@@ -77,6 +77,7 @@ import {
   queueOfflinePendingSubmission,
   recoverPendingTicketAccess,
   retryPendingSubmission,
+  type PendingAction,
   verifyExistingTicketAccess,
 } from './pendingQueue';
 import {
@@ -208,6 +209,7 @@ export function CitizenApp({
   const submitInFlightRef = useRef(false);
   const ticketMutationRef = useRef(false);
   const pendingActionRef = useRef(false);
+  const complaintLangTouchedRef = useRef(false);
   const selectedTicketRef = useRef<CitizenTicket | null>(selectedTicket);
   selectedTicketRef.current = selectedTicket;
   const mainRef = useRef<HTMLElement>(null);
@@ -230,6 +232,10 @@ export function CitizenApp({
     void getSavedInterfaceLanguage().then((stored) => {
       if (mounted && isInterfaceLanguage(stored)) {
         setInterfaceLang(stored);
+        // UX-18: start complaint language in interface language until manually overridden or draft hydrated.
+        if (!complaintLangTouchedRef.current) {
+          setDraft((prev) => ({ ...prev, complaintLanguage: stored }));
+        }
       }
     });
     return () => {
@@ -246,6 +252,7 @@ export function CitizenApp({
         if (!mounted) return;
         const saved = drafts.find((d) => d.draftId === ACTIVE_DRAFT_ID);
         if (saved && (saved.rawText.trim().length > 0 || (saved.locality ?? '').trim().length > 0)) {
+          complaintLangTouchedRef.current = true;
           const validLang: SupportedLanguage =
             saved.complaintLanguage === 'mr' ||
             saved.complaintLanguage === 'hi' ||
@@ -597,13 +604,13 @@ export function CitizenApp({
   }, [loadPendingRecords]);
 
   const handleRetryPending = useCallback(
-    async (record: PendingSubmissionRecord) => {
+    async (record: PendingSubmissionRecord, action: PendingAction) => {
       if (pendingActionRef.current) return;
       pendingActionRef.current = true;
       setPendingBusyKey(record.idempotencyKey);
       setPendingBanner(null);
       try {
-        const res = await retryPendingSubmission(client, record);
+        const res = await retryPendingSubmission(client, record, action);
         await loadPendingRecords();
         if (res.outcome === 'CREATED') {
           onTicketsChanged?.();
@@ -620,6 +627,10 @@ export function CitizenApp({
           setPendingBanner({ tone: 'info', message: s.pendingDescRecovery });
         } else if (res.outcome === 'CONFLICT') {
           setPendingBanner({ tone: 'danger', message: s.pendingDescConflict });
+        } else if (res.outcome === 'READY') {
+          setPendingBanner({ tone: 'success', message: s.pendingRecheckReady });
+        } else if (res.outcome === 'FAILED' && res.errorKind === 'storage') {
+          setPendingBanner({ tone: 'warning', message: s.pendingRecheckDesc });
         } else if (res.outcome === 'E05_DISABLED') {
           setPendingBanner({ tone: 'warning', message: s.pendingErrE05Disabled });
         } else if (res.outcome === 'E05_UNVERIFIED') {
@@ -651,6 +662,8 @@ export function CitizenApp({
       loadPendingRecords,
       loadSavedTickets,
       onTicketsChanged,
+      s.pendingRecheckReady,
+      s.pendingRecheckDesc,
       s.pendingDescConflict,
       s.pendingDescRecovery,
       s.pendingDescUncertain,
@@ -780,6 +793,10 @@ export function CitizenApp({
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
+    // UX-18: keep complaint language synced only until the user manually picks a complaint language.
+    if (!complaintLangTouchedRef.current) {
+      setDraft((prev) => ({ ...prev, complaintLanguage: next }));
+    }
     setLangSheetOpen(false);
     await saveInterfaceLanguage(next);
   };
@@ -837,10 +854,14 @@ export function CitizenApp({
     setActiveTab('home');
   };
 
-  const openReviewWithSnapshot = (snap: IntakeSnapshot, warning: string | null) => {
+  const openReviewWithSnapshot = (
+    snap: IntakeSnapshot,
+    warning: string | null,
+    localityOverride?: string
+  ) => {
     const mergedLoc = mergeInitialReviewLocation({
       userTaluka: '',
-      userLocality: draft.areaLandmark,
+      userLocality: localityOverride ?? draft.areaLandmark,
       aiTaluka: snap.originalTaluka,
       aiLocality: snap.originalLocality,
     });
@@ -853,6 +874,60 @@ export function CitizenApp({
     });
     setSubmitError(null);
     setComposeStep('review');
+  };
+
+  const handleProceedFromVoiceToReview = async (
+    text: string,
+    locality?: string,
+    intake?: IntakeResponse | null
+  ) => {
+    const effectiveLocality = draft.areaLandmark.trim() ? draft.areaLandmark : (locality ?? '');
+    setDraft((prev) => ({
+      ...prev,
+      text,
+      areaLandmark: effectiveLocality,
+    }));
+    setTouchedText(false);
+    setTranscriptAppliedNotice(false);
+
+    if (intake) {
+      const snap = snapshotFromIntake(text, intake);
+      openReviewWithSnapshot(snap, null, effectiveLocality);
+      return;
+    }
+
+    // Transcript was edited: invalidate stale snapshot and re-run intake (or honest fallback).
+    setIntakeSnapshot(null);
+    if (!connected) {
+      const fallback = createDirectFallbackSnapshot(
+        text,
+        draft.complaintLanguage,
+        effectiveLocality
+      );
+      openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
+      return;
+    }
+
+    const seq = ++intakeSeqRef.current;
+    setPreparingReview(true);
+    setDraft((prev) => ({ ...prev, inputMode: 'text' }));
+    try {
+      const res = await client.parseIntakeText(text.trim(), { useIntake: true });
+      if (seq !== intakeSeqRef.current) return;
+      openReviewWithSnapshot(snapshotFromIntake(text, res.data), null, effectiveLocality);
+    } catch {
+      if (seq !== intakeSeqRef.current) return;
+      const fallback = createDirectFallbackSnapshot(
+        text,
+        draft.complaintLanguage,
+        effectiveLocality
+      );
+      openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
+    } finally {
+      if (seq === intakeSeqRef.current) {
+        setPreparingReview(false);
+      }
+    }
   };
 
   const handleContinueDraft = async () => {
@@ -938,6 +1013,8 @@ export function CitizenApp({
 
   const handleSubmitComplaint = async (retrySameKey = false) => {
     if (!intakeSnapshot || submitInFlightRef.current || submitting) return;
+    if (submitError?.isAmbiguous && !retrySameKey) return;
+    if (retrySameKey && (!connected || !pendingAttempt || !submitError?.canSafeRetry)) return;
     const isE05 = Boolean(client.getExtensionFlags().E05);
     const payload =
       retrySameKey && pendingAttempt
@@ -1410,9 +1487,10 @@ export function CitizenApp({
               label={s.complaintLangLabel}
               options={complaintLangOptions}
               value={draft.complaintLanguage}
-              onChange={(lang: SupportedLanguage) =>
-                setDraft((prev) => ({ ...prev, complaintLanguage: lang }))
-              }
+              onChange={(lang: SupportedLanguage) => {
+                complaintLangTouchedRef.current = true;
+                setDraft((prev) => ({ ...prev, complaintLanguage: lang }));
+              }}
             />
 
             <div
@@ -1476,6 +1554,9 @@ export function CitizenApp({
                   setIntakeSnapshot(intake ? snapshotFromIntake(text, intake) : null);
                   setTouchedText(false);
                   setTranscriptAppliedNotice(true);
+                }}
+                onProceedToReview={(text, locality, intake) => {
+                  void handleProceedFromVoiceToReview(text, locality, intake);
                 }}
               />
             ) : (
@@ -1609,7 +1690,7 @@ export function CitizenApp({
             feedbackBanner={pendingBanner}
             interfaceLang={interfaceLang}
             strings={s}
-            onRetry={(rec) => void handleRetryPending(rec)}
+            onRetry={handleRetryPending}
             onRecover={(rec) => void handleRecoverPending(rec)}
             onDiscard={(rec) => void handleDiscardPending(rec)}
             onViewTicket={(gid) => {

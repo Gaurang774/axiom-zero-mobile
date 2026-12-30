@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiomApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
@@ -46,6 +46,34 @@ describe('M3.2 VoiceIntakePanel', () => {
       permanentlyDenied: false,
     });
     vi.spyOn(voiceService, 'subscribeAudioEvents').mockResolvedValue(() => {});
+  });
+
+  it('shows the speaking hint during capture and keeps timing past 30 seconds', async () => {
+    vi.mocked(voiceService.checkMicPermission).mockResolvedValue({ state: 'granted', permanentlyDenied: false });
+    vi.spyOn(voiceService, 'startAudioCapture').mockResolvedValue();
+    vi.useFakeTimers();
+    try {
+      render(<VoiceIntakePanel client={client} connected strings={strings}
+        existingTypedText="" onApplyTranscript={vi.fn()} onSwitchToText={vi.fn()} />);
+      expect(screen.queryByText(strings.voiceRecordingHint)).toBeNull();
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record' })); });
+      expect(screen.getByText(strings.voiceRecordingHint)).toBeVisible();
+      act(() => { vi.advanceTimersByTime(31000); });
+      expect(screen.getByText('00:31 / 02:00')).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers Settings after permanent denial without requesting a second permission prompt', async () => {
+    vi.mocked(voiceService.checkMicPermission).mockResolvedValue({ state: 'denied', permanentlyDenied: true });
+    const settings = vi.spyOn(voiceService, 'openAppSettingsForMic').mockResolvedValue();
+    const request = vi.spyOn(voiceService, 'requestMicPermission');
+    render(<VoiceIntakePanel client={client} connected strings={strings}
+      existingTypedText="" onApplyTranscript={vi.fn()} onSwitchToText={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: strings.voiceOpenSettingsBtn }));
+    expect(settings).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('shows microphone permission rationale before requesting OS permission', async () => {
@@ -116,10 +144,11 @@ describe('M3.2 VoiceIntakePanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Transcribe voice note' }));
     expect(await screen.findByText(/Could not transcribe right now/i)).toBeInTheDocument();
     // Audio file stays available for safe retry
-    const retryBtn = screen.getByRole('button', { name: 'Retry safely' });
+    const retryBtn = screen.getByRole('button', { name: 'Try transcription again' });
     fireEvent.click(retryBtn);
 
     expect(await screen.findByText('Review transcript')).toBeInTheDocument();
+    expect(screen.getByText('मराठी')).toHaveTextContent('Detected language मराठी');
     expect(screen.getByDisplayValue('पाणी पुरवठा बंद आहे')).toBeInTheDocument();
     expect(screen.getByText('Water supply is stopped')).toBeInTheDocument();
     expect(uploadSpy).toHaveBeenCalledTimes(2);

@@ -312,6 +312,7 @@ describe('M3.3 CitizenApp Review & Submission workflow', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Submit complaint' }));
 
     expect(await screen.findByText(/may already have been received/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit complaint' })).toBeNull();
     // E05 is enabled -> Retry safely button offered with same key
     fireEvent.click(screen.getByRole('button', { name: 'Retry safely' }));
     expect(await screen.findByText(/conflicted with an earlier request/i)).toBeInTheDocument();

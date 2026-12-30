@@ -417,6 +417,9 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
       status: 'UNCERTAIN',
     };
     await storage.savePendingSubmission(ORIGIN_A, legacyRec);
+    expect((await retryPendingSubmission(client, legacyRec, 'check')).outcome)
+      .toBe('E05_ORIGIN_UNPROTECTED');
+    expect(client.request).not.toHaveBeenCalled();
     const legacyOut = await retryPendingSubmission(client, legacyRec);
     expect(legacyOut).toEqual({ outcome: 'E05_ORIGIN_UNPROTECTED' });
     expect(submitSpy).not.toHaveBeenCalled();
@@ -763,5 +766,65 @@ describe('M5.1 PendingSubmissionsScreen & CitizenApp UI', () => {
     expect(pending).toHaveLength(1);
     expect(pending[0]?.status).toBe('WAITING_CONNECTIVITY');
     expect(pending[0]?.payload.raw_text).toBe('Overflowing drain near Gandhi Chowk.');
+  });
+});
+
+describe('Offline first dispatch and explicit connection checks', () => {
+  it('retains protection across a lost reply and replays the same submission after reload', async () => {
+    const client = makeClient();
+    const queued = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD);
+    const supported = new ApiError({ kind: 'http', status: 400, message: 'idempotency_key required' });
+    const requests = vi.spyOn(client, 'request')
+      .mockRejectedValueOnce(supported)
+      .mockRejectedValueOnce(new ApiError({ kind: 'timeout', message: 'Lost reply' }))
+      .mockRejectedValueOnce(supported)
+      .mockResolvedValueOnce({ status: 200, headers: {}, data: makeReplay('GRV-00901', queued.idempotencyKey) });
+
+    expect((await retryPendingSubmission(client, queued)).outcome).toBe('FAILED');
+    const [saved] = await loadActionablePendingSubmissions(ORIGIN_A);
+    expect(saved).toMatchObject({ status: 'UNCERTAIN', originalAttemptProtected: true });
+    expect((await retryPendingSubmission(client, saved!)).outcome).toBe('REPLAYED_NEEDS_RECOVERY');
+    const posts = requests.mock.calls.map(([req]) => req).filter(req => req.path === '/api/grievances');
+    expect(posts).toHaveLength(2);
+    for (const post of posts) {
+      expect(post.body).toEqual(queued.payload);
+      expect(post.headers?.['Idempotency-Key']).toBe(queued.idempotencyKey);
+    }
+    expect((await loadActionablePendingSubmissions(ORIGIN_A))[0]?.status).toBe('NEEDS_RECOVERY');
+  });
+
+  it.each([
+    ['WAITING_CONNECTIVITY', 503, 'Send complaint'],
+    ['WAITING_CONNECTIVITY', 0, 'Send complaint'],
+    ['UNCERTAIN', 503, 'Retry safely'],
+    ['UNCERTAIN', 0, 'Retry safely'],
+  ] as const)('rechecks %s after probe failure %i without submitting', async (status, code, label) => {
+    const client = makeClient();
+    const queued = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD);
+    const rec = status === 'UNCERTAIN' ? { ...queued, status, originalAttemptProtected: true } : queued;
+    await storage.savePendingSubmission(ORIGIN_A, rec);
+    const request = mockProbeSupported(client).mockRejectedValueOnce(
+      new ApiError({ kind: code ? 'http' : 'timeout', status: code, message: 'Unavailable' })
+    );
+    await retryPendingSubmission(client, rec);
+    render(<CitizenApp client={client} connected storageMode="memory-only" savedTicketIds={[]} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    const check = await screen.findByRole('button', { name: 'Check connection again' });
+    expect(screen.queryByRole('button', { name: label })).toBeNull();
+    fireEvent.click(check);
+    fireEvent.click(check);
+    const send = await screen.findByRole('button', { name: label });
+    expect(request.mock.calls.map(([req]) => req.path)).toEqual([
+      '/api/governance/recover', '/api/governance/recover',
+    ]);
+    const [restored] = await loadActionablePendingSubmissions(ORIGIN_A);
+    expect(restored?.status).toBe(status);
+    expect(restored?.originalAttemptProtected).toBe(rec.originalAttemptProtected);
+    expect(restored?.payload).toEqual(rec.payload);
+    request.mockRejectedValueOnce(new ApiError({ kind: 'timeout', message: 'Unavailable again' }));
+    fireEvent.click(send);
+    await screen.findByRole('button', { name: 'Check connection again' });
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(request.mock.calls.every(([r]) => r.path === '/api/governance/recover')).toBe(true);
   });
 });

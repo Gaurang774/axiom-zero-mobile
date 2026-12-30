@@ -61,9 +61,13 @@ export function DraftReviewScreen({
   const [touched, setTouched] = useState(false);
 
   const editFlags = computeDraftEditFlags(snapshot, edits);
+  const normalize = (value: string) => value.normalize('NFC').trim().replace(/\s+/g, ' ');
+  const distinctSummary = snapshot.aiSummary &&
+    normalize(snapshot.aiSummary) !== normalize(edits.normalizedText);
   const trimmedNorm = edits.normalizedText.trim();
   const isEmpty = trimmedNorm.length === 0;
   const isTooLong = trimmedNorm.length > MAX_COMPLAINT_CHARS;
+  const locked = submitting || Boolean(submitError?.isAmbiguous);
   const isValid = !isEmpty && !isTooLong;
 
   const missingMessages = snapshot.missingDetails.map((d) => {
@@ -123,7 +127,7 @@ export function DraftReviewScreen({
           rows={5}
           maxLength={MAX_COMPLAINT_CHARS}
           showCount
-          disabled={submitting}
+          disabled={locked}
           helperText={s.reviewNormalizedHint}
           {...(touched && isEmpty
             ? { error: s.descriptionEmptyError }
@@ -133,7 +137,7 @@ export function DraftReviewScreen({
         />
 
         {/* Summary: never show stale AI summary after edits */}
-        {!snapshot.isDirectFallback && snapshot.aiSummary && (
+        {!snapshot.isDirectFallback && snapshot.aiSummary && (editFlags.draftEdited || distinctSummary) && (
           <div className="rounded-[12px] bg-[#f4f7fa] border border-[#dce5ee] p-3 space-y-1">
             <p className="text-[12px] font-semibold text-[#526579]">
               {s.reviewSummaryLabel}
@@ -160,7 +164,7 @@ export function DraftReviewScreen({
             onChangeEdits({ ...edits, taluka: e.target.value })
           }
           maxLength={MAX_LOCATION_CHARS}
-          disabled={submitting}
+          disabled={locked}
           placeholder={s.reviewTalukaPlaceholder}
         />
         <Input
@@ -170,7 +174,7 @@ export function DraftReviewScreen({
             onChangeEdits({ ...edits, locality: e.target.value })
           }
           maxLength={MAX_LOCATION_CHARS}
-          disabled={submitting}
+          disabled={locked}
           placeholder={s.reviewLocalityPlaceholder}
         />
       </section>
@@ -196,24 +200,26 @@ export function DraftReviewScreen({
       )}
 
       <div className="space-y-2.5 pt-1 pb-2">
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          loading={submitting}
-          disabled={!isValid || submitting}
-          onClick={() => {
-            setTouched(true);
-            if (!isValid) return;
-            onSubmit(false);
-          }}
-        >
-          {submitting
-            ? s.reviewSubmittingBtn
-            : !connected && e05Enabled
-              ? s.reviewQueuedOfflineBtn
-              : s.reviewSubmitBtn}
-        </Button>
+        {!submitError?.isAmbiguous && (
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={submitting}
+            disabled={!isValid || submitting}
+            onClick={() => {
+              setTouched(true);
+              if (!isValid) return;
+              onSubmit(false);
+            }}
+          >
+            {submitting
+              ? s.reviewSubmittingBtn
+              : !connected && e05Enabled
+                ? s.reviewQueuedOfflineBtn
+                : s.reviewSubmitBtn}
+          </Button>
+        )}
 
         <Button
           variant="outline"
