@@ -209,6 +209,7 @@ export type RetrySubmissionOutcome =
   | { outcome: 'LOCKED' }
   | { outcome: 'E05_DISABLED'; capability: 'disabled' }
   | { outcome: 'E05_UNVERIFIED'; capability: 'unknown' }
+  | { outcome: 'E05_ORIGIN_UNPROTECTED' }
   | { outcome: 'CONFLICT'; errorKind: 'conflict' }
   | { outcome: 'FAILED'; status: PendingSubmissionStatus; errorKind: string };
 
@@ -234,10 +235,24 @@ export async function retryPendingSubmission(
       ? 'UNCERTAIN'
       : record.status;
 
+  // CRITICAL (Part 8): If a request may ALREADY have left the device (`UNCERTAIN`),
+  // current backend E05=ON alone does NOT prove the original attempt was recorded in
+  // `idempotency_keys`. Fail closed unless the ORIGINAL send was verified protected.
+  if (prevStatus === 'UNCERTAIN' && record.originalAttemptProtected !== true) {
+    await savePendingSubmission(origin, {
+      ...record,
+      origin,
+      status: 'UNCERTAIN',
+      lastErrorKind: 'e05_origin_unprotected',
+      updatedAt: new Date().toISOString(),
+      lastAttemptAt: new Date().toISOString(),
+    }).catch(() => {});
+    return { outcome: 'E05_ORIGIN_UNPROTECTED' };
+  }
+
   activeKeys.add(key);
   try {
-    // Always verify live backend E05 capability before re-sending POST /api/grievances.
-    // Sending an Idempotency-Key alone does NOT guarantee backend deduplication when E05 is off.
+    // Always verify live backend E05 capability before sending/re-sending POST /api/grievances.
     const capability = await probeBackendE05Support(client);
     if (capability === 'disabled') {
       await savePendingSubmission(origin, {
@@ -268,6 +283,7 @@ export async function retryPendingSubmission(
       createdAt: record.createdAt,
       retry: true,
       e05Enabled: true,
+      originalAttemptProtected: true,
       timeoutMs: 25000,
     });
 

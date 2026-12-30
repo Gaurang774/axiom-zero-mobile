@@ -228,7 +228,11 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
       idempotencyKey: 'idem-be-off',
       recoveryNonce: 'nonce-be-off',
     });
-    await storage.savePendingSubmission(ORIGIN_A, { ...rec, status: 'IN_FLIGHT' });
+    await storage.savePendingSubmission(ORIGIN_A, {
+      ...rec,
+      status: 'IN_FLIGHT',
+      originalAttemptProtected: true,
+    });
     const restarted = (await loadActionablePendingSubmissions(ORIGIN_A))[0]!;
     expect(restarted.status).toBe('UNCERTAIN');
 
@@ -252,9 +256,17 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
       idempotencyKey: 'idem-be-unk',
       recoveryNonce: 'nonce-be-unk',
     });
-    await storage.savePendingSubmission(ORIGIN_A, { ...recUnk, status: 'UNCERTAIN' });
+    await storage.savePendingSubmission(ORIGIN_A, {
+      ...recUnk,
+      status: 'UNCERTAIN',
+      originalAttemptProtected: true,
+    });
     reqSpy.mockRejectedValueOnce(new ApiError({ kind: 'timeout', message: 'Probe timed out' }));
-    const unkOut = await retryPendingSubmission(client, { ...recUnk, status: 'UNCERTAIN' });
+    const unkOut = await retryPendingSubmission(client, {
+      ...recUnk,
+      status: 'UNCERTAIN',
+      originalAttemptProtected: true,
+    });
     expect(unkOut).toEqual({ outcome: 'E05_UNVERIFIED', capability: 'unknown' });
     expect(submitSpy).not.toHaveBeenCalled();
     const afterUnk = await storage.getPendingSubmission(ORIGIN_A, 'idem-be-unk');
@@ -350,6 +362,7 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
       origin: ORIGIN_A,
       createdAt: '2026-12-30T10:00:00Z',
       status: 'UNCERTAIN',
+      originalAttemptProtected: true,
     };
     await storage.savePendingSubmission(ORIGIN_A, rec);
 
@@ -364,6 +377,73 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
     }
     const pending = await loadActionablePendingSubmissions(ORIGIN_A);
     expect(pending[0]?.status).toBe('UNCERTAIN');
+  });
+
+  it('blocks duplicate retry across backend E05 OFF->ON transition when original attempt was unprotected (Part 8)', async () => {
+    const client = makeClient(true);
+    const submitSpy = vi.spyOn(client, 'submitGrievanceSafe');
+
+    // t0: Original submission committed while backend E05 was OFF, response dropped.
+    const rec: storage.PendingSubmissionRecord = {
+      idempotencyKey: 'idem-off-to-on',
+      recoveryNonce: 'nonce-off-to-on',
+      payload: SAMPLE_PAYLOAD,
+      origin: ORIGIN_A,
+      createdAt: '2026-12-30T10:00:00Z',
+      status: 'UNCERTAIN',
+      originalAttemptProtected: false,
+    };
+    await storage.savePendingSubmission(ORIGIN_A, rec);
+
+    // t1: Backend E05 is NOW enabled on the same database.
+    mockProbeSupported(client);
+
+    // t2: Retry MUST fail closed immediately and NEVER call POST /api/grievances.
+    const out = await retryPendingSubmission(client, rec);
+    expect(out).toEqual({ outcome: 'E05_ORIGIN_UNPROTECTED' });
+    expect(submitSpy).not.toHaveBeenCalled();
+    const after = await storage.getPendingSubmission(ORIGIN_A, 'idem-off-to-on');
+    expect(after?.status).toBe('UNCERTAIN');
+    expect(after?.lastErrorKind).toBe('e05_origin_unprotected');
+    expect(after?.originalAttemptProtected).toBe(false);
+
+    // Legacy UNCERTAIN records missing originalAttemptProtected MUST also fail closed.
+    const legacyRec: storage.PendingSubmissionRecord = {
+      idempotencyKey: 'idem-legacy-uncertain',
+      recoveryNonce: 'nonce-legacy-uncertain',
+      payload: SAMPLE_PAYLOAD,
+      origin: ORIGIN_A,
+      createdAt: '2026-12-30T09:00:00Z',
+      status: 'UNCERTAIN',
+    };
+    await storage.savePendingSubmission(ORIGIN_A, legacyRec);
+    const legacyOut = await retryPendingSubmission(client, legacyRec);
+    expect(legacyOut).toEqual({ outcome: 'E05_ORIGIN_UNPROTECTED' });
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    // UI must hide Retry safely and offer Check My Tickets with honest guidance.
+    const s = getCitizenStrings('en');
+    render(
+      <PendingSubmissionsScreen
+        records={[after!]}
+        e05Enabled
+        connected
+        storageMode="android-keystore"
+        busyKey={null}
+        feedbackBanner={null}
+        interfaceLang="en"
+        strings={s}
+        onRetry={vi.fn()}
+        onRecover={vi.fn()}
+        onDiscard={vi.fn()}
+        onViewTicket={vi.fn()}
+        onCheckMyTickets={vi.fn()}
+        onNewComplaint={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: s.pendingRetryBtn })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: s.pendingCheckTicketsBtn })).toBeInTheDocument();
+    expect(screen.getByText(s.pendingErrOriginUnprotected)).toBeInTheDocument();
   });
 
   it('blocks retry when E05 is disabled and prevents concurrent retries for the same key', async () => {

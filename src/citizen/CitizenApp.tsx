@@ -154,6 +154,7 @@ export function CitizenApp({
     idempotencyKey: string;
     recoveryNonce: string;
     payload: GrievanceSubmitRequest;
+    originalAttemptProtected: boolean;
   } | null>(null);
   const [submissionResult, setSubmissionResult] = useState<{
     outcome: 'CREATED' | 'REPLAYED';
@@ -622,6 +623,8 @@ export function CitizenApp({
           setPendingBanner({ tone: 'warning', message: s.pendingErrE05Disabled });
         } else if (res.outcome === 'E05_UNVERIFIED') {
           setPendingBanner({ tone: 'warning', message: s.pendingErrUnverified });
+        } else if (res.outcome === 'E05_ORIGIN_UNPROTECTED') {
+          setPendingBanner({ tone: 'warning', message: s.pendingErrOriginUnprotected });
         } else if (res.outcome === 'FAILED') {
           setPendingBanner({
             tone: 'warning',
@@ -652,6 +655,7 @@ export function CitizenApp({
       s.pendingDescUncertain,
       s.pendingErrE05Disabled,
       s.pendingErrUnverified,
+      s.pendingErrOriginUnprotected,
       s.pendingErrOffline,
       s.pendingErrRateLimit,
       s.pendingErrStorageFailed,
@@ -895,7 +899,7 @@ export function CitizenApp({
 
   const mapSubmitError = (
     err: unknown,
-    hasPendingKey: boolean
+    canRetrySafely: boolean
   ): { message: string; isAmbiguous: boolean; canSafeRetry: boolean } => {
     const e05Enabled = Boolean(client.getExtensionFlags().E05);
     if (err instanceof ApiError) {
@@ -904,9 +908,9 @@ export function CitizenApp({
       }
       if (err.kind === 'timeout' || err.kind === 'network') {
         return {
-          message: s.reviewSubmitTimeoutErr,
+          message: canRetrySafely ? s.reviewSubmitTimeoutErr : s.pendingErrOriginUnprotected,
           isAmbiguous: true,
-          canSafeRetry: e05Enabled && hasPendingKey,
+          canSafeRetry: e05Enabled && canRetrySafely,
         };
       }
       if (err.status === 400) {
@@ -921,13 +925,13 @@ export function CitizenApp({
       return {
         message: s.reviewSubmitServerErr,
         isAmbiguous: (err.status ?? 0) >= 500,
-        canSafeRetry: e05Enabled && hasPendingKey && (err.status ?? 0) >= 500,
+        canSafeRetry: e05Enabled && canRetrySafely && (err.status ?? 0) >= 500,
       };
     }
     return {
       message: s.reviewSubmitServerErr,
       isAmbiguous: true,
-      canSafeRetry: e05Enabled && hasPendingKey,
+      canSafeRetry: e05Enabled && canRetrySafely,
     };
   };
 
@@ -985,34 +989,52 @@ export function CitizenApp({
       return;
     }
 
-    if (isE05) {
-      setPendingAttempt({ idempotencyKey, recoveryNonce, payload });
-    }
-
     submitInFlightRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
+    let attemptProtected = retrySameKey && Boolean(pendingAttempt?.originalAttemptProtected);
 
     try {
-      // Never blindly retry an ambiguous complaint if backend E05 support is disabled or unknown.
-      if (retrySameKey && isE05) {
+      // Never blindly retry an ambiguous complaint if original attempt protection was not verified.
+      if (retrySameKey && isE05 && !pendingAttempt?.originalAttemptProtected) {
+        setSubmitError({
+          message: s.pendingErrOriginUnprotected,
+          isAmbiguous: true,
+          canSafeRetry: false,
+        });
+        return;
+      }
+
+      // Probe live backend E05 capability BEFORE the first send and before any retry so
+      // OFF->ON transitions never trick the client into duplicating an unprotected attempt.
+      if (isE05) {
         const cap = await probeBackendE05Support(client);
-        if (cap === 'disabled') {
-          setSubmitError({
-            message: s.pendingErrE05Disabled,
-            isAmbiguous: true,
-            canSafeRetry: false,
-          });
-          return;
+        if (retrySameKey) {
+          if (cap === 'disabled') {
+            setSubmitError({
+              message: s.pendingErrE05Disabled,
+              isAmbiguous: true,
+              canSafeRetry: false,
+            });
+            return;
+          }
+          if (cap === 'unknown') {
+            setSubmitError({
+              message: s.pendingErrUnverified,
+              isAmbiguous: true,
+              canSafeRetry: false,
+            });
+            return;
+          }
+        } else {
+          attemptProtected = cap === 'supported';
         }
-        if (cap === 'unknown') {
-          setSubmitError({
-            message: s.pendingErrUnverified,
-            isAmbiguous: true,
-            canSafeRetry: false,
-          });
-          return;
-        }
+        setPendingAttempt({
+          idempotencyKey,
+          recoveryNonce,
+          payload,
+          originalAttemptProtected: attemptProtected,
+        });
       }
 
       const submitOpts: Parameters<AxiomApiClient['submitGrievanceSafe']>[1] = {
@@ -1022,6 +1044,7 @@ export function CitizenApp({
       if (isE05) {
         submitOpts.idempotencyKey = idempotencyKey;
         submitOpts.recoveryNonce = recoveryNonce;
+        submitOpts.originalAttemptProtected = attemptProtected;
         if (retrySameKey) submitOpts.retry = true;
       }
       const res = await client.submitGrievanceSafe(payload, submitOpts);
@@ -1053,7 +1076,7 @@ export function CitizenApp({
       void loadSavedTickets();
       void loadPendingRecords();
     } catch (err) {
-      setSubmitError(mapSubmitError(err, isE05));
+      setSubmitError(mapSubmitError(err, isE05 && attemptProtected));
       if (isE05) void loadPendingRecords();
     } finally {
       submitInFlightRef.current = false;

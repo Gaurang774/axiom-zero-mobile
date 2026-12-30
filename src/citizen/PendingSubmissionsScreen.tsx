@@ -100,6 +100,8 @@ function errorHintForKind(kind: string | undefined, s: CitizenStrings): string |
       return s.pendingErrE05Disabled;
     case 'e05_unverified':
       return s.pendingErrUnverified;
+    case 'e05_origin_unprotected':
+      return s.pendingErrOriginUnprotected;
     case 'service_unavailable':
       return s.pendingErrUnavailable;
     case 'interrupted':
@@ -233,9 +235,12 @@ export function PendingSubmissionsScreen({
                     </Button>
                   )}
 
-                  {(rec.status === 'WAITING_CONNECTIVITY' || rec.status === 'UNCERTAIN') &&
+                  {(rec.status === 'WAITING_CONNECTIVITY' ||
+                    (rec.status === 'UNCERTAIN' && rec.originalAttemptProtected === true)) &&
                     e05Enabled &&
-                    rec.lastErrorKind !== 'e05_disabled' && (
+                    rec.lastErrorKind !== 'e05_disabled' &&
+                    rec.lastErrorKind !== 'e05_unverified' &&
+                    rec.lastErrorKind !== 'e05_origin_unprotected' && (
                       <Button
                         variant="primary"
                         loading={isBusy}
@@ -248,8 +253,11 @@ export function PendingSubmissionsScreen({
 
                   {(rec.status === 'CONFLICT' ||
                     rec.lastErrorKind === 'e05_unverified' ||
+                    rec.lastErrorKind === 'e05_origin_unprotected' ||
                     (rec.status === 'UNCERTAIN' &&
-                      (!e05Enabled || rec.lastErrorKind === 'e05_disabled'))) && (
+                      (!e05Enabled ||
+                        rec.lastErrorKind === 'e05_disabled' ||
+                        rec.originalAttemptProtected !== true))) && (
                     <Button variant="outline" disabled={anyBusy} onClick={onCheckMyTickets}>
                       {s.pendingCheckTicketsBtn}
                     </Button>
