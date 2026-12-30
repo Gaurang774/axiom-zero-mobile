@@ -1,0 +1,47 @@
+# AXIOM ZERO Mobile — Architecture Decision Records
+
+## ADR-001: Mobile Framework & Minimal Stack
+- **Decision:** Use **Vite + React + TypeScript (strict) + Tailwind CSS (local bundle) + Capacitor Android + Vitest + React Testing Library**.
+- **Reason:** React + strict TypeScript simplifies reusable M2 design-system components, modular M3–M5 screens, and automated component/unit testing while keeping runtime overhead small. Avoid Redux, Firebase, and heavy UI frameworks.
+- **Status:** Approved.
+
+## ADR-002: Native HTTP + Vite Dev Proxy (Zero Backend CORS Edits)
+- **Decision:** Use Capacitor's native `CapacitorHttp` plugin on Android (bypasses WebView CORS) and Vite's dev proxy forwarding `/api` during browser development.
+- **Reason:** The read-only backend emits no CORS headers (`Access-Control-Allow-Origin`). Native HTTP works directly without modifying backend source.
+- **Status:** Approved.
+
+## ADR-003: Development Connectivity via USB `adb reverse`
+- **Decision:** Primary physical-device dev endpoint is `http://127.0.0.1:5050` over `adb reverse tcp:5050 tcp:5050`. Emulator dev endpoint is `http://10.0.2.2:5050`. Allow custom endpoint configuration **only in development builds** and isolate credentials/cached data/pending submissions per server origin.
+- **Reason:** Avoids binding the backend to `0.0.0.0`, avoids committing personal LAN IPs, and keeps release builds HTTPS-only with approved destinations.
+- **Status:** Approved.
+
+## ADR-004: Android Keystore-Backed Encrypted Storage
+- **Decision:** Do **not** persist sensitive values (`access_token`, `recovery_nonce`, pending submission credentials, sensitive offline drafts) in plain Capacitor `Preferences` or browser `localStorage`. Use an Android Keystore-backed encrypted storage plugin (falling back to **in-memory only** if unavailable, never silently downgrading to plaintext). Use `Preferences` strictly for non-sensitive settings. Keep officer auth **session-scoped** (in memory, cleared on logout).
+- **Reason:** Protects citizen ticket ownership tokens and recovery credentials on-device.
+- **Status:** Approved.
+
+## ADR-005: Idempotent Retry & Recovery Semantics (E05)
+- **Decision:** Never auto-retry state-changing requests blindly. For `POST /api/grievances`, persist the exact submission payload, `Idempotency-Key`, and `recovery_nonce` in encrypted storage *before* sending. Source-verified backend contract (`extensions/governance/idempotency.py`):
+  - Idempotent replay returns `HTTP 200` with `{ grievance_id, status, review_queue, department_id, due_date, idempotency_key, replayed: true }` — **no `access_token`**.
+  - Recovering a ticket token after a lost response requires `POST /api/governance/recover` with `{ idempotency_key, recovery_nonce }`, which rotates and returns a fresh `access_token`.
+  - When E05 is disabled/unavailable, never auto-resubmit after an uncertain failure; surface an honest unknown-status message.
+- **Status:** Approved.
+
+## ADR-006: Extension Feature Detection Without Public `/panel` or `/status`
+- **Decision:** Do **not** call `GET /api/{module}/panel` or `GET /api/{module}/status` from unauthenticated citizen flows — source audit of `extensions/http.py` confirms both endpoints call `require_officer()`.
+- **Reason:** Officer credentials must never be embedded in the app or sent on citizen requests. Citizen flows use verified non-secret configuration flags in dev builds; authenticated officer sessions may call `/status` and `/panel`. Always distinguish `401` (auth), `404` (disabled extension vs missing route), `503` (uninitialized service), and network errors.
+- **Status:** Approved.
+
+## ADR-007: Reconciled Phase Numbering (M0–M8)
+- **Decision:** Standardize all docs on **M0–M8** (`M0 Baseline`, `M1 Foundation`, `M2 Design System`, `M3 Citizen`, `M4 Officer`, `M5 Seven Extensions`, `M6 Mobile Optimization`, `M7 Complete Testing`, `M8 Release APK`).
+- **Reason:** Replaces the earlier M0–M6 numbering in `docs/FEATURE_PARITY.md` so progress tracking matches the project execution plan.
+- **Status:** Approved.
+
+## ADR-008: Backend Baseline & Contract Discrepancies (Document Only)
+- **Decision:** Record verified differences between local backend checkout and remote reference without modifying the backend repository:
+  1. Local `extensions` checkout (`53585aa`) is **7 commits behind** `origin/extensions` (`9af41e5`); all 7 commits are UI-only changes in `src/demo_zero/static/extensions/governance.js` and `src/demo_zero/templates/console.html` (zero Python/API differences).
+  2. `serialize_citizen_ticket()` omits `missing_fields` / `missing_fields_json` (affects E01 follow-up UI after ticket reload).
+  3. Web citizen textarea displays `0 / 1000`, while backend enforces `MAX_TEXT_CHARS = 2000`.
+  4. `POST /api/intake` returns `422` on `IntakeIncompleteError` (long/unclear audio) and `400` when STT API keys (`GEMINI_API_KEY` / `SARVAM_API_KEY`) are absent.
+  5. `extensions/http.py` registers blueprint flag groups as: `intelligence` (`E02`, `E06`), `governance` (`E01`, `E07`), `operations` (`E03`, `E04`, `E05`), while E05 draft/recover routes sit under `/api/governance/*` and E05 reminders / E07 escalations sit under `/api/intelligence/*`.
+- **Status:** Recorded (no backend changes authorized).
