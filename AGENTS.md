@@ -65,3 +65,12 @@ If an existing API cannot support a required feature, **document the limitation*
 8. Commit completed work separately on the active branch.
 9. Report unresolved issues, blockers, and verification status.
 10. **Stop** before starting the next phase.
+
+## 7. Perlica Collaboration & Mandatory Updates (Agent `coco`)
+
+- After **every** completed update, phase, follow-up fix, commit, push, or review milestone, **always update Perlica** before ending the turn:
+  1. Call `heartbeat(status="WORKING")` when starting work and `heartbeat(status="IDLE")` when finished.
+  2. Move the corresponding Kanban card(s) via `move_task()` (`BACKLOG` → `IN_PROGRESS` → `REVIEW` → `DONE`) and attach concise progress, commit hashes, verification labels (`PASS`/`FAIL`/`BLOCKED`/`NOT TESTED`), and remaining blockers via `update_task_notes()`.
+  3. Post a short summary message in Perlica chat via `send_chat()` (do not use `@all` unless asked; avoid mangled backticks).
+  4. Never claim unverified/untested items as `DONE` on Perlica cards, and never commit or print Perlica tokens or secrets.
+  5. Keep the zero-token watcher (`wait_for_events`) running cleanly when idle.
