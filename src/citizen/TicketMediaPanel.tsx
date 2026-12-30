@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AxiomApiClient } from '../api/client';
+import { ApiError } from '../api/errors';
 import type { TicketMediaItem } from '../api/types';
 import { Button } from '../components/ui';
 import type { CitizenStrings } from '../i18n/citizen';
@@ -68,6 +69,86 @@ export function MediaUploadStatus({ entries, strings: s, connected, onRetry }: M
   );
 }
 
+/** One photo or video stored on the ticket. Photos load by themselves; videos only when asked, to save data. */
+function SavedMedia({
+  client,
+  item,
+  connected,
+  strings: s,
+}: {
+  client: AxiomApiClient;
+  item: TicketMediaItem;
+  connected: boolean;
+  strings: CitizenStrings;
+}) {
+  const isPhoto = item.mime_type.startsWith('image/');
+  const label = isPhoto ? s.mediaPhotoLabel : s.mediaVideoLabel;
+  const [wanted, setWanted] = useState(isPhoto);
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const itemRef = useRef(item);
+  itemRef.current = item;
+  const urlRef = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    // Once loaded, keep it on screen even if the connection drops.
+    if (!wanted || !connected || urlRef.current) return;
+    let active = true;
+    setFailed(false);
+    client
+      .getTicketMediaFile(itemRef.current)
+      .then((blob) => {
+        if (!active) return;
+        urlRef.current = URL.createObjectURL(blob);
+        setUrl(urlRef.current);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFailed(true);
+        setWanted(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, wanted, connected]);
+
+  const frame = 'w-full max-h-[360px] rounded-[12px] bg-[#0f1f30] object-contain';
+  return (
+    <li className="space-y-1.5">
+      <div className="flex justify-between gap-3 text-[14px]">
+        <span className="font-semibold text-[#0f1f30]">{label}</span>
+        <span className="tabular text-[#526579]">{formatMediaSize(item.size_bytes)}</span>
+      </div>
+      {url && isPhoto && <img src={url} alt={label} className={frame} />}
+      {url && !isPhoto && <video src={url} controls playsInline aria-label={label} className={frame} />}
+      {!url && wanted && connected && (
+        <div
+          role="status"
+          className="w-full h-40 rounded-[12px] bg-[#eef3f7] flex items-center justify-center text-[13px] text-[#526579]"
+        >
+          {s.mediaPreparing}
+        </div>
+      )}
+      {failed && (
+        <p role="alert" className="text-[13px] text-[#b42318] leading-[1.45]">
+          {s.mediaLoadErr}
+        </p>
+      )}
+      {!wanted && (
+        <Button variant="outline" fullWidth disabled={!connected} onClick={() => setWanted(true)}>
+          {failed ? s.mediaRetryBtn : s.mediaShowVideo}
+        </Button>
+      )}
+    </li>
+  );
+}
+
 export interface TicketMediaPanelProps {
   client: AxiomApiClient;
   grievanceId: string;
@@ -89,31 +170,32 @@ export function TicketMediaPanel({
   onRetry,
 }: TicketMediaPanelProps) {
   const [saved, setSaved] = useState<TicketMediaItem[]>([]);
+  const [listFailed, setListFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [staged, setStaged] = useState<MediaAttachment[]>([]);
   const stagedRef = useRef(staged);
   stagedRef.current = staged;
   useEffect(() => () => stagedRef.current.forEach(releaseAttachment), []);
   const doneCount = uploads.filter((u) => u.status === 'done').length;
 
-  const load = useCallback(async () => {
-    try {
-      const res = await client.listTicketMedia(grievanceId);
-      return res.data.items;
-    } catch {
-      return null; // Optional information; sending still reports its own errors.
-    }
-  }, [client, grievanceId]);
-
   useEffect(() => {
     if (!connected) return;
     let active = true;
-    void load().then((items) => {
-      if (active && items) setSaved(items);
-    });
+    client
+      .listTicketMedia(grievanceId)
+      .then((res) => {
+        if (!active) return;
+        setSaved(res.data.items);
+        setListFailed(false);
+      })
+      .catch((err) => {
+        // Older servers have no media route (404); that is not a problem worth showing.
+        if (active) setListFailed(!(err instanceof ApiError && err.status === 404));
+      });
     return () => {
       active = false;
     };
-  }, [connected, load, doneCount]);
+  }, [client, grievanceId, connected, doneCount, reloadKey]);
 
   const pendingUploads = uploads.filter(
     (u) => !saved.some((m) => m.original_filename === u.item.fileName)
@@ -124,16 +206,23 @@ export function TicketMediaPanel({
       {saved.length > 0 && (
         <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2">
           <h2 className="text-[15px] font-bold text-[#0f1f30]">{s.mediaSavedTitle}</h2>
-          <ul className="space-y-1.5">
+          <ul className="space-y-3">
             {saved.map((m) => (
-              <li key={m.video_id} className="flex justify-between gap-3 text-[14px]">
-                <span className="font-semibold text-[#0f1f30]">
-                  {m.mime_type.startsWith('image/') ? s.mediaPhotoLabel : s.mediaVideoLabel}
-                </span>
-                <span className="tabular text-[#526579]">{formatMediaSize(m.size_bytes)}</span>
-              </li>
+              <SavedMedia key={m.video_id} client={client} item={m} connected={connected} strings={s} />
             ))}
           </ul>
+        </section>
+      )}
+
+      {listFailed && (
+        <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2">
+          <h2 className="text-[15px] font-bold text-[#0f1f30]">{s.mediaSavedTitle}</h2>
+          <p role="alert" className="text-[13px] text-[#b42318] leading-[1.45]">
+            {s.mediaLoadErr}
+          </p>
+          <Button variant="outline" disabled={!connected} onClick={() => setReloadKey((k) => k + 1)}>
+            {s.mediaRetryBtn}
+          </Button>
         </section>
       )}
 

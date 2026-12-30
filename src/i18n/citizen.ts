@@ -364,6 +364,8 @@ export interface CitizenStrings {
   mediaFailUnauthorized: string;
   mediaFailNotSupported: string;
   mediaSavedTitle: string;
+  mediaShowVideo: string;
+  mediaLoadErr: string;
 }
 
 const EN: CitizenStrings = {
@@ -733,6 +735,8 @@ const EN: CitizenStrings = {
   mediaFailUnauthorized: 'Not sent. This ticket could not be verified on this phone.',
   mediaFailNotSupported: 'This server does not accept photos or videos yet.',
   mediaSavedTitle: 'Photos and videos on this ticket',
+  mediaShowVideo: 'Play video',
+  mediaLoadErr: 'Could not load this. Check your connection and try again.',
 };
 
 const MR: CitizenStrings = {
@@ -1102,6 +1106,8 @@ const MR: CitizenStrings = {
   mediaFailUnauthorized: 'पाठवले गेले नाही. या फोनवर हे तिकीट पडताळता आले नाही.',
   mediaFailNotSupported: 'हा सर्व्हर अजून फोटो किंवा व्हिडिओ स्वीकारत नाही.',
   mediaSavedTitle: 'या तिकिटावरील फोटो आणि व्हिडिओ',
+  mediaShowVideo: 'व्हिडिओ पहा',
+  mediaLoadErr: 'हे लोड करता आले नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
 };
 
 const HI: CitizenStrings = {
@@ -1471,6 +1477,8 @@ const HI: CitizenStrings = {
   mediaFailUnauthorized: 'नहीं भेजा गया। इस फ़ोन पर इस टिकट की पुष्टि नहीं हो सकी।',
   mediaFailNotSupported: 'यह सर्वर अभी फ़ोटो या वीडियो स्वीकार नहीं करता।',
   mediaSavedTitle: 'इस टिकट के फ़ोटो और वीडियो',
+  mediaShowVideo: 'वीडियो देखें',
+  mediaLoadErr: 'इसे लोड नहीं किया जा सका। कनेक्शन जांचें और फिर से प्रयास करें।',
 };
 
 const DICTS: Record<InterfaceLanguage, CitizenStrings> = {

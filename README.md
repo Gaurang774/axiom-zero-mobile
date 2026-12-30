@@ -11,7 +11,7 @@ Official **citizen-only** Android application for the AXIOM ZERO grievance redre
 - **Voice Capture:** Zero-dependency local Capacitor plugin (`AxiomAudioPlugin.java`, Android `MediaRecorder` `audio/mp4` + `MediaPlayer`, app-private cache cleanup)
 - **Photo & Video Evidence:** Local Capacitor plugin (`AxiomCameraPlugin.java`) that opens the phone's camera app; no `CAMERA` permission, photos and recorded videos are re-encoded to fit the upload limit and remove location data (videos with AndroidX Media3)
 - **Secure Storage:** Android Keystore-backed encrypted storage (`@aparajita/capacitor-secure-storage`) for ticket access tokens, pending E05 submission credentials, and unsent drafts (memory-only fallback if unavailable; never plaintext)
-- **CI & Quality:** GitHub Actions (`.github/workflows/ci.yml`), Vitest + React Testing Library (`16` suites, `119` tests), `npm audit` = `0` vulnerabilities
+- **CI & Quality:** GitHub Actions (`.github/workflows/ci.yml`), Vitest + React Testing Library (`16` suites, `123` tests), `npm audit` = `0` vulnerabilities
 
 ## Development Connectivity
 
@@ -25,7 +25,7 @@ Official **citizen-only** Android application for the AXIOM ZERO grievance redre
 ```bash
 npm ci
 npm run typecheck      # Strict TypeScript check
-npm test               # Vitest unit & component suite (119 tests)
+npm test               # Vitest unit & component suite (123 tests)
 npm audit              # Dependency security audit (0 vulnerabilities)
 npm run build          # Production web bundle (tree-shakes dev tools)
 npm run cap:debug      # Debug web build + Capacitor Android sync

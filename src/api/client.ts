@@ -777,6 +777,43 @@ export class AxiomApiClient {
     });
   }
 
+  /** Download one saved photo or video. It needs the ticket token header, so a plain `<img src>` cannot load it. */
+  async getTicketMediaFile(item: TicketMediaItem): Promise<Blob> {
+    await this.ensureOnline();
+    const { headers: authHeaders, knownSecrets } = await this.buildAuthHeaders({
+      auth: 'citizen',
+      grievanceId: item.grievance_id,
+    });
+    const url = buildUrl(
+      this.baseUrl,
+      `/api/grievances/${encodeURIComponent(item.grievance_id)}/videos/${encodeURIComponent(item.video_id)}`
+    );
+    const headers = { Accept: item.mime_type, ...authHeaders };
+    const timeoutMs = 60000;
+
+    if (Capacitor.isNativePlatform()) {
+      const res = await this.runNativeRequest(url, {
+        url,
+        method: 'GET',
+        headers,
+        connectTimeout: timeoutMs,
+        readTimeout: timeoutMs,
+        responseType: 'blob', // Capacitor returns the body as base64 text.
+      });
+      if (res.status < 200 || res.status >= 300) {
+        throw classifyHttpError(res.status, null, { knownSecrets });
+      }
+      const binary = atob(String(res.data).replace(/\s/g, ''));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: item.mime_type });
+    }
+
+    const res = await this.runWebFetch(url, { method: 'GET', headers }, timeoutMs);
+    if (!res.ok) throw classifyHttpError(res.status, null, { knownSecrets });
+    return new Blob([await res.arrayBuffer()], { type: item.mime_type });
+  }
+
   /**
    * E01 public dynamic intake schema lookup.
    * Zero hardcoded category/department/field assumptions.

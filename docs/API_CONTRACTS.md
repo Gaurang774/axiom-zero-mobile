@@ -57,7 +57,7 @@
 | --- | --- | --- | --- |
 | `POST` | `/api/grievances/<id>/videos` | `X-Ticket-Token` or officer | Multipart field `file` (or `video`). JPG/PNG/WebP photos and MP4/WebM/MOV videos; extension, MIME and magic bytes must agree. `201` item, `400` invalid file, `401`, `413` over `10 MB` for the **whole request**. No idempotency key. |
 | `GET` | `/api/grievances/<id>/videos` | `X-Ticket-Token` or officer | `{ grievance_id, items: [{ video_id, original_filename, mime_type, format, size_bytes, sha256, uploaded_by, created_at, url }] }` |
-| `GET` / `DELETE` | `/api/grievances/<id>/videos/<video_id>` | `X-Ticket-Token` or officer | Stream or delete one file. Not used by mobile. |
+| `GET` / `DELETE` | `/api/grievances/<id>/videos/<video_id>` | `X-Ticket-Token` or officer | Stream or delete one file. Mobile uses `GET` to show saved photos and videos; it never deletes. |
 
 > The route name says `videos`, but it stores photos too (photo support arrived with backend PR #70).
 

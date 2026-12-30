@@ -15,6 +15,7 @@ import { uploadAttachment } from '../../media/useMediaUploads';
 import { __clearOverlaysForTests } from '../../navigation/overlayStack';
 import { __resetStorageForTests } from '../../storage/secureStorage';
 import { CitizenApp } from '../CitizenApp';
+import { TicketMediaPanel } from '../TicketMediaPanel';
 
 vi.mock('@capacitor/preferences', () => ({
   Preferences: {
@@ -146,6 +147,77 @@ describe('uploadAttachment never duplicates evidence', () => {
       auth: 'citizen',
       files: [{ key: 'file', fileName: 'a.jpg' }],
     });
+  });
+});
+
+describe('saved photos and videos on a ticket', () => {
+  const photo: TicketMediaItem = { ...savedItem('photo-1.jpg'), video_id: 'VID-P', mime_type: 'image/jpeg' };
+  const panel = (client: AxiomApiClient, connected = true) => (
+    <TicketMediaPanel
+      client={client}
+      grievanceId="GRV-00901"
+      uploads={[]}
+      connected={connected}
+      strings={s}
+      onSend={vi.fn()}
+      onRetry={vi.fn()}
+    />
+  );
+  const list = (client: AxiomApiClient, items: TicketMediaItem[]) =>
+    vi.spyOn(client, 'listTicketMedia').mockResolvedValue({
+      status: 200, headers: {}, data: { grievance_id: 'GRV-00901', items },
+    });
+
+  it('shows the saved photo itself and keeps it when the connection drops', async () => {
+    const client = makeClient();
+    list(client, [photo]);
+    const get = vi.spyOn(client, 'getTicketMediaFile').mockResolvedValue(new Blob(['x']));
+    const { rerender } = render(panel(client));
+    expect(await screen.findByRole('img', { name: s.mediaPhotoLabel })).toHaveAttribute('src', 'blob:preview');
+    rerender(panel(client, false));
+    expect(screen.getByRole('img', { name: s.mediaPhotoLabel })).toBeInTheDocument();
+    rerender(panel(client));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('downloads a video only when asked', async () => {
+    const client = makeClient();
+    list(client, [savedItem('video-1.mp4')]);
+    const get = vi.spyOn(client, 'getTicketMediaFile').mockResolvedValue(new Blob(['x']));
+    render(panel(client));
+    const play = await screen.findByRole('button', { name: s.mediaShowVideo });
+    expect(get).not.toHaveBeenCalled();
+    fireEvent.click(play);
+    expect(await screen.findByLabelText(s.mediaVideoLabel)).toHaveAttribute('src', 'blob:preview');
+  });
+
+  it('says so and offers a retry when a photo or the list cannot be loaded', async () => {
+    const client = makeClient();
+    const listed = list(client, [photo]);
+    listed.mockRejectedValueOnce(new ApiError({ kind: 'network', message: 'down' }));
+    vi.spyOn(client, 'getTicketMediaFile')
+      .mockRejectedValueOnce(new ApiError({ kind: 'network', message: 'down' }))
+      .mockResolvedValue(new Blob(['x']));
+    render(panel(client));
+    expect(await screen.findByText(s.mediaLoadErr)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: s.mediaRetryBtn }));
+    await waitFor(() => expect(listed).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.getTicketMediaFile).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole('button', { name: s.mediaRetryBtn }));
+    expect(await screen.findByRole('img', { name: s.mediaPhotoLabel })).toBeInTheDocument();
+  });
+
+  it('downloads with the ticket token from the ticket-scoped route', async () => {
+    const client = makeClient();
+    const { saveTicketToken } = await import('../../storage/secureStorage');
+    await saveTicketToken('http://127.0.0.1:5050', 'GRV-00901', 'test-ticket-access');
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response('img', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const blob = await client.getTicketMediaFile(photo);
+    expect(blob.type).toBe('image/jpeg');
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('http://127.0.0.1:5050/api/grievances/GRV-00901/videos/VID-P');
+    expect(init.headers).toMatchObject({ 'X-Ticket-Token': 'test-ticket-access' });
   });
 });
 
