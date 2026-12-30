@@ -704,12 +704,20 @@ export class AxiomApiClient {
     return this.request<CitizenTicket>(opts);
   }
 
-  uploadIntakeAudio(audioBlob: Blob, fileName: string, contentType: string) {
-    return this.uploadMultipart<IntakeResponse>({
+  uploadIntakeAudio(
+    audioBlob: Blob,
+    fileName: string,
+    contentType: string,
+    options?: { signal?: AbortSignal; timeoutMs?: number }
+  ) {
+    const req: Parameters<AxiomApiClient['uploadMultipart']>[0] = {
       path: '/api/intake',
       auth: 'public',
       files: [{ key: 'audio', blob: audioBlob, fileName, contentType }],
-    });
+      timeoutMs: options?.timeoutMs ?? 40000,
+    };
+    if (options?.signal !== undefined) req.signal = options.signal;
+    return this.uploadMultipart<IntakeResponse>(req);
   }
 
   uploadEvidencePhotos(opts: {

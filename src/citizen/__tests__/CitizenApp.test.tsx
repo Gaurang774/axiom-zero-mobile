@@ -115,7 +115,7 @@ describe('M3.1 CitizenApp', () => {
 
     // Switch Voice -> Text preserves input
     fireEvent.click(screen.getByRole('tab', { name: 'Voice' }));
-    expect(screen.getByText(/Voice recording is unavailable right now/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Record' })).toBeInTheDocument();
     expect(screen.queryByText(/M3\.2/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Text' }));
     expect(screen.getByLabelText('Describe your complaint')).toHaveValue(

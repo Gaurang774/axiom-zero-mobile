@@ -3,8 +3,8 @@
 ## Current State
 
 - **Active Branch:** `feat/citizen` (branched from verified `develop` `708539c`)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), **M3.1 Citizen Navigation, Language & Text Intake** (`feat/citizen`, pending review)
-- **Next Step:** User review of M3.1 before starting **M3.2 — Voice Recording, Audio Upload & Transcription**. Do **not** merge `feat/citizen` or start M3.2 yet.
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), **M3.1 + follow-ups** (`feat/citizen` `aceec83`), **M3.2 Voice Recording, Audio Upload & Transcription** (`feat/citizen`, pending review)
+- **Next Step:** User review of M3.2 before starting **M3.3 — Draft Review, Location & Submission**. Do **not** merge `feat/citizen` or start M3.3 yet.
 
 ## Phase Summary (M0–M8)
 
@@ -13,35 +13,51 @@
 | M0 | `develop` (`202ec43`) | `DONE` | Baseline (`53585aa` local vs `9af41e5` `origin/extensions`), API contracts, M0–M8 parity, memory docs, sanitized screenshots |
 | M1 / M1.1 | `develop` (`4240d25`) | `DONE` | Foundation, Keystore storage, native HTTP, 3 physical-device defects fixed, verified on `CPH2661` |
 | M2 / M2.1 | `develop` (`708539c`) | `DONE` | Semantic tokens, 18 reusable components, full-screen device previews approved |
-| M3.1 | `feat/citizen` | `DONE_PENDING_REVIEW` | Production citizen shell, EN/MR/HI localization, independent complaint language, validated text intake (`MAX_TEXT_CHARS=2000`), IME keyboard fix, unsent-draft Back guard |
-| M3.2 | `feat/citizen` | `TODO` | Voice recording, audio file upload & live STT transcription |
+| M3.1 | `feat/citizen` (`aceec83`) | `DONE_PENDING_REVIEW` | Citizen shell, EN/MR/HI localization, independent complaint language, Keystore draft persistence, `initSecureStorage()` race fix, `Continue editing` dialog, compact refresh warning, stripped phase labels |
+| M3.2 | `feat/citizen` | `DONE_PENDING_REVIEW` | Zero-dep native `AxiomAudioPlugin` (`MediaRecorder` AAC/`audio/mp4` + `MediaPlayer`), `RECORD_AUDIO` rationale, app-private cache cleanup, Back/background interruption stop, `FileUploadControl` validation, cancel/retry preserving audio, replace-vs-retain guard, live `gemini-3.1-flash-lite` E2E verified |
 | M3.3 | `feat/citizen` | `TODO` | Draft review, taluka/locality editing, `POST /api/grievances` confirmation |
 | M3.4 | `feat/citizen` | `TODO` | Ticket tracking lookup, timeline, confirm, dispute, history & access recovery |
 | M4–M8 | — | `TODO` | Officer O01–O13, Extensions E01–E07, Mobile polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
 
-1. **Live voice transcription verification (target: M3.2):** Multipart WAV transport verified in M1.1 (`HTTP 400` missing `GEMINI_API_KEY` on isolated server); real STT verification pending M3.2.
+1. **Multilingual live human voice STT & ~30s recording check (target: M3.2 user check / M7):** Live English synthetic spoken WAV transcription via `gemini-3.1-flash-lite` passed end-to-end on `CPH2661`; Marathi/Hindi/mixed live spoken voice notes and a ~30s recording soak check remain `NOT TESTED` (requires human speech).
 2. **Physical-device E05 replay & lost-response recovery with `VITE_EXT_E05=true` (target: before completing M5 E05):** Verified backend-only against isolated `5055` and fail-safe blocked on-device when `VITE_EXT_E05=false`; full on-device run with E05 enabled is `NOT TESTED`.
 3. **Development dependency advisory remediation (target: before M8 release):** `npm audit --omit=dev` has `0` vulnerabilities; dev-only `jsdom` → `parse5` carries 2 high-severity advisories (`GHSA-wp8c-jm64-5g84`).
 4. **Network connectivity detection during USB reconnection (target: M6):** `@capacitor/network` briefly reported `OFFLINE` during USB re-enumeration while using `adb reverse`.
 5. **Real browser console UI verification of mobile-created complaints (target: cross-platform testing / M7):** Verified via `/api/queue` API; visual `/console` browser check pending.
+6. **OS permanent-denial Settings redirect & scrolled status-bar icon tint (target: M6):** ColorOS `CPH2661` blocks `adb shell pm revoke`; denied/permanently-denied UI verified via unit tests only.
 
-## M3.1 Verification Summary
+## M3.1 Follow-Up Verification Summary (`aceec83`)
+
+- **Fixed & Verified:**
+  - Real cold-start race condition in `src/storage/secureStorage.ts` fixed via shared `initPromise` (previously concurrent calls saw `memory-only`). Verified `Saved securely on this device.` on `More`, `Draft saved securely on this device.` on `Compose`, and `GRV-00804` / `GRV-00805` loaded on cold start.
+  - Compact `NotificationBanner` warning on refresh failure preserving any successfully loaded tickets (`Promise.allSettled`).
+  - Connected / disconnected (`adb reverse` removed) / reconnected (`Retry safely` cleared warning and reloaded tickets) verified on `CPH2661`.
+  - Unsent-draft `ConfirmDialog` now offers `Continue editing`, `Keep draft & go back`, and `Discard draft`; fixed Back overlay re-registration bug when choosing `Continue editing`.
+  - Encrypted draft survived real Android `am force-stop` + relaunch on `CPH2661`.
+  - `Clear draft` scrolled bottom clearance above `BottomNav`: `33 px`.
+  - Stripped all `M3.x` phase strings and dev-tool labels from production JS bundle (`PROD_LEAK=False`).
+
+## M3.2 Verification Summary
 
 - **Automated:**
   - `npm run typecheck`: `PASS` (0 errors)
-  - `npm test`: `PASS` (7 files, **31/31 tests** — includes 6 new `CitizenApp` tests)
-  - `npm run build` (production): `PASS` (`300.12 kB`, `0` synthetic ticket IDs, `0` showcase/preview/diagnostics UI strings; only unreachable i18n dictionary string `Developer Tools (Debug Build Only)` remained)
-  - `npm run cap:debug` + `gradlew.bat assembleDebug`: `PASS` (`BUILD SUCCESSFUL in 12s`)
+  - `npm test`: `PASS` (8 files, **39/39 tests** — includes 5 new M3.2 voice tests + Keystore concurrency test)
+  - `npm run build` (production): `PASS` (`335.74 kB`, `PROD_LEAK=False` — zero `M3.x`, dev labels, or provider env var names)
+  - `npm run cap:debug` + `gradlew.bat assembleDebug`: `PASS` (`BUILD SUCCESSFUL in 13s`, compiled `AxiomAudioPlugin.java`)
 - **Physical Android Device (`CPH2661` / `f709a472`):**
-  - Citizen Home honest state (`0` synthetic tickets; displayed real Keystore saved-ticket error when `adb reverse` was disconnected): `PASS`
-  - Marathi interface language persisted across force-stop restart (`am start -S`): `PASS`
-  - Honest M3.2 Voice unavailable notice (no fake recording): `PASS`
-  - Textarea `resize: none`, `maxLength: 2000`, `Continue` disabled for empty/whitespace: `PASS`
-  - Typed Marathi text preserved across Voice ↔ Text toggle and tab switches: `PASS`
-  - `Continue` validates locally without calling `POST /api/grievances`: `PASS`
-  - Real Android IME soft keyboard clearance (`BottomNav` auto-hides on input focus / `visualViewport` shrink): `PASS`
-  - Android Back button guards unsent draft (`Keep draft & go back` safely above `Discard draft`): `PASS`
-  - Overflow `360×800 @ 130%` font scale: `PASS` (`scrollW=360 clientW=360`)
-  - Logcat crashes/secrets: `PASS` (`logcat_bytes=0`)
+  - Voice idle & pre-prompt microphone rationale (`01-voice-idle.png`, `02-mic-rationale.png`): `PASS`
+  - Real OS `RECORD_AUDIO` granted (`USER_SET`), native `MediaRecorder` recording (`03-recording.png`, `00:03 / 02:00`): `PASS`
+  - Recorded `.m4a` (`audio/mp4`, 33,693 bytes for 5s, mode `-rw-------` in app-private `cache/axiom_voice/`): `PASS`
+  - Native `MediaPlayer` play/pause (`04-recorded-playback.png`): `PASS`
+  - Delete removes temp `.m4a` file completely (`cache/axiom_voice/` empty): `PASS`
+  - Android Back during recording stops & preserves audio safely: `PASS`
+  - App backgrounding (`KEYCODE_HOME`) during recording stops, releases mic, shows interruption banner: `PASS`
+  - Voice ↔ Text switch preserves typed draft text: `PASS`
+  - No-key isolated server (`5055`) honest `HTTP 400` warning above `Retry safely`, preserving audio with zero synthetic transcript (`05-error-recovery.png`): `PASS`
+  - Live Gemini `gemini-3.1-flash-lite` transcription E2E (`synth_en_complaint.wav` via `FileUploadControl` → native `CapacitorHttp` multipart → `POST /api/intake` on temporary isolated `5056` → `Review transcript` → `Use this text in complaint` auto-filled `Station Road`, zero auto-submit) (`07-transcription-loading.png`, `08-live-transcription-success.png`): `PASS`
+  - Marathi Voice UI Devanagari layout (`06-voice-marathi.png`, `354px`, `scrollW=354 clientW=354`): `PASS`
+  - Logcat sensitive-data check (`logcatLength=0`, `logcatHasSensitiveLeak=false`): `PASS`
+  - Live human Marathi/Hindi/mixed speech & ~30s recording soak: `NOT TESTED`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)

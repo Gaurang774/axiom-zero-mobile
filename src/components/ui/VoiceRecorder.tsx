@@ -3,12 +3,28 @@ import { Button } from './Button';
 
 export type VoiceRecorderState = 'idle' | 'recording' | 'recorded';
 
+export interface VoiceRecorderLabels {
+  idleTitle?: string;
+  idleSubtitle?: string;
+  recordBtn?: string;
+  recordingLabel?: string;
+  stopBtn?: string;
+  readyTitle?: string;
+  playAriaLabel?: string;
+  pauseAriaLabel?: string;
+  deleteAriaLabel?: string;
+  reRecordBtn?: string;
+}
+
 export interface VoiceRecorderProps {
   state: VoiceRecorderState;
   durationSeconds: number;
+  maxDurationSeconds?: number;
   isPlaying?: boolean;
+  disabled?: boolean;
   /** Label shown when live native recording is not yet wired (e.g., M2 preview). */
   previewNotice?: string;
+  labels?: VoiceRecorderLabels;
   onStartRecord?: () => void;
   onStopRecord?: () => void;
   onTogglePlayback?: () => void;
@@ -30,32 +46,51 @@ function formatDuration(seconds: number): string {
 export function VoiceRecorder({
   state,
   durationSeconds,
+  maxDurationSeconds,
   isPlaying = false,
+  disabled = false,
   previewNotice,
+  labels,
   onStartRecord,
   onStopRecord,
   onTogglePlayback,
   onReRecord,
   onDelete,
 }: VoiceRecorderProps) {
+  const idleTitle = labels?.idleTitle ?? 'Speak your complaint';
+  const idleSubtitle = labels?.idleSubtitle ?? 'Marathi, Hindi, English, or mixed language.';
+  const recordBtn = labels?.recordBtn ?? 'Record';
+  const recordingLabel = labels?.recordingLabel ?? 'Recording...';
+  const stopBtn = labels?.stopBtn ?? 'Stop';
+  const readyTitle = labels?.readyTitle ?? 'Voice note ready';
+  const playAriaLabel = labels?.playAriaLabel ?? 'Play recording';
+  const pauseAriaLabel = labels?.pauseAriaLabel ?? 'Pause recording';
+  const deleteAriaLabel = labels?.deleteAriaLabel ?? 'Delete recording';
+  const reRecordBtn = labels?.reRecordBtn ?? 'Record again';
+  const durationText =
+    maxDurationSeconds && state === 'recording'
+      ? `${formatDuration(durationSeconds)} / ${formatDuration(maxDurationSeconds)}`
+      : formatDuration(durationSeconds);
+
   return (
     <div className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
       {state === 'idle' && (
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
             <p className="text-[15px] font-bold text-[#0f1f30] leading-[1.4]">
-              Speak your complaint
+              {idleTitle}
             </p>
             <p className="text-[13px] text-[#526579] leading-[1.45]">
-              Marathi, Hindi, English, or mixed language.
+              {idleSubtitle}
             </p>
           </div>
           <Button
             variant="primary"
+            disabled={disabled}
             leftIcon={<MicIcon className="w-5 h-5" />}
             onClick={onStartRecord}
           >
-            Record
+            {recordBtn}
           </Button>
         </div>
       )}
@@ -69,15 +104,15 @@ export function VoiceRecorder({
             />
             <div className="min-w-0">
               <p className="text-[15px] font-bold text-[#b42318] leading-[1.4]" aria-live="polite">
-                Recording...
+                {recordingLabel}
               </p>
               <p className="tabular text-[13px] font-mono text-[#0f1f30]">
-                {formatDuration(durationSeconds)}
+                {durationText}
               </p>
             </div>
           </div>
           <Button variant="danger" onClick={onStopRecord}>
-            Stop
+            {stopBtn}
           </Button>
         </div>
       )}
@@ -87,14 +122,15 @@ export function VoiceRecorder({
           <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f4f7fa] border border-[#dce5ee] px-3 py-2">
             <button
               type="button"
+              disabled={disabled}
               onClick={onTogglePlayback}
-              aria-label={isPlaying ? 'Pause recording' : 'Play recording'}
-              className="ax-focus min-w-[44px] min-h-[44px] rounded-full bg-[#1f6b56] text-white flex items-center justify-center cursor-pointer shrink-0"
+              aria-label={isPlaying ? pauseAriaLabel : playAriaLabel}
+              className="ax-focus min-w-[44px] min-h-[44px] rounded-full bg-[#1f6b56] text-white flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-50"
             >
               {isPlaying ? <PauseIcon className="w-4 h-4" /> : <PlayIcon className="w-4 h-4" />}
             </button>
             <div className="flex-1 min-w-0">
-              <p className="text-[14px] font-semibold text-[#0f1f30]">Voice note ready</p>
+              <p className="text-[14px] font-semibold text-[#0f1f30]">{readyTitle}</p>
               <p className="tabular text-[12.5px] font-mono text-[#526579]">
                 {formatDuration(durationSeconds)}
               </p>
@@ -102,9 +138,10 @@ export function VoiceRecorder({
             {onDelete && (
               <button
                 type="button"
+                disabled={disabled}
                 onClick={onDelete}
-                aria-label="Delete recording"
-                className="ax-focus min-w-[44px] min-h-[44px] rounded-[10px] text-[#b42318] hover:bg-[#fde8e8] flex items-center justify-center cursor-pointer shrink-0"
+                aria-label={deleteAriaLabel}
+                className="ax-focus min-w-[44px] min-h-[44px] rounded-[10px] text-[#b42318] hover:bg-[#fde8e8] flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <TrashIcon className="w-4 h-4" />
               </button>
@@ -114,10 +151,11 @@ export function VoiceRecorder({
             <Button
               variant="outline"
               fullWidth
+              disabled={disabled}
               leftIcon={<MicIcon className="w-4 h-4" />}
               onClick={onReRecord}
             >
-              Record again
+              {reRecordBtn}
             </Button>
           )}
         </div>

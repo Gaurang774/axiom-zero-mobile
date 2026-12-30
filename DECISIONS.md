@@ -84,3 +84,10 @@
   - **Audit discrepancy noted (schema):** Web `index.html` references `langfuse_trace_url` and `audit_logs` on submission/tracking where present, whereas `serialize_citizen_submission()` and `serialize_citizen_ticket()` omit them; mobile follows the citizen-safe serializer contract strictly.
 - **Status:** Implemented in M3.1.
 
+## ADR-013: Local Zero-Dependency Native Audio Plugin (`AxiomAudioPlugin`) & Keystore Init Coalescing
+- **Decision:**
+  - Implement voice recording and playback via a minimal local Capacitor plugin (`android/app/src/main/java/com/axiomzero/mobile/AxiomAudioPlugin.java`) using Android `MediaRecorder` (`MPEG_4`/`AAC`, `audio/mp4`, `.m4a`, 16 kHz mono 48 kbps, 120s cap) and `MediaPlayer`, with a browser `MediaRecorder` fallback in `src/audio/voiceService.ts` for desktop dev and tests.
+  - Coalesce concurrent `initSecureStorage()` calls behind a single shared `initPromise` so parallel startup reads from `App` and `CitizenApp` never observe a premature `memory-only` state.
+- **Reason:** Zero new npm or Gradle dependencies (zero added audit risk), avoids Chromium WebView WebM `Infinity` duration and OEM background-mic leaks, provides real `AudioFocus` and `handleOnPause()` interruption handling, enforces `RECORD_AUDIO` only (zero broad storage permissions), stores temporary audio exclusively in app-private `cache/axiom_voice/` (never base64 in Keystore/Preferences), and outputs `audio/mp4` natively accepted by backend `ALLOWED_AUDIO_MIMES`.
+- **Status:** Implemented & verified on `CPH2661` in M3.2.
+

@@ -52,6 +52,8 @@ import {
   type CitizenDraftForm,
   type CitizenTab,
 } from './types';
+import { VoiceIntakePanel } from './VoiceIntakePanel';
+import { cleanupOrphanRecordings } from '../audio/voiceService';
 
 const ACTIVE_DRAFT_ID = 'citizen_active_draft';
 
@@ -90,6 +92,7 @@ export function CitizenApp({
   const [draft, setDraft] = useState<CitizenDraftForm>(INITIAL_CITIZEN_DRAFT);
   const [touchedText, setTouchedText] = useState(false);
   const [draftValidatedNotice, setDraftValidatedNotice] = useState(false);
+  const [transcriptAppliedNotice, setTranscriptAppliedNotice] = useState(false);
   const [langSheetOpen, setLangSheetOpen] = useState(false);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -110,6 +113,11 @@ export function CitizenApp({
   tabRef.current = activeTab;
   const draftRef = useRef<CitizenDraftForm>(draft);
   draftRef.current = draft;
+
+  // Clean up any orphaned temporary audio files left from a prior crash/session.
+  useEffect(() => {
+    void cleanupOrphanRecordings();
+  }, []);
 
   // Restore saved non-sensitive interface language preference on mount.
   useEffect(() => {
@@ -313,6 +321,7 @@ export function CitizenApp({
     void removeSensitiveDraft(origin, ACTIVE_DRAFT_ID).catch(() => {});
     setTouchedText(false);
     setDraftValidatedNotice(false);
+    setTranscriptAppliedNotice(false);
     setDiscardDialogOpen(false);
     setActiveTab('home');
   };
@@ -595,31 +604,35 @@ export function CitizenApp({
             </div>
 
             {draft.inputMode === 'voice' ? (
-              <section className="rounded-[16px] bg-white border border-[#dce5ee] p-6 text-center space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-full bg-[#eef3f7] text-[#526579] flex items-center justify-center">
-                  <MicIcon className="w-8 h-8" />
-                </div>
-                <div className="space-y-1.5">
-                  <h2 className="text-[17px] font-bold text-[#0f1f30]">
-                    {s.voiceComingSoonTitle}
-                  </h2>
-                  <p className="text-[14px] text-[#526579] leading-[1.5]">
-                    {s.voiceComingSoonDesc}
-                  </p>
-                </div>
-                <Button
-                  variant="primary"
-                  fullWidth
-                  leftIcon={<KeyboardIcon className="w-4 h-4" />}
-                  onClick={() =>
-                    setDraft((prev) => ({ ...prev, inputMode: 'text' }))
-                  }
-                >
-                  {s.switchToText}
-                </Button>
-              </section>
+              <VoiceIntakePanel
+                client={client}
+                connected={connected}
+                strings={s}
+                existingTypedText={draft.text}
+                onSwitchToText={() =>
+                  setDraft((prev) => ({ ...prev, inputMode: 'text' }))
+                }
+                onApplyTranscript={(text, locality) => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    text,
+                    areaLandmark: prev.areaLandmark.trim() ? prev.areaLandmark : (locality ?? ''),
+                    inputMode: 'text',
+                  }));
+                  setTouchedText(false);
+                  setDraftValidatedNotice(false);
+                  setTranscriptAppliedNotice(true);
+                }}
+              />
             ) : (
               <section className="space-y-4">
+                {transcriptAppliedNotice && (
+                  <NotificationBanner
+                    tone="success"
+                    message={s.voiceDraftAppliedNote}
+                    onDismiss={() => setTranscriptAppliedNotice(false)}
+                  />
+                )}
                 <TextArea
                   label={s.descriptionLabel}
                   value={draft.text}

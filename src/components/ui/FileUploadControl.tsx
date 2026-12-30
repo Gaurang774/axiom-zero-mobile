@@ -11,6 +11,7 @@ export interface SelectedFileMeta {
 export interface FileUploadControlProps {
   label: string;
   accept: string;
+  chooseLabel?: string;
   helperText?: string;
   error?: string;
   selectedFile?: SelectedFileMeta | null;
@@ -29,6 +30,7 @@ function formatSize(bytes: number): string {
 export function FileUploadControl({
   label,
   accept,
+  chooseLabel = 'Choose file',
   helperText,
   error,
   selectedFile = null,
@@ -91,7 +93,7 @@ export function FileUploadControl({
             <UploadIcon className="w-5 h-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-semibold leading-[1.4]">Choose file</span>
+            <span className="block text-[14px] font-semibold leading-[1.4]">{chooseLabel}</span>
             <span className="block text-[12.5px] text-[#526579] leading-[1.4]">
               {displayHelper}
             </span>
