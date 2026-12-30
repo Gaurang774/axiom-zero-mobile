@@ -17,6 +17,8 @@ export type StatusBadgeProps =
       kind: 'lifecycle';
       status: LifecycleStatus;
       audience?: 'citizen' | 'officer';
+      /** Localized citizen-facing display override (never alters underlying backend status value). */
+      label?: string;
       className?: string;
     }
   | {
@@ -89,7 +91,8 @@ const DERIVED_STYLES: Record<DerivedDisplayState, { bg: string; text: string; de
 export function StatusBadge(props: StatusBadgeProps) {
   if (props.kind === 'lifecycle') {
     const cfg = LIFECYCLE_STYLES[props.status];
-    const label = props.audience === 'citizen' ? cfg.citizenLabel : props.status;
+    const label =
+      props.label ?? (props.audience === 'citizen' ? cfg.citizenLabel : props.status);
     return (
       <span
         data-badge-kind="lifecycle"

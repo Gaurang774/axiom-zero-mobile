@@ -247,7 +247,9 @@ export function PendingSubmissionsScreen({
                         disabled={!connected || anyBusy}
                         onClick={() => onRetry(rec)}
                       >
-                        {s.pendingRetryBtn}
+                        {rec.status === 'WAITING_CONNECTIVITY'
+                          ? s.pendingSendBtn
+                          : s.pendingRetryBtn}
                       </Button>
                     )}
 

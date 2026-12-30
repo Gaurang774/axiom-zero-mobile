@@ -10,7 +10,11 @@ import {
   StatusBadge,
   type LifecycleStatus,
 } from '../components/ui';
-import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import {
+  localizeLifecycleStatus,
+  type CitizenStrings,
+  type InterfaceLanguage,
+} from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
@@ -113,12 +117,17 @@ export function SubmissionResultScreen({
             {s.resultStatusLabel}
           </span>
           {triagePending ? (
-            <StatusBadge kind="derived" state="triage-hold" />
+            <StatusBadge
+              kind="derived"
+              state="triage-hold"
+              label={s.badgeManualReview}
+            />
           ) : (
             <StatusBadge
               kind="lifecycle"
               status={toLifecycleStatus(response.status)}
               audience="citizen"
+              label={localizeLifecycleStatus(response.status ?? 'In Progress', s)}
             />
           )}
         </div>

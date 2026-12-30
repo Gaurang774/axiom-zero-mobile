@@ -12,7 +12,12 @@ import {
   TrashIcon,
   type LifecycleStatus,
 } from '../components/ui';
-import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import {
+  localizeLifecycleStatus,
+  localizePriority,
+  type CitizenStrings,
+  type InterfaceLanguage,
+} from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
 import { buildCitizenTimeline, getCitizenAllowedActions } from './ticketHelpers';
 import { TicketSupplementSheet } from './TicketSupplementSheet';
@@ -158,9 +163,14 @@ export function TicketDetailScreen({
             kind="lifecycle"
             status={toLifecycleStatus(ticket.status)}
             audience="citizen"
+            label={localizeLifecycleStatus(ticket.status, s)}
           />
           {actions.isManualReview && (
-            <StatusBadge kind="derived" state="triage-hold" />
+            <StatusBadge
+              kind="derived"
+              state="triage-hold"
+              label={s.badgeManualReview}
+            />
           )}
         </div>
       </section>
@@ -170,6 +180,45 @@ export function TicketDetailScreen({
           tone="info"
           message={s.resultManualReviewNote}
         />
+      )}
+
+      {/* UX-04: Direct resolution question placed prominently above metadata when both actions are permitted */}
+      {actions.hasValidTransitions && actions.canConfirm && actions.canDispute && (
+        <section
+          aria-labelledby="resolution-question-heading"
+          className="rounded-[16px] bg-white border border-[#1f6b56]/30 p-4 space-y-3"
+        >
+          <h2
+            id="resolution-question-heading"
+            className="text-[16px] font-bold text-[#0f1f30] leading-[1.35]"
+          >
+            {s.detailResolutionQuestion}
+          </h2>
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={mutating}
+              disabled={busy || !connected}
+              onClick={() => setConfirmOpen(true)}
+            >
+              {s.detailResolutionYesBtn}
+            </Button>
+            <Button
+              variant="danger-outline"
+              size="lg"
+              fullWidth
+              disabled={busy || !connected}
+              onClick={() => {
+                setDisputeError(null);
+                setDisputeOpen(true);
+              }}
+            >
+              {s.detailResolutionNoBtn}
+            </Button>
+          </div>
+        </section>
       )}
 
       {/* Complaint description & verified metadata */}
@@ -207,7 +256,9 @@ export function TicketDetailScreen({
           {ticket.priority && (
             <div className="flex items-start justify-between gap-3">
               <dt className="text-[#526579] shrink-0">{s.detailPriorityLabel}</dt>
-              <dd className="font-semibold text-[#0f1f30] text-right">{ticket.priority}</dd>
+              <dd className="font-semibold text-[#0f1f30] text-right">
+                {localizePriority(ticket.priority, s)}
+              </dd>
             </div>
           )}
           {submitted && (
@@ -263,7 +314,7 @@ export function TicketDetailScreen({
               </Button>
             }
           />
-        ) : actions.canConfirm || actions.canDispute ? (
+        ) : actions.canConfirm && actions.canDispute ? null : actions.canConfirm || actions.canDispute ? (
           <div className="space-y-2.5">
             {actions.canConfirm && (
               <Button

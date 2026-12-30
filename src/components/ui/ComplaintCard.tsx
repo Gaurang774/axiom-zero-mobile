@@ -11,6 +11,10 @@ export interface CitizenComplaintCardProps {
   status: LifecycleStatus;
   categoryLabel: string | null;
   departmentLabel: string | null;
+  /** Localized lifecycle status label (display-only; preserves backend status prop). */
+  statusLabel?: string;
+  /** Localized derived badge label (e.g., Officer review in MR/HI). */
+  derivedLabel?: string;
   manualReviewLabel?: string;
   expectedResolutionPrefix?: string;
   location?: string;
@@ -25,6 +29,8 @@ export function CitizenComplaintCard({
   status,
   categoryLabel,
   departmentLabel,
+  statusLabel,
+  derivedLabel,
   manualReviewLabel = 'An officer will review your complaint',
   expectedResolutionPrefix = 'Expected resolution',
   location,
@@ -54,8 +60,19 @@ export function CitizenComplaintCard({
           {grievanceId}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
-          {derivedState && <StatusBadge kind="derived" state={derivedState} />}
-          <StatusBadge kind="lifecycle" status={status} audience="citizen" />
+          {derivedState && (
+            <StatusBadge
+              kind="derived"
+              state={derivedState}
+              {...(derivedLabel ? { label: derivedLabel } : {})}
+            />
+          )}
+          <StatusBadge
+            kind="lifecycle"
+            status={status}
+            audience="citizen"
+            {...(statusLabel ? { label: statusLabel } : {})}
+          />
         </div>
       </div>
 

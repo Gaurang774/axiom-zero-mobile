@@ -40,6 +40,7 @@ import {
   getCitizenStrings,
   getComplaintLanguageOptions,
   isInterfaceLanguage,
+  localizeLifecycleStatus,
   type InterfaceLanguage,
 } from '../i18n/citizen';
 import { registerOverlay } from '../navigation/overlayStack';
@@ -1180,8 +1181,8 @@ export function CitizenApp({
 
       <main
         ref={mainRef}
-        className={`flex-1 overflow-y-auto max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
-          keyboardOpen ? 'pb-8' : 'pb-32'
+        className={`flex-1 min-h-0 overflow-y-auto max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
+          keyboardOpen ? 'pb-8' : 'pb-6'
         }`}
       >
         {!connected && (
@@ -1315,6 +1316,7 @@ export function CitizenApp({
                           grievanceId={t.grievance_id}
                           summary={t.masked_text || t.raw_text || t.grievance_id}
                           status={toLifecycleStatus(t.status)}
+                          statusLabel={localizeLifecycleStatus(t.status, s)}
                           categoryLabel={actions.isManualReview ? null : t.category}
                           departmentLabel={actions.isManualReview ? null : t.department_name}
                           manualReviewLabel={s.manualReviewLabel}
@@ -1322,7 +1324,9 @@ export function CitizenApp({
                           {...(t.due_date
                             ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
                             : {})}
-                          {...(actions.isManualReview ? { derivedState: 'triage-hold' as const } : {})}
+                          {...(actions.isManualReview
+                            ? { derivedState: 'triage-hold' as const, derivedLabel: s.badgeManualReview }
+                            : {})}
                           onPress={() => {
                             setSelectedTicket(t);
                             setDetailBanner(null);
@@ -1727,6 +1731,7 @@ export function CitizenApp({
 
       {!keyboardOpen && (
         <BottomNav
+          fixed={false}
           ariaLabel={s.appName}
           items={navItems}
           activeId={activeTab}

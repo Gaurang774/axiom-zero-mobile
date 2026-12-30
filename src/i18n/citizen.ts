@@ -201,6 +201,20 @@ export interface CitizenStrings {
   detailActionConflictErr: string;
   detailActionAmbiguousErr: string;
   detailActionFailedErr: string;
+  detailResolutionQuestion: string;
+  detailResolutionYesBtn: string;
+  detailResolutionNoBtn: string;
+  statusSubmitted: string;
+  statusInProgress: string;
+  statusPendingConfirmation: string;
+  statusResolved: string;
+  statusClosed: string;
+  badgeManualReview: string;
+  priorityLow: string;
+  priorityMedium: string;
+  priorityHigh: string;
+  priorityCritical: string;
+  pendingSendBtn: string;
   detailRemoveLocalBtn: string;
   detailRemoveLocalTitle: string;
   detailRemoveLocalDesc: string;
@@ -522,6 +536,20 @@ const EN: CitizenStrings = {
   detailActionConflictErr: 'This ticket status changed on the server. Showing the latest update now.',
   detailActionAmbiguousErr: 'We could not confirm whether your update finished. We refreshed this ticket so you can check before trying again.',
   detailActionFailedErr: 'Could not update this ticket right now. Please try again.',
+  detailResolutionQuestion: 'Has your problem been resolved?',
+  detailResolutionYesBtn: "Yes, it's fixed",
+  detailResolutionNoBtn: "No, it's still unresolved",
+  statusSubmitted: 'Submitted',
+  statusInProgress: 'In progress',
+  statusPendingConfirmation: 'Awaiting your confirmation',
+  statusResolved: 'Resolved',
+  statusClosed: 'Closed',
+  badgeManualReview: 'Officer review',
+  priorityLow: 'Low',
+  priorityMedium: 'Medium',
+  priorityHigh: 'High',
+  priorityCritical: 'Critical',
+  pendingSendBtn: 'Send complaint',
   detailRemoveLocalBtn: 'Remove from this device',
   detailRemoveLocalTitle: 'Remove saved ticket?',
   detailRemoveLocalDesc: 'This only removes access from this device. It does NOT delete your complaint from the government server. You will need your Ticket ID and access token to view it again.',
@@ -535,7 +563,7 @@ const EN: CitizenStrings = {
   ticketLoadErrorTitle: 'Could not refresh',
   ticketLoadErrorMsg: 'Could not refresh saved complaints. Check your connection and try again.',
   partialTicketLoadMsg: 'Some saved complaints could not be refreshed. Showing the latest available updates.',
-  retryBtn: 'Retry safely',
+  retryBtn: 'Try again',
   moreTitle: 'More',
   appLangLabel: 'App language',
   appLangHelper: 'Changes interface text. Complaint language can be chosen separately.',
@@ -662,7 +690,7 @@ const MR: CitizenStrings = {
   privacyLine: 'प्रक्रिया करण्यापूर्वी मजकूर आणि ध्वनी संदेशातील वैयक्तिक माहिती तपासली जाते.',
   offlineTitle: 'इंटरनेट कनेक्शन नाही',
   offlineMessage: 'तुम्ही ऑफलाइन आहात. जतन केलेल्या तक्रारी तुम्ही कनेक्शन आल्यावर पाठवेपर्यंत या उपकरणावर सुरक्षित राहतात.',
-  offlineMessageMemory: 'अॅप उघडे असेपर्यंत तुमचा मसुदा या स्क्रीनवर राहील.',
+  offlineMessageMemory: 'ॲप उघडे असेपर्यंत तुमचा मसुदा या स्क्रीनवर राहील.',
   emptyTicketsTitle: 'अजून कोणतीही तक्रार जतन नाही',
   emptyTicketsDesc: 'या उपकरणावरून नोंदवलेल्या तक्रारी येथे दिसतील.',
   emptyTicketsAction: 'नवीन तक्रार',
@@ -706,7 +734,7 @@ const MR: CitizenStrings = {
   voiceOpenSettingsBtn: 'सेटिंग्ज उघडा',
   voiceMicUnavailableErr: 'मायक्रोफोन सध्या उपलब्ध नाही. ऑडिओ फाइल निवडा किंवा तक्रार लिहा.',
   voiceEmptyErr: 'रेकॉर्डिंग रिकामे किंवा खूप लहान होते. कृपया पुन्हा प्रयत्न करा.',
-  voiceInterruptedNote: 'अॅप थांबल्याने किंवा व्यत्यय आल्याने रेकॉर्डिंग आपोआप थांबले.',
+  voiceInterruptedNote: 'ॲप थांबल्याने किंवा व्यत्यय आल्याने रेकॉर्डिंग आपोआप थांबले.',
   voiceMaxDurationNote: 'कमाल २ मिनिटांची मर्यादा पूर्ण झाली. आता तुम्ही ते ऐकून मजकुरात रूपांतरित करू शकता.',
   voiceUnsupportedFileErr: 'असमर्थित ऑडिओ प्रकार. कृपया MP3, M4A, WAV, OGG किंवा WebM निवडा.',
   voiceTooLargeFileErr: 'ही ऑडिओ फाइल 10 MB पेक्षा मोठी आहे. कृपया लहान फाइल निवडा.',
@@ -785,7 +813,7 @@ const MR: CitizenStrings = {
   draftReadyMessage:
     'तुमचा मजकूर तयार आहे. अंतिम तपासणी आणि सादरीकरण लवकरच उपलब्ध होईल. तक्रार अजून पाठवलेली नाही.',
   draftSavedSecurely: 'मसुदा या उपकरणावर सुरक्षितपणे जतन आहे.',
-  draftMemoryOnlyNote: 'तात्पुरती स्थिती: अॅप बंद केल्यावर मसुदा साफ होईल.',
+  draftMemoryOnlyNote: 'तात्पुरती स्थिती: ॲप बंद केल्यावर मसुदा साफ होईल.',
   clearDraftBtn: 'मसुदा साफ करा',
   discardTitle: 'अपाठवलेली तक्रार',
   discardDesc: 'तुम्ही ही तक्रार अजून पाठवलेली नाही. तुम्हाला लिहिणे सुरू ठेवायचे आहे, मसुदा जतन करायचा आहे की काढून टाकायचा आहे?',
@@ -808,13 +836,13 @@ const MR: CitizenStrings = {
   ticketsLastUpdatePrefix: 'ताजे अद्यतन',
   lookupOpenBtn: 'तिकीट क्रमांकाने शोधा',
   lookupTitle: 'दुसरी तक्रार शोधा',
-  lookupDesc: 'तिकीट क्रमांक आणि खाजगी अॅक्सेस टोकन दोन्ही टाका. फक्त क्रमांकाने तक्रार उघडता येत नाही.',
+  lookupDesc: 'तिकीट क्रमांक आणि खाजगी ॲक्सेस टोकन दोन्ही टाका. फक्त क्रमांकाने तक्रार उघडता येत नाही.',
   lookupIdLabel: 'तिकीट क्रमांक',
   lookupIdPlaceholder: 'उदा. GRV-00804',
-  lookupTokenLabel: 'अॅक्सेस टोकन',
+  lookupTokenLabel: 'ॲक्सेस टोकन',
   lookupTokenPlaceholder: 'तुमचे खाजगी टोकन टाका',
   lookupSubmitBtn: 'तिकीट शोधा',
-  lookupInvalidInputErr: 'कृपया तिकीट क्रमांक आणि अॅक्सेस टोकन दोन्ही टाका.',
+  lookupInvalidInputErr: 'कृपया तिकीट क्रमांक आणि ॲक्सेस टोकन दोन्ही टाका.',
   lookupUnauthorizedErr: 'या तिकीट क्रमांकासाठी दिलेले टोकन स्वीकारले गेले नाही.',
   lookupNotFoundErr: 'या क्रमांकाचे कोणतेही तिकीट सापडले नाही.',
   lookupSuccessNote: 'तिकीट उघडले आणि या उपकरणावर जतन केले.',
@@ -845,6 +873,20 @@ const MR: CitizenStrings = {
   detailActionConflictErr: 'या तक्रारीची स्थिती सर्व्हरवर बदलली आहे. आता ताजी स्थिती दाखवत आहोत.',
   detailActionAmbiguousErr: 'तुमचे अद्यतन पूर्ण झाले की नाही ते तपासता आले नाही. आम्ही ताजी माहिती आणली आहे.',
   detailActionFailedErr: 'सध्या हे तिकीट अद्ययावत करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+  detailResolutionQuestion: 'तुमची समस्या सुटली आहे का?',
+  detailResolutionYesBtn: 'होय, समस्या सुटली',
+  detailResolutionNoBtn: 'नाही, अजूनही समस्या आहे',
+  statusSubmitted: 'नोंदवली',
+  statusInProgress: 'प्रगतीपथावर',
+  statusPendingConfirmation: 'तुमची पुष्टी बाकी',
+  statusResolved: 'निराकरण झाले',
+  statusClosed: 'बंद',
+  badgeManualReview: 'अधिकारी तपासणी',
+  priorityLow: 'कमी',
+  priorityMedium: 'मध्यम',
+  priorityHigh: 'उच्च',
+  priorityCritical: 'अतितातडीचे',
+  pendingSendBtn: 'तक्रार पाठवा',
   detailRemoveLocalBtn: 'या उपकरणावरून काढा',
   detailRemoveLocalTitle: 'जतन तिकीट काढायचे का?',
   detailRemoveLocalDesc: 'हे फक्त या उपकरणावरील प्रवेश काढते. सर्व्हरवरील तक्रार हटवली जात नाही. पुन्हा पाहण्यासाठी तिकीट क्रमांक व टोकन लागेल.',
@@ -858,20 +900,20 @@ const MR: CitizenStrings = {
   ticketLoadErrorTitle: 'अद्ययावत करता आले नाही',
   ticketLoadErrorMsg: 'तक्रारी अद्ययावत करता आल्या नाहीत. कृपया इंटरनेट तपासून पुन्हा प्रयत्न करा.',
   partialTicketLoadMsg: 'काही तक्रारी अद्ययावत करता आल्या नाहीत. उपलब्ध अद्यतने दाखवत आहोत.',
-  retryBtn: 'सुरक्षितपणे पुन्हा प्रयत्न करा',
+  retryBtn: 'पुन्हा प्रयत्न करा',
   moreTitle: 'अधिक',
-  appLangLabel: 'अॅपची भाषा',
-  appLangHelper: 'फक्त अॅपची भाषा बदलते. तक्रारीची भाषा वेगळी निवडता येते.',
+  appLangLabel: 'ॲपची भाषा',
+  appLangHelper: 'फक्त ॲपची भाषा बदलते. तक्रारीची भाषा वेगळी निवडता येते.',
   storageSecureLabel: 'या उपकरणावर सुरक्षितपणे जतन केले आहे.',
   storageMemoryTitle: 'तात्पुरती मेमरी स्थिती',
   storageMemoryDesc:
-    'येथे सुरक्षित स्टोरेज उपलब्ध नाही. अॅप बंद केल्यावर जतन माहिती साफ होते.',
+    'येथे सुरक्षित स्टोरेज उपलब्ध नाही. ॲप बंद केल्यावर जतन माहिती साफ होते.',
   privacyCardTitle: 'गोपनीयता आणि सुरक्षितता',
   privacyCardDesc:
-    'प्रक्रिया करण्यापूर्वी वैयक्तिक माहिती तपासली जाते. अॅक्सेस टोकन्स लॉगमध्ये कधीही दाखवले जात नाहीत.',
+    'प्रक्रिया करण्यापूर्वी वैयक्तिक माहिती तपासली जाते. ॲक्सेस टोकन्स लॉगमध्ये कधीही दाखवले जात नाहीत.',
   backLabel: 'मागे जा',
   closeLabel: 'बंद करा',
-  langSheetTitle: 'अॅपची भाषा',
+  langSheetTitle: 'ॲपची भाषा',
   expectedResolutionPrefix: 'अपेक्षित निराकरण',
   manualReviewLabel: 'अधिकारी तुमच्या तक्रारीची तपासणी करतील',
   pendingTitle: 'प्रलंबित तक्रारी',
@@ -880,7 +922,7 @@ const MR: CitizenStrings = {
   pendingBannerDesc: 'सुरक्षितपणे पाठवण्यासाठी किंवा प्रवेश परत मिळवण्यासाठी टॅप करा.',
   pendingBannerOpenBtn: 'पहा',
   pendingInfoSecure: 'प्रलंबित तक्रारी या उपकरणावर खाजगी आणि सुरक्षित ठेवल्या आहेत. कोणतीही तक्रार आपोआप पाठवली जात नाही.',
-  pendingInfoMemory: 'तात्पुरती स्थिती: अॅप बंद केल्यावर प्रलंबित नोंदी साफ होतील.',
+  pendingInfoMemory: 'तात्पुरती स्थिती: ॲप बंद केल्यावर प्रलंबित नोंदी साफ होतील.',
   pendingEmptyTitle: 'सर्व अद्ययावत आहे',
   pendingEmptyDesc: 'पाठवण्यासाठी किंवा पुनर्प्राप्तीसाठी कोणतीही तक्रार प्रलंबित नाही.',
   pendingEmptyAction: 'नवीन तक्रार',
@@ -948,7 +990,7 @@ const MR: CitizenStrings = {
   e01EnumErr: 'कृपया दिलेल्या पर्यायांपैकी एक निवडा.',
   e01ServerInvalidFieldErr: 'हे उत्तर स्वीकारले गेले नाही. कृपया तपासून पुन्हा प्रयत्न करा.',
   e01ServerMissingFieldErr: 'ही माहिती अजून अपूर्ण आहे.',
-  e01UnsupportedFieldNote: 'हा प्रश्न प्रकार या अॅप आवृत्तीत समर्थित नाही.',
+  e01UnsupportedFieldNote: 'हा प्रश्न प्रकार या ॲप आवृत्तीत समर्थित नाही.',
   e01FixErrorsErr: 'जतन करण्यापूर्वी कृपया दर्शविलेल्या चुका सुधारा.',
   e01EmptySubmitHint: 'जतन करण्यापूर्वी किमान एक माहिती भरा.',
   e01SaveBtn: 'माहिती जतन करा',
@@ -956,7 +998,7 @@ const MR: CitizenStrings = {
   e01SavedCompleteMsg: 'धन्यवाद. तुमची अतिरिक्त माहिती यशस्वीरित्या जतन झाली.',
   e01PartialMissingMsg: 'दिलेली माहिती जतन झाली, परंतु काही आवश्यक तपशील अजून बाकी आहेत.',
   e01PartialInvalidMsg: 'काही उत्तरे स्वीकारण्यासाठी सुधारणा आवश्यक आहे.',
-  e01UnauthorizedErr: 'या तिकिटासाठी तुमचे अॅक्सेस टोकन स्वीकारले गेले नाही.',
+  e01UnauthorizedErr: 'या तिकिटासाठी तुमचे ॲक्सेस टोकन स्वीकारले गेले नाही.',
   e01TicketNotFoundErr: 'हे तिकीट सर्व्हरवर सापडले नाही.',
   e01ConflictErr: 'हे तिकीट सर्व्हरवर बदलले आहे. कृपया रिफ्रेश करून पुन्हा प्रयत्न करा.',
   e01ValidationErr: 'कृपया भरलेला तपशील तपासून पुन्हा प्रयत्न करा.',
@@ -1168,6 +1210,20 @@ const HI: CitizenStrings = {
   detailActionConflictErr: 'सर्वर पर इस टिकट की स्थिति बदल चुकी है। अब ताज़ा स्थिति दिखाई जा रही है।',
   detailActionAmbiguousErr: 'यह पुष्टि नहीं हो सकी कि आपका अपडेट पूरा हुआ या नहीं। हमने ताज़ा स्थिति लोड कर दी है।',
   detailActionFailedErr: 'अभी यह टिकट अपडेट नहीं हो सका। कृपया फिर प्रयास करें।',
+  detailResolutionQuestion: 'क्या आपकी समस्या हल हो गई है?',
+  detailResolutionYesBtn: 'हाँ, समस्या हल हो गई',
+  detailResolutionNoBtn: 'नहीं, अभी भी समस्या है',
+  statusSubmitted: 'दर्ज की गई',
+  statusInProgress: 'प्रगति पर',
+  statusPendingConfirmation: 'आपकी पुष्टि बाकी',
+  statusResolved: 'समाधान हुआ',
+  statusClosed: 'बंद',
+  badgeManualReview: 'अधिकारी समीक्षा',
+  priorityLow: 'कम',
+  priorityMedium: 'मध्यम',
+  priorityHigh: 'उच्च',
+  priorityCritical: 'अत्यंत गंभीर',
+  pendingSendBtn: 'शिकायत भेजें',
   detailRemoveLocalBtn: 'इस डिवाइस से हटाएं',
   detailRemoveLocalTitle: 'सहेजा टिकट हटाएं?',
   detailRemoveLocalDesc: 'यह केवल इस डिवाइस से एक्सेस हटाता है। सर्वर से आपकी शिकायत नहीं हटती। दोबारा देखने के लिए टिकट नंबर और टोकन चाहिए होगा।',
@@ -1181,7 +1237,7 @@ const HI: CitizenStrings = {
   ticketLoadErrorTitle: 'अपडेट नहीं हो सका',
   ticketLoadErrorMsg: 'शिकायतें अपडेट नहीं हो सकीं। कृपया अपना कनेक्शन जांचें और फिर से प्रयास करें।',
   partialTicketLoadMsg: 'कुछ शिकायतें अपडेट नहीं हो सकीं। उपलब्ध ताज़ा जानकारी दिखाई जा रही है।',
-  retryBtn: 'सुरक्षित रूप से पुनः प्रयास करें',
+  retryBtn: 'फिर से प्रयास करें',
   moreTitle: 'अधिक',
   appLangLabel: 'ऐप की भाषा',
   appLangHelper: 'सिर्फ़ ऐप की भाषा बदलती है। शिकायत की भाषा अलग चुन सकते हैं।',
@@ -1302,6 +1358,40 @@ export function getCitizenStrings(lang: InterfaceLanguage): CitizenStrings {
 
 export function isInterfaceLanguage(val: string | null | undefined): val is InterfaceLanguage {
   return val === 'en' || val === 'mr' || val === 'hi';
+}
+
+export function localizeLifecycleStatus(rawStatus: string, strings: CitizenStrings): string {
+  switch (rawStatus) {
+    case 'Submitted':
+      return strings.statusSubmitted;
+    case 'In Progress':
+      return strings.statusInProgress;
+    case 'Pending Citizen Confirmation':
+      return strings.statusPendingConfirmation;
+    case 'Resolved':
+      return strings.statusResolved;
+    case 'Closed':
+      return strings.statusClosed;
+    default:
+      return strings.statusInProgress;
+  }
+}
+
+export function localizePriority(rawPriority: string, strings: CitizenStrings): string {
+  switch (rawPriority.trim().toUpperCase()) {
+    case 'LOW':
+      return strings.priorityLow;
+    case 'MEDIUM':
+    case 'NORMAL':
+      return strings.priorityMedium;
+    case 'HIGH':
+      return strings.priorityHigh;
+    case 'CRITICAL':
+    case 'URGENT':
+      return strings.priorityCritical;
+    default:
+      return rawPriority;
+  }
 }
 
 export function getComplaintLanguageOptions(strings: CitizenStrings): Array<{

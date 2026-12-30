@@ -29,8 +29,8 @@ export function BottomNav({
     <nav
       aria-label={ariaLabel}
       className={[
-        fixed ? 'fixed bottom-0 inset-x-0 z-30 safe-bottom' : 'relative',
-        'bg-white border-t border-[#dce5ee]',
+        fixed ? 'fixed bottom-0 inset-x-0 z-30' : 'relative shrink-0 z-20',
+        'safe-bottom bg-white border-t border-[#dce5ee]',
       ].join(' ')}
     >
       <div className="max-w-2xl mx-auto flex items-stretch px-1 py-1 gap-0.5">

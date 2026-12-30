@@ -13,7 +13,11 @@ import {
   TicketIcon,
   type LifecycleStatus,
 } from '../components/ui';
-import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import {
+  localizeLifecycleStatus,
+  type CitizenStrings,
+  type InterfaceLanguage,
+} from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
 import {
   filterCitizenTickets,
@@ -231,6 +235,7 @@ export function MyTicketsScreen({
                   grievanceId={t.grievance_id}
                   summary={t.masked_text || t.raw_text || t.grievance_id}
                   status={toLifecycleStatus(t.status)}
+                  statusLabel={localizeLifecycleStatus(t.status, s)}
                   categoryLabel={actions.isManualReview ? null : t.category}
                   departmentLabel={actions.isManualReview ? null : t.department_name}
                   manualReviewLabel={s.manualReviewLabel}
@@ -238,7 +243,9 @@ export function MyTicketsScreen({
                   {...(t.due_date
                     ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
                     : {})}
-                  {...(actions.isManualReview ? { derivedState: 'triage-hold' as const } : {})}
+                  {...(actions.isManualReview
+                    ? { derivedState: 'triage-hold' as const, derivedLabel: s.badgeManualReview }
+                    : {})}
                   onPress={() => onSelectTicket(t)}
                 />
                 {latest && (
