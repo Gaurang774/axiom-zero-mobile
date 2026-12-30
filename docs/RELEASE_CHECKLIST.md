@@ -15,10 +15,12 @@ This document tracks what is **verified complete** and what **still requires hum
 
 ## 2. Required Before Signing & Public Launch (Pending / Human-Only)
 
-- [ ] **Branch reconciliation:** Reconcile `feat/mobile-polish` → `develop` → `main` via approved PRs (`origin/develop` is currently at M5 `09ba927`, behind `origin/main` `8371f41` and `feat/mobile-polish`).
+- [x] **Branch reconciliation:** All historical feature branches consolidated into `main` at `087be5b` (PR #7 & PR #8) and merged branches deleted.
+- [x] **GitHub Actions CI:** `.github/workflows/ci.yml` configured (typecheck, Vitest, `npm audit`, production leak scan, unsigned R8 release build).
+- [x] **Env-var release signing config:** `android/app/build.gradle` reads `AXIOM_RELEASE_STORE_FILE`, `AXIOM_RELEASE_STORE_PASSWORD`, `AXIOM_RELEASE_KEY_ALIAS`, `AXIOM_RELEASE_KEY_PASSWORD` safely (builds unsigned when unset). `.env.production.example` added; `.env.production` & `*.p12` added to `.gitignore`.
 - [ ] **Production HTTPS configuration:** Build production assets with approved HTTPS backend origins (`VITE_API_BASE_URL`, `VITE_ALLOWED_ORIGINS`) and verified backend extension flags (`VITE_EXT_E01`, `VITE_EXT_E05`).
 - [ ] **Sync production assets before signing:** Always run `npm run cap:build` (never `cap:debug`) immediately prior to building a release APK so debug diagnostics are excluded.
-- [ ] **Release signing keystore:** Generate a release keystore outside Git, back it up securely, supply credentials via CI/environment variables (never commit `.jks` or passwords), and configure `signingConfigs.release` in `android/app/build.gradle`.
+- [ ] **Release signing keystore:** Generate a release keystore outside Git, back it up securely, and supply the four `AXIOM_RELEASE_*` env vars (never commit `.jks` or passwords).
 - [ ] **Clean install & upgrade test:** Install the signed release APK on a clean Android device, test upgrade over a prior signed build, and confirm Keystore-backed tickets/drafts survive upgrades.
 - [ ] **Human multilingual speech STT (`M7`):** Verify real human Marathi, Hindi, and mixed-language voice complaints against live backend STT.
 - [ ] **30s+ handset recording soak (`M7`):** Record 30+ seconds continuously via the physical Android microphone and verify playback, upload, and cleanup.

@@ -3,9 +3,9 @@
 ## Current State
 
 - **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
-- **Active Branch:** `feat/mobile-polish` (M6.3 + M6.4 + `jsdom` advisory fix + M8 unsigned release verification complete — **local commits awaiting push/merge approval**)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5 (`09ba927`), **M6.1 UX Audit** (`e5b60b6`), **M6.2** (`1d99086`, `f9ca499`, `10da60e`, `a229409`), **M6.3** (`06420e3`, `e4d9398`, `5ef19b8`), **M6.4** (`5ef8966`), **Dev Dep Fix** (`af7fcde`)
-- **Next Step:** Approve branch reconciliation (`feat/mobile-polish` → `develop` → `main`), complete human-only M7 checks (multilingual speech STT, 30s+ mic soak, fresh-install permission flow, browser `/console` visual check), then sign the release APK per [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+- **Active Branch:** `feat/release-readiness` (branched from consolidated `main` `087be5b` — **PR ready for review, do not publish publicly without approval**)
+- **Completed Phases:** M0–M6.4 consolidated into `main` (`087be5b` via PR #7 & PR #8; all merged branches deleted). **M7/M8 Release-Readiness prep** on `feat/release-readiness`: GitHub Actions CI, env-var release signing config, `.env.production.example`, updated `README.md`, unsigned R8 APK (`1,228,629` B, SHA-256 `25C37CF0...C90A88`), and [docs/M7_M8_TEST_REPORT.md](docs/M7_M8_TEST_REPORT.md).
+- **Next Step:** Review & merge `feat/release-readiness` PR; complete human-only M7 checks (MR/HI/mixed speech STT, 30s+ handset mic soak, fresh-install permissions, browser `/console`, cellular soak) and supply production HTTPS origin + signing keystore for final signed M8 APK.
 
 ## Phase Summary (M0–M8)
 
@@ -25,8 +25,8 @@
 | M6.2 | `feat/mobile-polish` (`1d99086`, `f9ca499`, `10da60e`) | `DONE_FOR_REVIEW` | All 8 `P1` findings (`UX-01`–`UX-08`) fixed + Part 8 E05 `OFF→ON` `originalAttemptProtected` duplicate guard (`91/91` tests PASS, prod leak scan clean, `CPH2661` before/after screenshots captured; `UX-06` device shot blocked by ColorOS `pm revoke`, unit test PASS) |
 | M6.3 | `feat/mobile-polish` (`06420e3`, `e4d9398`, `5ef19b8`) | `DONE_FOR_REVIEW` | UX-09–UX-17 & pending submission safeguards; spot-checked on `CPH2661` (`docs/screenshots/m6.4/`) — plain privacy copy, crisp `8` badge ring, `e.g. Station Road` at `1.3×`, fail-closed `Outcome needs check` on real pending draft (`23:43`) |
 | M6.4 | `feat/mobile-polish` (`5ef8966`) | `DONE_FOR_REVIEW` | `UX-18` (default complaint language = interface language until manually changed), `UX-19` (`800ms` offline-flicker debounce), `UX-20` (optional 6-tap voice → Draft Review shortcut, explicit submit preserved); **15/15 files, 106/106 tests PASS** |
-| M7 | — | `PARTIAL` | Automated + non-destructive `CPH2661` checks + logcat clean (`0` leaks) **PASS**; browser `/console` check `BLOCKED` (Chrome remote debugging unavailable); human MR/HI/mixed STT, 30s+ handset mic soak, fresh-install permission & cellular soak remain `NOT TESTED` |
-| M8 | `feat/mobile-polish` (`af7fcde`) | `READY_FOR_SIGNING` | `npm audit` = **0** (`jsdom@^28.1.0`), prod leak scan clean, unsigned R8 `assembleRelease` (`1,228,581` B, `lintVitalRelease` clean, `AxiomAudioPlugin` preserved in `seeds.txt`), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) added; awaiting production HTTPS URLs & signing keystore |
+| M7 | `feat/release-readiness` | `PARTIAL` | Automated (`106/106`), isolated E2E (`E01`+`E05`+`C12`), non-destructive `CPH2661` & logcat clean **PASS**; browser `/console` `BLOCKED` (Chrome DevTools off); human MR/HI/mixed STT, 30s+ handset mic soak, fresh-install permissions & cellular soak `NOT TESTED` — see [docs/M7_M8_TEST_REPORT.md](docs/M7_M8_TEST_REPORT.md) |
+| M8 | `feat/release-readiness` | `READY_FOR_SIGNING` | GitHub Actions CI (`.github/workflows/ci.yml`), env-var `signingConfigs.release` (`android/app/build.gradle`), `.env.production.example`, `npm audit` = **0**, unsigned R8 APK (`1,228,629` B, `lintVitalRelease` clean, SHA-256 recorded); awaiting production HTTPS URLs & signing keystore |
 
 ## M6.3 citizen usability and pending submissions
 

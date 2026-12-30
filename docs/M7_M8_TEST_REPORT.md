@@ -1,0 +1,53 @@
+# AXIOM ZERO Mobile — M7 & M8 Release-Readiness Report
+
+- **Branch:** `feat/release-readiness` (branched from consolidated `main` `087be5b`)
+- **Scope:** Citizen-only Android application (`ADR-016`), feature-frozen. Zero backend edits, zero new features, zero architectural redesigns.
+- **Unsigned Release Artifact:** `android/app/build/outputs/apk/release/app-release-unsigned.apk`
+  - **Size:** `1,228,629` bytes
+  - **SHA-256:** `25C37CF0972CE7215D51BE0DB9A93E2FC772E2E5B980AC648D38BFA522C90A88`
+  - **Built with:** `VITE_API_BASE_URL=https://api.example.invalid`, `VITE_ALLOWED_ORIGINS=https://api.example.invalid`, `VITE_EXT_E01=true`, `VITE_EXT_E05=true`, R8 `minifyEnabled true`, `lintVitalRelease` clean.
+
+---
+
+## 1. Repository & Maintenance Improvements Completed
+
+| Change | File(s) | Status |
+| --- | --- | --- |
+| GitHub Actions CI workflow (typecheck, Vitest, `npm audit --audit-level=high`, prod build + forbidden-term leak scan, unsigned R8 Android release check) | `.github/workflows/ci.yml` | `PASS` (committed, will run on PR) |
+| Safe env-var-driven release signing config (`AXIOM_RELEASE_STORE_FILE`, `AXIOM_RELEASE_STORE_PASSWORD`, `AXIOM_RELEASE_KEY_ALIAS`, `AXIOM_RELEASE_KEY_PASSWORD`) — gracefully builds unsigned when unset | `android/app/build.gradle` | `PASS` (verified via unsigned `assembleRelease`) |
+| Production environment template (no secrets, placeholder HTTPS origin) | `.env.production.example` | `PASS` |
+| Extra secret ignore rules (`.env.production`, `*.p12`) | `.gitignore` | `PASS` |
+| Updated README reflecting `main` consolidation (`087be5b`), CI, `106` tests, `0` vulns, and signing commands | `README.md` | `PASS` |
+
+---
+
+## 2. Verification Matrix (Honest Status)
+
+| Category | Check | Result | Evidence / Notes |
+| --- | --- | --- | --- |
+| Automated | `npm run typecheck` | `PASS` | 0 strict TypeScript errors |
+| Automated | `npm test` | `PASS` | **15/15 files, 106/106 tests** (incl. M6.2–M6.4, E01, E05 `OFF→ON`, C12) |
+| Security | `npm audit --audit-level=high` & `--omit=dev` | `PASS` | **0 vulnerabilities** (`jsdom@^28.1.0` / patched `parse5`) |
+| Security | Production web bundle leak scan | `PASS` | Zero officer/dev/debug/extension leaks (only defensive lowercase `x-officer-token` in `src/security/redact.ts`) |
+| Build | Unsigned R8 `assembleRelease` + `lintVitalRelease` | `PASS` | `1,228,629` B, SHA-256 above, `AxiomAudioPlugin` `@PluginMethod` entries preserved in `seeds.txt` |
+| Integration | Isolated M7 E2E backend suite (`E01=ON`, `E05=ON`) | `PASS` | `meta`, `D-08` submit `201`, missing/wrong token `401`, citizen-safe GET, `E05` replay `200` (no token), `409` conflict, `C12` recover `403`/`200` token rotation, `confirm`→`Closed`, `dispute`→`In Progress`, `E01` schema+supplement preserving `0`/`false`, DB `grievances=801, work_orders=2, idempotency_keys=1` |
+| Integration | Backend `E05 OFF→ON` duplicate-retry guard | `PASS` | Naive retry duplicated (`802/2`); fixed client fails closed (`E05_ORIGIN_UNPROTECTED`, zero POST, `801/1`) |
+| Device (`CPH2661`) | Non-destructive M6.3/M6.4 checks & logcat scan | `PASS` | Debug APK installed, saved draft & pending item preserved, `logcat` sensitive hits `0`, `font_scale 1.0` restored (`docs/screenshots/m6.4/`) |
+| Device (`CPH2661`) | Earlier full citizen lifecycle + E01 + E05 + Marathi/Hindi | `PASS` | Verified in M3.4, M5.1, M5.2, and M6.2 (`docs/screenshots/m3.4/`, `m5.1/`, `m5.2/`, `m6.2/`) |
+| Voice STT | Live English synthetic WAV (`gemini-3.1-flash-lite`) | `PASS` | Verified in M3.2; backend `.env` confirms `GEMINI_API_KEY` present (`SARVAM_API_KEY` absent) |
+| Voice STT | Real human **Marathi, Hindi & mixed-language** speech | `NOT TESTED` | Requires real human speech recordings on device against live STT backend |
+| Voice Mic | Continuous **30s+ handset recording** soak | `NOT TESTED` | Only 31s synthetic browser recording passed so far; physical mic soak pending |
+| Permissions | Fresh-install `UX-06` mic rationale & permanent denial → Settings | `NOT TESTED` | ColorOS rejects `adb shell pm revoke` (`REVOKE_EXIT=255`, `USER_SET`); unit tests `PASS` |
+| Cross-Platform | Visual browser `/console` check of mobile complaint | `BLOCKED` | Chrome remote debugging (`DevToolsActivePort`) unavailable on this host |
+| Network | Real flaky cellular / non-USB soak | `NOT TESTED` | Requires field testing outside USB `adb reverse` |
+| Release M8 | Approved production HTTPS backend URL | `BLOCKED` | Owner must supply final HTTPS domain (`VITE_API_BASE_URL` / `VITE_ALLOWED_ORIGINS`) |
+| Release M8 | Production release signing keystore + signed APK | `BLOCKED` | No `.jks`/`.keystore` exists locally; must be generated & backed up outside Git by project owner, then run clean-install & upgrade verification |
+
+---
+
+## 3. Environment Preservation
+
+- **Backend repository (`agentic-ai-grievance-demo`):** untouched (only pre-existing untracked `AXIOM-ZERO-Branching-Runbook.md` and `docs/ANDROID_API_SPEC.md`).
+- **Existing server (`127.0.0.1:5050`, PID `33704`):** untouched.
+- **Connected device (`CPH2661` / `f709a472`):** existing draft and pending record preserved untouched.
+- **Public release:** **NOT published** (awaiting final owner approval, production HTTPS domain, keystore signing, and human M7 checks).
