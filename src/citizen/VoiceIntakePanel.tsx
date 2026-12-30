@@ -39,7 +39,7 @@ export interface VoiceIntakePanelProps {
   connected: boolean;
   strings: CitizenStrings;
   existingTypedText: string;
-  onApplyTranscript: (text: string, locality?: string) => void;
+  onApplyTranscript: (text: string, locality?: string, intake?: IntakeResponse | null) => void;
   onSwitchToText: () => void;
 }
 
@@ -66,6 +66,7 @@ export function VoiceIntakePanel({
 }: VoiceIntakePanelProps) {
   const [micPerm, setMicPerm] = useState<MicPermissionStatus | null>(null);
   const [showRationale, setShowRationale] = useState(false);
+  const [permBusy, setPermBusy] = useState(false);
 
   const [recState, setRecState] = useState<'idle' | 'recording' | 'recorded'>('idle');
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -79,11 +80,14 @@ export function VoiceIntakePanel({
   const [transcribing, setTranscribing] = useState(false);
   const [transcribeError, setTranscribeError] = useState<string | null>(null);
   const [intakeResult, setIntakeResult] = useState<IntakeResponse | null>(null);
+  const [originalTranscript, setOriginalTranscript] = useState('');
   const [editedTranscript, setEditedTranscript] = useState('');
   const [replaceDialogOpen, setReplaceDialogOpen] = useState(false);
+  const [retranscribeDialogOpen, setRetranscribeDialogOpen] = useState(false);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
   const recStateRef = useRef(recState);
   recStateRef.current = recState;
   const audioRef = useRef<RecordedAudioMeta | null>(audioMeta);
@@ -196,11 +200,15 @@ export function VoiceIntakePanel({
   }, [recState, handleStopRecording]);
 
   const beginCapture = useCallback(async () => {
+    requestSeqRef.current += 1;
+    abortRef.current?.abort();
+    setTranscribing(false);
     setVoiceError(null);
     setFileError(null);
     setInterruptNote(null);
     setTranscribeError(null);
     setIntakeResult(null);
+    setOriginalTranscript('');
     setEditedTranscript('');
     setIsPlaying(false);
 
@@ -226,27 +234,39 @@ export function VoiceIntakePanel({
   }, [s.voiceMicUnavailableErr, startTimer]);
 
   const handleRequestAndStart = async () => {
+    if (permBusy) return;
     setShowRationale(false);
-    const updated = await requestMicPermission();
-    setMicPerm(updated);
-    if (updated.state === 'granted') {
-      await beginCapture();
+    setPermBusy(true);
+    try {
+      const updated = await requestMicPermission();
+      setMicPerm(updated);
+      if (updated.state === 'granted') {
+        await beginCapture();
+      }
+    } finally {
+      setPermBusy(false);
     }
   };
 
   const handleStartClick = async () => {
+    if (permBusy || showRationale || recState === 'recording') return;
     setVoiceError(null);
-    const current = await checkMicPermission();
-    setMicPerm(current);
-    if (current.state === 'granted') {
-      await beginCapture();
-      return;
+    setPermBusy(true);
+    try {
+      const current = await checkMicPermission();
+      setMicPerm(current);
+      if (current.state === 'granted') {
+        await beginCapture();
+        return;
+      }
+      if (current.permanentlyDenied) {
+        return;
+      }
+      // Show concise rationale before triggering the OS permission prompt
+      setShowRationale(true);
+    } finally {
+      setPermBusy(false);
     }
-    if (current.permanentlyDenied) {
-      return;
-    }
-    // Show concise rationale before triggering the OS permission prompt
-    setShowRationale(true);
   };
 
   const handleTogglePlayback = async () => {
@@ -266,7 +286,9 @@ export function VoiceIntakePanel({
   };
 
   const handleDeleteAudio = async () => {
+    requestSeqRef.current += 1;
     abortRef.current?.abort();
+    setTranscribing(false);
     await deleteTempAudio(audioMeta);
     setAudioMeta(null);
     setElapsedSec(0);
@@ -277,6 +299,7 @@ export function VoiceIntakePanel({
     setInterruptNote(null);
     setTranscribeError(null);
     setIntakeResult(null);
+    setOriginalTranscript('');
     setEditedTranscript('');
   };
 
@@ -286,9 +309,13 @@ export function VoiceIntakePanel({
   };
 
   const handleFileSelect = async (file: File | null) => {
+    requestSeqRef.current += 1;
+    abortRef.current?.abort();
+    setTranscribing(false);
     setFileError(null);
     setTranscribeError(null);
     setIntakeResult(null);
+    setOriginalTranscript('');
     setEditedTranscript('');
     setInterruptNote(null);
     if (!file) return;
@@ -355,6 +382,7 @@ export function VoiceIntakePanel({
     setTranscribeError(null);
     setTranscribing(true);
 
+    const seq = ++requestSeqRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -366,10 +394,18 @@ export function VoiceIntakePanel({
         resolved.mimeType,
         { signal: controller.signal, timeoutMs: 40000 }
       );
+      if (seq !== requestSeqRef.current) {
+        return; // Discard stale response from superseded recording/file
+      }
       setIntakeResult(res.data);
       const transcriptText = (res.data.raw_text || res.data.normalized_english || '').trim();
-      setEditedTranscript(transcriptText.slice(0, MAX_COMPLAINT_CHARS));
+      const bounded = transcriptText.slice(0, MAX_COMPLAINT_CHARS);
+      setOriginalTranscript(bounded);
+      setEditedTranscript(bounded);
     } catch (err) {
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       if (err instanceof ApiError && err.kind === 'aborted') {
         // Citizen cancelled explicitly; keep audio for retry without alarming error.
         setTranscribeError(null);
@@ -377,13 +413,29 @@ export function VoiceIntakePanel({
         setTranscribeError(mapTranscribeError(err));
       }
     } finally {
-      abortRef.current = null;
-      setTranscribing(false);
+      if (seq === requestSeqRef.current) {
+        abortRef.current = null;
+        setTranscribing(false);
+      }
     }
   };
 
+  const handleRetranscribeRequest = () => {
+    if (
+      intakeResult &&
+      editedTranscript.trim() !== originalTranscript.trim()
+    ) {
+      setRetranscribeDialogOpen(true);
+      return;
+    }
+    void handleTranscribe();
+  };
+
   const handleCancelTranscribe = () => {
+    requestSeqRef.current += 1;
     abortRef.current?.abort();
+    abortRef.current = null;
+    setTranscribing(false);
   };
 
   const handleApplyClick = () => {
@@ -394,7 +446,8 @@ export function VoiceIntakePanel({
       return;
     }
     const locality = intakeResult?.broad_location_locality || undefined;
-    onApplyTranscript(clean, locality);
+    const isTranscriptEdited = clean !== originalTranscript.trim();
+    onApplyTranscript(clean, locality, isTranscriptEdited ? null : intakeResult);
   };
 
   const hasAudio = audioMeta !== null;
@@ -402,6 +455,11 @@ export function VoiceIntakePanel({
   const showNormalized =
     Boolean(intakeResult?.normalized_english) &&
     intakeResult!.normalized_english.trim().toLowerCase() !== editedTranscript.trim().toLowerCase();
+  const storageStatusNote = transcribeError
+    ? s.voiceRetainedAfterFailureNote
+    : intakeResult
+      ? s.voiceRetainedAfterSuccessNote
+      : s.voiceLocalOnlyNote;
 
   return (
     <div className="space-y-4 pb-2">
@@ -460,10 +518,11 @@ export function VoiceIntakePanel({
       {audioMeta?.source !== 'file' && (
         <VoiceRecorder
           state={recState}
+          layout="centered"
           durationSeconds={elapsedSec}
           maxDurationSeconds={MAX_RECORDING_SECONDS}
           isPlaying={isPlaying}
-          disabled={transcribing}
+          disabled={transcribing || permBusy || showRationale}
           labels={{
             idleTitle: s.voiceIdleTitle,
             idleSubtitle: s.voiceIdleSubtitle,
@@ -476,7 +535,7 @@ export function VoiceIntakePanel({
             deleteAriaLabel: s.voiceDeleteAria,
             reRecordBtn: s.voiceReRecordBtn,
           }}
-          {...(recState === 'recorded' ? { previewNotice: s.voiceLocalOnlyNote } : {})}
+          {...(recState === 'recorded' ? { previewNotice: storageStatusNote } : {})}
           onStartRecord={() => void handleStartClick()}
           onStopRecord={() => void handleStopRecording()}
           onTogglePlayback={() => void handleTogglePlayback()}
@@ -485,7 +544,7 @@ export function VoiceIntakePanel({
         />
       )}
 
-      {recState !== 'recording' && (
+      {audioMeta?.source === 'file' && recState !== 'recording' && (
         <div className="space-y-2">
           <FileUploadControl
             label={s.voiceOrUploadLabel}
@@ -495,25 +554,20 @@ export function VoiceIntakePanel({
             maxBytes={MAX_AUDIO_BYTES}
             disabled={transcribing}
             {...(fileError ? { error: fileError } : {})}
-            selectedFile={
-              audioMeta?.source === 'file'
-                ? {
-                    name: audioMeta.fileName,
-                    sizeBytes: audioMeta.sizeBytes,
-                    mimeType: audioMeta.mimeType,
-                  }
-                : null
-            }
+            selectedFile={{
+              name: audioMeta.fileName,
+              sizeBytes: audioMeta.sizeBytes,
+              mimeType: audioMeta.mimeType,
+            }}
             onFileSelect={(f) => void handleFileSelect(f)}
             onClear={() => void handleDeleteAudio()}
           />
-          {audioMeta?.source === 'file' && (
-            <p className="text-[12px] text-[#526579] leading-[1.45]">{s.voiceLocalOnlyNote}</p>
-          )}
+          <p className="text-[12px] text-[#526579] leading-[1.45]">{storageStatusNote}</p>
         </div>
       )}
 
-      {hasAudio && recState !== 'recording' && (
+      {/* Transcribe immediately after playback controls when audio is ready and not yet transcribed */}
+      {hasAudio && recState !== 'recording' && !intakeResult && (
         <section className="space-y-3">
           {transcribeError && (
             <NotificationBanner
@@ -601,12 +655,44 @@ export function VoiceIntakePanel({
             variant="primary"
             size="lg"
             fullWidth
-            disabled={editedTranscript.trim().length === 0}
+            disabled={editedTranscript.trim().length === 0 || transcribing}
             onClick={handleApplyClick}
           >
             {s.voiceUseTranscriptBtn}
           </Button>
+
+          {transcribing ? (
+            <Button variant="outline" fullWidth onClick={handleCancelTranscribe}>
+              {s.voiceCancelBtn}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              fullWidth
+              onClick={handleRetranscribeRequest}
+            >
+              {s.voiceRetranscribeBtn}
+            </Button>
+          )}
         </section>
+      )}
+
+      {/* Upload control: full when idle, secondary replacement control when audio already exists */}
+      {recState !== 'recording' && audioMeta?.source !== 'file' && (
+        <div className="space-y-2 pt-1">
+          <FileUploadControl
+            label={hasAudio ? s.voiceReplaceAudioLabel : s.voiceOrUploadLabel}
+            accept="audio/*"
+            chooseLabel={s.voiceChooseAudioLabel}
+            helperText={s.voiceFileHelper}
+            maxBytes={MAX_AUDIO_BYTES}
+            disabled={transcribing}
+            {...(fileError ? { error: fileError } : {})}
+            selectedFile={null}
+            onFileSelect={(f) => void handleFileSelect(f)}
+            onClear={() => void handleDeleteAudio()}
+          />
+        </div>
       )}
 
       <ConfirmDialog
@@ -618,10 +704,26 @@ export function VoiceIntakePanel({
         tone="primary"
         onConfirm={() => {
           setReplaceDialogOpen(false);
+          const clean = editedTranscript.trim();
           const locality = intakeResult?.broad_location_locality || undefined;
-          onApplyTranscript(editedTranscript.trim(), locality);
+          const isTranscriptEdited = clean !== originalTranscript.trim();
+          onApplyTranscript(clean, locality, isTranscriptEdited ? null : intakeResult);
         }}
         onCancel={() => setReplaceDialogOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={retranscribeDialogOpen}
+        title={s.voiceRetranscribeConfirmTitle}
+        description={s.voiceRetranscribeConfirmDesc}
+        cancelLabel={s.voiceKeepEditedTranscriptBtn}
+        confirmLabel={s.voiceRetranscribeConfirmBtn}
+        tone="danger"
+        onConfirm={() => {
+          setRetranscribeDialogOpen(false);
+          void handleTranscribe();
+        }}
+        onCancel={() => setRetranscribeDialogOpen(false)}
       />
     </div>
   );

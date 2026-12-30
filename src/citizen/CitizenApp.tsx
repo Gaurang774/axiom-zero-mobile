@@ -361,7 +361,7 @@ export function CitizenApp({
         : undefined;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#eef3f7] text-[#0f1f30]">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[#eef3f7] text-[#0f1f30]">
       {activeTab === 'home' && (
         <AppHeader
           title={s.appName}
@@ -405,7 +405,7 @@ export function CitizenApp({
       )}
 
       <main
-        className={`flex-1 max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
+        className={`flex-1 overflow-y-auto max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
           keyboardOpen ? 'pb-8' : 'pb-32'
         }`}
       >

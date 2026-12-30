@@ -22,6 +22,8 @@ export interface VoiceRecorderProps {
   maxDurationSeconds?: number;
   isPlaying?: boolean;
   disabled?: boolean;
+  /** 'centered' restores the large centered M2.1 idle microphone interaction. */
+  layout?: 'compact' | 'centered';
   /** Label shown when live native recording is not yet wired (e.g., M2 preview). */
   previewNotice?: string;
   labels?: VoiceRecorderLabels;
@@ -49,6 +51,7 @@ export function VoiceRecorder({
   maxDurationSeconds,
   isPlaying = false,
   disabled = false,
+  layout = 'compact',
   previewNotice,
   labels,
   onStartRecord,
@@ -74,7 +77,29 @@ export function VoiceRecorder({
 
   return (
     <div className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
-      {state === 'idle' && (
+      {state === 'idle' && layout === 'centered' && (
+        <div className="py-4 flex flex-col items-center text-center gap-4">
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label={recordBtn}
+            onClick={onStartRecord}
+            className="ax-focus ax-press w-24 h-24 rounded-full bg-[#1f6b56] hover:bg-[#195847] disabled:opacity-50 disabled:cursor-not-allowed text-white flex items-center justify-center shadow-[0_10px_24px_-8px_rgba(31,107,86,0.55)] cursor-pointer"
+          >
+            <MicIcon className="w-10 h-10" />
+          </button>
+          <div className="space-y-1">
+            <p className="text-[17px] font-bold text-[#0f1f30] leading-[1.35]">
+              {idleTitle}
+            </p>
+            <p className="text-[13.5px] text-[#526579] leading-[1.45]">
+              {idleSubtitle}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {state === 'idle' && layout !== 'centered' && (
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
             <p className="text-[15px] font-bold text-[#0f1f30] leading-[1.4]">

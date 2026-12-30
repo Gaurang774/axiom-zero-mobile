@@ -40,7 +40,15 @@ export interface CitizenStrings {
   voiceDeleteAria: string;
   voiceReRecordBtn: string;
   voiceLocalOnlyNote: string;
+  voiceRetainedAfterFailureNote: string;
+  voiceRetainedAfterSuccessNote: string;
   voiceOrUploadLabel: string;
+  voiceReplaceAudioLabel: string;
+  voiceRetranscribeBtn: string;
+  voiceRetranscribeConfirmTitle: string;
+  voiceRetranscribeConfirmDesc: string;
+  voiceRetranscribeConfirmBtn: string;
+  voiceKeepEditedTranscriptBtn: string;
   voiceChooseAudioLabel: string;
   voiceFileHelper: string;
   voiceTranscribeBtn: string;
@@ -157,7 +165,15 @@ const EN: CitizenStrings = {
   voiceDeleteAria: 'Delete recording',
   voiceReRecordBtn: 'Record again',
   voiceLocalOnlyNote: 'Saved temporarily on this device until you tap Transcribe.',
+  voiceRetainedAfterFailureNote: 'Your recording is still saved on this device so you can retry safely.',
+  voiceRetainedAfterSuccessNote: 'Audio stays temporarily on this device until you discard or replace it.',
   voiceOrUploadLabel: 'Or upload an audio file',
+  voiceReplaceAudioLabel: 'Replace with another audio file',
+  voiceRetranscribeBtn: 'Transcribe again',
+  voiceRetranscribeConfirmTitle: 'Discard your transcript edits?',
+  voiceRetranscribeConfirmDesc: 'You edited the recognized text. Transcribing again will replace those edits.',
+  voiceRetranscribeConfirmBtn: 'Transcribe again',
+  voiceKeepEditedTranscriptBtn: 'Keep my edits',
   voiceChooseAudioLabel: 'Choose audio file',
   voiceFileHelper: 'MP3, M4A, WAV, OGG, or WebM · max\u00A010\u00A0MB',
   voiceTranscribeBtn: 'Transcribe voice note',
@@ -278,7 +294,15 @@ const MR: CitizenStrings = {
   voiceDeleteAria: 'रेकॉर्डिंग हटवा',
   voiceReRecordBtn: 'पुन्हा रेकॉर्ड करा',
   voiceLocalOnlyNote: 'तुम्ही ट्रान्सक्राइब दाबेपर्यंत हा संदेश फक्त या उपकरणावर तात्पुरता जतन राहतो.',
+  voiceRetainedAfterFailureNote: 'पुन्हा प्रयत्न करण्यासाठी तुमचे रेकॉर्डिंग या उपकरणावर अजून सुरक्षित आहे.',
+  voiceRetainedAfterSuccessNote: 'तुम्ही हटवेपर्यंत किंवा बदलेपर्यंत ऑडिओ या उपकरणावर तात्पुरता राहतो.',
   voiceOrUploadLabel: 'किंवा ऑडिओ फाइल निवडा',
+  voiceReplaceAudioLabel: 'दुसऱ्या ऑडिओ फाइलने बदला',
+  voiceRetranscribeBtn: 'पुन्हा रूपांतरित करा',
+  voiceRetranscribeConfirmTitle: 'मजकुरातील बदल काढायचे का?',
+  voiceRetranscribeConfirmDesc: 'तुम्ही ओळखलेला मजकूर बदलला आहे. पुन्हा रूपांतरण केल्यास तुमचे बदल जातील.',
+  voiceRetranscribeConfirmBtn: 'पुन्हा रूपांतरित करा',
+  voiceKeepEditedTranscriptBtn: 'माझे बदल ठेवा',
   voiceChooseAudioLabel: 'ऑडिओ फाइल निवडा',
   voiceFileHelper: 'MP3, M4A, WAV, OGG किंवा WebM · कमाल\u00A010\u00A0MB',
   voiceTranscribeBtn: 'आवाज मजकुरात रूपांतरित करा',
@@ -399,7 +423,15 @@ const HI: CitizenStrings = {
   voiceDeleteAria: 'रिकॉर्डिंग हटाएं',
   voiceReRecordBtn: 'फिर से रिकॉर्ड करें',
   voiceLocalOnlyNote: 'जब तक आप ट्रांसक्राइब नहीं दबाते, यह रिकॉर्डिंग केवल इस डिवाइस पर अस्थायी रूप से रहती है।',
+  voiceRetainedAfterFailureNote: 'दोबारा कोशिश के लिए आपकी रिकॉर्डिंग इस डिवाइस पर अभी सुरक्षित है।',
+  voiceRetainedAfterSuccessNote: 'हटाने या बदलने तक ऑडियो इस डिवाइस पर अस्थायी रूप से रहता है।',
   voiceOrUploadLabel: 'या ऑडियो फ़ाइल चुनें',
+  voiceReplaceAudioLabel: 'दूसरी ऑडियो फ़ाइल चुनें',
+  voiceRetranscribeBtn: 'फिर से ट्रांसक्राइब करें',
+  voiceRetranscribeConfirmTitle: 'अपने सुधार हटाएं?',
+  voiceRetranscribeConfirmDesc: 'आपने पहचाना गया पाठ सुधारा है। दोबारा ट्रांसक्राइब करने से वे सुधार बदल जाएंगे।',
+  voiceRetranscribeConfirmBtn: 'फिर से ट्रांसक्राइब करें',
+  voiceKeepEditedTranscriptBtn: 'मेरे सुधार रखें',
   voiceChooseAudioLabel: 'ऑडियो फ़ाइल चुनें',
   voiceFileHelper: 'MP3, M4A, WAV, OGG, या WebM · अधिकतम\u00A010\u00A0MB',
   voiceTranscribeBtn: 'आवाज़ को पाठ में बदलें',

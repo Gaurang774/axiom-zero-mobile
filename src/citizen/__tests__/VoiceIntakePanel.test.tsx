@@ -126,7 +126,75 @@ describe('M3.2 VoiceIntakePanel', () => {
     expect(submitSpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Use this text in complaint' }));
-    expect(onApply).toHaveBeenCalledWith('पाणी पुरवठा बंद आहे', 'Station Road');
+    expect(onApply).toHaveBeenCalledWith(
+      'पाणी पुरवठा बंद आहे',
+      'Station Road',
+      expect.objectContaining({ normalized_english: 'Water supply is stopped' })
+    );
+  });
+
+  it('guards edited transcript before retranscribing and discards stale async responses', async () => {
+    let resolveFirst!: (val: { status: number; data: typeof firstData }) => void;
+    const firstData = {
+      raw_text: 'Stale transcript',
+      normalized_english: 'Stale transcript',
+      language: 'en',
+      broad_location_taluka: '',
+      broad_location_locality: '',
+      ai_summary: 'Stale transcript',
+      missing_details: [],
+      model: 'gemini-3.1-flash-lite (voice)',
+      latency_ms: 100,
+    };
+    const uploadSpy = vi
+      .spyOn(client, 'uploadIntakeAudio')
+      .mockImplementationOnce(
+        () =>
+          new Promise((res) => {
+            resolveFirst = res;
+          })
+      )
+      .mockResolvedValueOnce({
+        status: 200,
+        data: {
+          ...firstData,
+          raw_text: 'Fresh transcript',
+          normalized_english: 'Fresh transcript',
+          ai_summary: 'Fresh transcript',
+        },
+      });
+
+    render(
+      <VoiceIntakePanel
+        client={client}
+        connected
+        strings={strings}
+        existingTypedText=""
+        onApplyTranscript={vi.fn()}
+        onSwitchToText={vi.fn()}
+      />
+    );
+
+    const fileInput = screen.getByLabelText(/Choose audio file/i);
+    const f1 = new File([new Uint8Array([1, 2])], 'first.m4a', { type: 'audio/mp4' });
+    fireEvent.change(fileInput, { target: { files: [f1] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Transcribe voice note' }));
+    await waitFor(() => expect(uploadSpy).toHaveBeenCalledTimes(1));
+
+    // Delete file while first transcription is in-flight, then resolve stale request
+    fireEvent.click(screen.getByRole('button', { name: /Remove first\.m4a/i }));
+    resolveFirst({ status: 200, data: firstData });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByDisplayValue('Stale transcript')).not.toBeInTheDocument();
+
+    // Pick new file, transcribe, edit text, then confirm retranscription guard
+    const f2 = new File([new Uint8Array([3, 4])], 'second.m4a', { type: 'audio/mp4' });
+    fireEvent.change(screen.getByLabelText(/Choose audio file/i), { target: { files: [f2] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Transcribe voice note' }));
+    const box = await screen.findByDisplayValue('Fresh transcript');
+    fireEvent.change(box, { target: { value: 'My corrected transcript' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Transcribe again' }));
+    expect(await screen.findByText('Discard your transcript edits?')).toBeInTheDocument();
   });
 
   it('never silently overwrites existing typed complaint text', async () => {
@@ -171,7 +239,11 @@ describe('M3.2 VoiceIntakePanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use this text in complaint' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Replace with transcript' }));
-    expect(onApply).toHaveBeenCalledWith('New voice transcript', undefined);
+    expect(onApply).toHaveBeenCalledWith(
+      'New voice transcript',
+      undefined,
+      expect.objectContaining({ raw_text: 'New voice transcript' })
+    );
   });
 
   it('handles missing provider key HTTP 400 honestly without fabricating transcript', async () => {
