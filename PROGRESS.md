@@ -3,9 +3,9 @@
 ## Current State
 
 - **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
-- **Active Branch:** `feat/citizen-extensions` (branched from merged `develop` `5b15d8f`, PR #3 merged)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), **M5.1 E05 Offline Resilience & `C12` Access Recovery** (`feat/citizen-extensions`)
-- **Next Step:** Review **M5.1** on `feat/citizen-extensions`, then proceed to **M5.2 (E01 Dynamic Intake Schema & Citizen Supplement)** + extension regression tests. Do **not** merge or start M5.2 yet.
+- **Active Branch:** `feat/citizen-extensions` (branched from merged `develop` `5b15d8f`, PR open into `develop`)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5.1 (`f7d3bf6`), **M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails** (`feat/citizen-extensions`)
+- **Next Step:** Review & merge the **M5 PR** (`feat/citizen-extensions` → `develop`), then proceed to **M6 — Mobile Optimization**. Do **not** merge or start M6 yet.
 
 ## Phase Summary (M0–M8)
 
@@ -19,8 +19,8 @@
 | M3.3 | `feat/citizen` (`e42d528`, `ba08c5f`) | `DONE` | Draft Review + Location + Explicit Submission, D-08 immutable snapshot & correction protection, double-tap lock, E05 conditional retry/replay/409, post-create storage-failure resilience, citizen-safe Result screen, 9 `CPH2661` screenshots verified |
 | M3.4 | `develop` (`5b15d8f`) | `DONE` | PR #3 merged into `develop` (`5b15d8f`): My Tickets, Ticket Detail, Confirm & Dispute/Reopen via `allowed_citizen_transitions`, 409 & timeout reconciliation, 30+ ticket newest-first pagination, Back-overlay ref fix, citizen-only cleanup (`ADR-016`) |
 | M4 | — | `OUT_OF_SCOPE` | Officer console (`O01–O13`) remains exclusively on the existing website (`ADR-016`). No `feat/officer` branch. |
-| M5.1 | `feat/citizen-extensions` | `DONE_IN_BRANCH` | **E05 Offline Resilience & `C12` Access Recovery:** local encrypted pending queue (no unauthenticated server drafts), immutable payload/key/nonce, restart `IN_FLIGHT -> UNCERTAIN` normalization, non-rotating `C12` recovery (`GET` check before `/recover`, persist before verify & clear), `Pending Submissions` UI in `More` + compact `Home`/`My Tickets` banners, EN/MR/HI localization, 69/69 unit tests, full `CPH2661` lost-response-after-commit E2E (`GRV-00801`) |
-| M5.2 | `feat/citizen-extensions` | `TODO` | **E01 Dynamic Intake Schema & Citizen Supplement** + E02/E03/E04/E06/E07 regression guardrails |
+| M5.1 | `feat/citizen-extensions` (`f7d3bf6`) | `DONE` | **E05 Offline Resilience & `C12` Access Recovery:** approved & verified on `CPH2661` (`GRV-00801`) |
+| M5.2 | `feat/citizen-extensions` | `DONE_IN_PR` | **E01 Dynamic Intake Schema & Citizen Supplement + E02–E07 Guardrails:** `getIntakeSchema` + `submitTicketSupplement`, reusable `DynamicIntakeForm` (`text`/`integer`/`boolean`/`enum`/safe unknown), `TicketSupplementSheet` (`Add details` on assigned tickets), `missing_fields` gap honesty, partial/invalid HTTP `200` handling, M5.1 manual-send wording & E05 mismatch guard, `BottomSheet` `onCloseRef` focus fix, 82/82 tests, `CPH2661` E01+E05 E2E verified (`GRV-00802`) |
 | M6–M8 | — | `TODO` | Mobile polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
@@ -52,6 +52,29 @@
   - Logcat sensitive-data check (`logcatLength=0`, `logcatSensitiveLeak=false`): `PASS`
   - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
 
+## M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails Verification
+
+- **Automated & Build:**
+  - `npm run typecheck`: `PASS` (0 errors)
+  - `npm test`: `PASS` (12 files, **82/82 tests** — includes 13 new M5.2 tests covering `text`/`integer`/`boolean`/`enum`/unknown defs, `0` & `false` preservation, empty/manual-triage/disabled/503/401/timeout, partial & invalid HTTP `200`, double-tap lock, policy change `V2->V3`, E01+E05 header isolation, EN/MR/HI manual-send wording, E05 mismatch guard, and E02/E03/E04/E06/E07 guardrails)
+  - `npm run build` (prod): `PASS` (`458.02 kB`; leak scan confirmed zero `hotspots`, `policies/activate`, `clock/advance`, `security-events`, `/tasks`, `/api/governance/drafts`, or officer/dev leaks — only defensive lowercase `x-officer-token` key in `redact.ts`)
+  - `gradlew.bat assembleDebug` (`VITE_EXT_E01=true`, `VITE_EXT_E05=true`): `PASS` (`BUILD SUCCESSFUL in 15s`)
+- **Isolated Backend Integration (`127.0.0.1:5055`, `V2-SYNTH-E01`):**
+  - `GET /api/governance/intake/schema?category_id=C001`: `200 V2-SYNTH-E01` (4 field types) — `PASS`
+  - Wrong `X-Ticket-Token` on `/supplement`: `401` — `PASS`
+  - Partial/invalid `HTTP 200` (`houses_count: 0`, `blocks_road: false`, `urgency_level: 'bad'`): returned `missing: ['landmark_detail']`, `invalid: ['urgency_level']`, `gaps: [...]` — `PASS`
+  - Complete follow-up omitting `houses_count` & `blocks_road`: preserved `0` & `False`, returned `gaps: []` — `PASS`
+- **Physical Android Device (`CPH2661` / `f709a472`, `VITE_EXT_E01=true` + `VITE_EXT_E05=true`):**
+  - Replay clean card with zero stale error hint (`00-replay-clean-no-stale-hint.png`, `GRV-00802`) + Result screen `Recover access` flow: `PASS`
+  - Fixed `BottomSheet.tsx` `onCloseRef` focus-steal bug found live when typing into dynamic sheet inputs (`PASS` after rebuild)
+  - Ticket detail `Add details` (`01-detail-add-details.png`) & 4-type dynamic form (`02-dynamic-form.png`): `PASS`
+  - Out-of-range integer validation `99 > 25` (`03-range-validation.png`): `PASS`
+  - Partial `HTTP 200` (`0` + `No`, missing text/enum) (`04-partial-http-200.png`): `PASS`
+  - Complete `HTTP 200` (`Platform Gate 2`, `0`, `No`, `medium`) (`05-supplement-success.png`) + persisted DB `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`: `PASS`
+  - Marathi localized dynamic form (`06-dynamic-form-marathi.png`): `PASS`
+  - Logcat sensitive-data check (`Sensitive logcat hits: 0`): `PASS`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
 ## M3.3 Verification Summary
 
 - **Automated & Build:**
@@ -74,6 +97,29 @@
   - Updated Home (`07-updated-home.png`, badge updated to `4`): `PASS`
   - Marathi & Hindi review screens (`08-review-marathi.png`, `09-review-hindi.png`, `scrollW=354 clientW=354`): `PASS`
   - Logcat sensitive-data check (`logcatLength=0`, `logcatSensitiveLeak=false`): `PASS`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails Verification
+
+- **Automated & Build:**
+  - `npm run typecheck`: `PASS` (0 errors)
+  - `npm test`: `PASS` (12 files, **82/82 tests** — includes 13 new M5.2 tests covering `text`/`integer`/`boolean`/`enum`/unknown defs, `0` & `false` preservation, empty/manual-triage/disabled/503/401/timeout, partial & invalid HTTP `200`, double-tap lock, policy change `V2->V3`, E01+E05 header isolation, EN/MR/HI manual-send wording, E05 mismatch guard, and E02/E03/E04/E06/E07 guardrails)
+  - `npm run build` (prod): `PASS` (`458.02 kB`; leak scan confirmed zero `hotspots`, `policies/activate`, `clock/advance`, `security-events`, `/tasks`, `/api/governance/drafts`, or officer/dev leaks — only defensive lowercase `x-officer-token` key in `redact.ts`)
+  - `gradlew.bat assembleDebug` (`VITE_EXT_E01=true`, `VITE_EXT_E05=true`): `PASS` (`BUILD SUCCESSFUL in 15s`)
+- **Isolated Backend Integration (`127.0.0.1:5055`, `V2-SYNTH-E01`):**
+  - `GET /api/governance/intake/schema?category_id=C001`: `200 V2-SYNTH-E01` (4 field types) — `PASS`
+  - Wrong `X-Ticket-Token` on `/supplement`: `401` — `PASS`
+  - Partial/invalid `HTTP 200` (`houses_count: 0`, `blocks_road: false`, `urgency_level: 'bad'`): returned `missing: ['landmark_detail']`, `invalid: ['urgency_level']`, `gaps: [...]` — `PASS`
+  - Complete follow-up omitting `houses_count` & `blocks_road`: preserved `0` & `False`, returned `gaps: []` — `PASS`
+- **Physical Android Device (`CPH2661` / `f709a472`, `VITE_EXT_E01=true` + `VITE_EXT_E05=true`):**
+  - Replay clean card with zero stale error hint (`00-replay-clean-no-stale-hint.png`, `GRV-00802`) + Result screen `Recover access` flow: `PASS`
+  - Fixed `BottomSheet.tsx` `onCloseRef` focus-steal bug found live when typing into dynamic sheet inputs (`PASS` after rebuild)
+  - Ticket detail `Add details` (`01-detail-add-details.png`) & 4-type dynamic form (`02-dynamic-form.png`): `PASS`
+  - Out-of-range integer validation `99 > 25` (`03-range-validation.png`): `PASS`
+  - Partial `HTTP 200` (`0` + `No`, missing text/enum) (`04-partial-http-200.png`): `PASS`
+  - Complete `HTTP 200` (`Platform Gate 2`, `0`, `No`, `medium`) (`05-supplement-success.png`) + persisted DB `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`: `PASS`
+  - Marathi localized dynamic form (`06-dynamic-form-marathi.png`): `PASS`
+  - Logcat sensitive-data check (`Sensitive logcat hits: 0`): `PASS`
   - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
 
 ## M3.1 Follow-Up Verification Summary (`aceec83`)
@@ -110,6 +156,29 @@
   - Live human Marathi/Hindi/mixed speech & ~30s recording soak: `NOT TESTED`
   - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
 
+## M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails Verification
+
+- **Automated & Build:**
+  - `npm run typecheck`: `PASS` (0 errors)
+  - `npm test`: `PASS` (12 files, **82/82 tests** — includes 13 new M5.2 tests covering `text`/`integer`/`boolean`/`enum`/unknown defs, `0` & `false` preservation, empty/manual-triage/disabled/503/401/timeout, partial & invalid HTTP `200`, double-tap lock, policy change `V2->V3`, E01+E05 header isolation, EN/MR/HI manual-send wording, E05 mismatch guard, and E02/E03/E04/E06/E07 guardrails)
+  - `npm run build` (prod): `PASS` (`458.02 kB`; leak scan confirmed zero `hotspots`, `policies/activate`, `clock/advance`, `security-events`, `/tasks`, `/api/governance/drafts`, or officer/dev leaks — only defensive lowercase `x-officer-token` key in `redact.ts`)
+  - `gradlew.bat assembleDebug` (`VITE_EXT_E01=true`, `VITE_EXT_E05=true`): `PASS` (`BUILD SUCCESSFUL in 15s`)
+- **Isolated Backend Integration (`127.0.0.1:5055`, `V2-SYNTH-E01`):**
+  - `GET /api/governance/intake/schema?category_id=C001`: `200 V2-SYNTH-E01` (4 field types) — `PASS`
+  - Wrong `X-Ticket-Token` on `/supplement`: `401` — `PASS`
+  - Partial/invalid `HTTP 200` (`houses_count: 0`, `blocks_road: false`, `urgency_level: 'bad'`): returned `missing: ['landmark_detail']`, `invalid: ['urgency_level']`, `gaps: [...]` — `PASS`
+  - Complete follow-up omitting `houses_count` & `blocks_road`: preserved `0` & `False`, returned `gaps: []` — `PASS`
+- **Physical Android Device (`CPH2661` / `f709a472`, `VITE_EXT_E01=true` + `VITE_EXT_E05=true`):**
+  - Replay clean card with zero stale error hint (`00-replay-clean-no-stale-hint.png`, `GRV-00802`) + Result screen `Recover access` flow: `PASS`
+  - Fixed `BottomSheet.tsx` `onCloseRef` focus-steal bug found live when typing into dynamic sheet inputs (`PASS` after rebuild)
+  - Ticket detail `Add details` (`01-detail-add-details.png`) & 4-type dynamic form (`02-dynamic-form.png`): `PASS`
+  - Out-of-range integer validation `99 > 25` (`03-range-validation.png`): `PASS`
+  - Partial `HTTP 200` (`0` + `No`, missing text/enum) (`04-partial-http-200.png`): `PASS`
+  - Complete `HTTP 200` (`Platform Gate 2`, `0`, `No`, `medium`) (`05-supplement-success.png`) + persisted DB `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`: `PASS`
+  - Marathi localized dynamic form (`06-dynamic-form-marathi.png`): `PASS`
+  - Logcat sensitive-data check (`Sensitive logcat hits: 0`): `PASS`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
 ## Final M3 Stabilization Audit
 
 - **30-ticket credential retention & 25-ticket limit defect caught & fixed:**
@@ -137,5 +206,28 @@
   - `Recover access` → `POST /api/governance/recover` (`200`, rotated token) → persisted in Keystore → verified `GET /api/grievances/GRV-00801` (`200`) → pending record cleared → opened `GRV-00801` detail (`08-recovered-ticket-detail.png`, badge `6 -> 7`): `PASS`
   - Duplicate prevention DB audit (`e05_db_stats.py`): `PASS` (`grievances=801` [+1], `work_orders=1` [0 duplicates], `idempotency_keys=1`, `grievance_drafts=0`)
   - Negative backend E05 checks (`5056`, separate synthetic key `GRV-00803`): `409` conflict, `403` invalid nonce, `200` replay (`has_token=False`), `200` rotated recover (`OLD_TOKEN=401`, `NEW_TOKEN=200`): `PASS`
+  - Logcat sensitive-data check (`Sensitive logcat hits: 0`): `PASS`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails Verification
+
+- **Automated & Build:**
+  - `npm run typecheck`: `PASS` (0 errors)
+  - `npm test`: `PASS` (12 files, **82/82 tests** — includes 13 new M5.2 tests covering `text`/`integer`/`boolean`/`enum`/unknown defs, `0` & `false` preservation, empty/manual-triage/disabled/503/401/timeout, partial & invalid HTTP `200`, double-tap lock, policy change `V2->V3`, E01+E05 header isolation, EN/MR/HI manual-send wording, E05 mismatch guard, and E02/E03/E04/E06/E07 guardrails)
+  - `npm run build` (prod): `PASS` (`458.02 kB`; leak scan confirmed zero `hotspots`, `policies/activate`, `clock/advance`, `security-events`, `/tasks`, `/api/governance/drafts`, or officer/dev leaks — only defensive lowercase `x-officer-token` key in `redact.ts`)
+  - `gradlew.bat assembleDebug` (`VITE_EXT_E01=true`, `VITE_EXT_E05=true`): `PASS` (`BUILD SUCCESSFUL in 15s`)
+- **Isolated Backend Integration (`127.0.0.1:5055`, `V2-SYNTH-E01`):**
+  - `GET /api/governance/intake/schema?category_id=C001`: `200 V2-SYNTH-E01` (4 field types) — `PASS`
+  - Wrong `X-Ticket-Token` on `/supplement`: `401` — `PASS`
+  - Partial/invalid `HTTP 200` (`houses_count: 0`, `blocks_road: false`, `urgency_level: 'bad'`): returned `missing: ['landmark_detail']`, `invalid: ['urgency_level']`, `gaps: [...]` — `PASS`
+  - Complete follow-up omitting `houses_count` & `blocks_road`: preserved `0` & `False`, returned `gaps: []` — `PASS`
+- **Physical Android Device (`CPH2661` / `f709a472`, `VITE_EXT_E01=true` + `VITE_EXT_E05=true`):**
+  - Replay clean card with zero stale error hint (`00-replay-clean-no-stale-hint.png`, `GRV-00802`) + Result screen `Recover access` flow: `PASS`
+  - Fixed `BottomSheet.tsx` `onCloseRef` focus-steal bug found live when typing into dynamic sheet inputs (`PASS` after rebuild)
+  - Ticket detail `Add details` (`01-detail-add-details.png`) & 4-type dynamic form (`02-dynamic-form.png`): `PASS`
+  - Out-of-range integer validation `99 > 25` (`03-range-validation.png`): `PASS`
+  - Partial `HTTP 200` (`0` + `No`, missing text/enum) (`04-partial-http-200.png`): `PASS`
+  - Complete `HTTP 200` (`Platform Gate 2`, `0`, `No`, `medium`) (`05-supplement-success.png`) + persisted DB `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`: `PASS`
+  - Marathi localized dynamic form (`06-dynamic-form-marathi.png`): `PASS`
   - Logcat sensitive-data check (`Sensitive logcat hits: 0`): `PASS`
   - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)

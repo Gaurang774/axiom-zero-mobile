@@ -135,4 +135,18 @@
 - **Reason:** Eliminates plaintext/unauthenticated PII exposure on server draft endpoints, prevents accidental loss of valid ticket access via unnecessary token rotation, and guarantees exactly-once grievance creation under unstable mobile networks.
 - **Status:** Implemented & verified on `CPH2661` (`GRV-00801`, `grievances=801`, `work_orders=1`, `idempotency_keys=1`, `grievance_drafts=0`, zero logcat leaks).
 
+## ADR-018: Post-Submission E01 Dynamic Intake Supplement & Missing-Fields Gap Safeguard (M5.2)
+- **Decision:**
+  - Integrate E01 citizen dynamic intake **post-submission via `TicketDetailScreen` (`Add details`)** when `VITE_EXT_E01` is enabled and the ticket has an assigned `category_id` (not manual triage). Do **not** invent pre-submission category IDs or duplicate classification on mobile.
+  - Render backend-defined `text`, `integer` (with optional `min..max` range), `boolean`, and `enum` (`|`-separated) fields strictly without executable HTML/scripts or hardcoded municipal values. Fail unknown or malformed definitions safely to an informational note.
+  - Preserve strict JSON types (`boolean` `false` and `integer` `0` are valid answers) and **submit only intentionally entered/changed fields** so existing server answers are never overwritten with empty defaults.
+  - Never reuse E05 `Idempotency-Key` headers for `POST /api/governance/grievances/{id}/supplement`.
+  - Inspect `missing_fields`, `invalid_fields`, and `remaining_gaps` on every `HTTP 200` reply; never display complete success if any gap or invalid field remains.
+  - Because `serialize_citizen_ticket()` omits `missing_fields`, `missing_fields_json`, and `answers`, label reopened forms as optional **Additional details** and never fabricate unanswered question counts.
+  - Fix `BottomSheet` focus-steal bug by storing `onClose` in a ref so inline parent closures never re-run the mount focus effect during typing.
+  - Keep E05 mismatch safety strict: block unsafe retry whenever backend E05 is known to be disabled (`lastErrorKind: 'e05_disabled'`), and keep EN/MR/HI offline wording explicit about manual sending.
+- **Reason:** Matches backend E01 merge/validation semantics verbatim while maintaining full portability across alternative policy datasets and zero silent data loss.
+- **Status:** Implemented & verified on `CPH2661` (`V2-SYNTH-E01`, `GRV-00802`, `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`, zero logcat leaks).
+
+
 
