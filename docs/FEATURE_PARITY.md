@@ -27,7 +27,7 @@ Status legend: `TODO` | `IN_PROGRESS` | `DONE` | `BLOCKED`
 
 ## M2 — Design System (`feat/design-system`)
 
-Reusable AXIOM ZERO mobile components (Buttons, Inputs, Complaint cards, Status badges, Bottom navigation, Headers, Language selector, Search bars, Loading skeletons, Error messages, Confirmation dialogs, Bottom sheets, File upload controls, Voice recorder, Empty states, Notification banners). Status: `TODO`.
+16 core + 2 supporting reusable AXIOM ZERO mobile components (Button, Input/TextArea, ComplaintCard [citizen/officer separate contracts], StatusBadge [lifecycle vs derived], BottomNav [Citizen: Home / New Complaint / My Tickets / More; Officer: Overview / Queue / Operations / More], AppHeader, LanguageSelector [interface vs complaint language], SearchBar, LoadingSkeleton, ErrorMessage, ConfirmDialog, BottomSheet, FileUploadControl, VoiceRecorder, EmptyState, NotificationBanner, FilterChips, Timeline) + semantic design tokens (`#0F1F30` navy, `#1F6B56` emerald, `#EEF3F7` canvas, `#526579` muted for WCAG AA on canvas, `#924F04` dark amber on `#FEF3DC` amber-soft) + dev-only component showcase & 5 mobile visual previews. Status: `IN_PROGRESS`.
 
 ---
 
@@ -56,8 +56,8 @@ Reusable AXIOM ZERO mobile components (Buttons, Inputs, Complaint cards, Status 
 | --- | --- | --- | --- | --- |
 | O01 | Officer authentication | `console.html` | `GET /api/officer/me` | TODO |
 | O02 | Dashboard | `console.html` | `GET /api/console/summary` | TODO |
-| O03 | Complaint queue | `console.html` | `GET /api/queue`, `GET /api/grievances/history` | TODO |
-| O04 | Search and filters | `console.html` | `GET /api/queue?...` | TODO |
+| O03 | Complaint queue (preserving existing filtering & ordering: newest live tickets first, status, queue, SLA alert, group, priority, origin) | `console.html` | `GET /api/queue`, `GET /api/grievances/history` | TODO |
+| O04 | Search and filters (exact web parity) | `console.html` | `GET /api/queue?...` | TODO |
 | O05 | Complaint details | `console.html` | `GET /api/grievances/{id}` | TODO |
 | O06 | Manual triage | `console.html` | `PATCH /api/grievances/{id}/assign` (`category_id`) | TODO |
 | O07 | Assignment | `console.html` | `PATCH /api/grievances/{id}/assign` | TODO |
@@ -74,13 +74,18 @@ Reusable AXIOM ZERO mobile components (Buttons, Inputs, Complaint cards, Status 
 
 | Extension | Functionality | Web Source | Primary API Prefix | Status |
 | --- | --- | --- | --- | --- |
-| E01 | Dynamic policy engine | `governance.js` | `/api/governance/*` | TODO |
-| E02 | Prompt injection protection & safety indicators | `intelligence.js` | `/api/intelligence/grievances/{id}/security-events` | TODO |
-| E03 | Interdepartmental task management | `operations.js` | `/api/operations/*` | TODO |
-| E04 | Photo evidence and verification | `operations.js` | `/api/operations/*` | TODO |
-| E05 | Offline drafts and synchronization | `governance.js`, `intelligence.js` | `/api/governance/drafts*`, `/recover`, `/reminders` | TODO |
-| E06 | Recurring grievance hotspots | `intelligence.js` | `/api/intelligence/hotspots*` | TODO |
-| E07 | Escalation intelligence | `intelligence.js` | `/api/intelligence/grievances/{id}/escalations` | TODO |
+| E01 | Dynamic policy engine: **four-CSV policy activation**, **advanced raw JSON policy activation**, policy validation & activation feedback, version listing, dynamic intake schema & follow-up supplement answers | `governance.js` | `/api/governance/*` | TODO |
+| E02 | Prompt injection protection & safety indicators (metadata only; never raw attack text) | `intelligence.js` | `/api/intelligence/grievances/{id}/security-events` | TODO |
+| E03 | Interdepartmental task management (CRUD, dependencies, transfers, unfreeze rules) | `operations.js` | `/api/operations/*` | TODO |
+| E04 | Photo evidence and verification (all existing modes: `officer_note` and paired `before_after`, photo GET, second-person review rule) | `operations.js` | `/api/operations/*` | TODO |
+| E05 | Offline drafts and synchronization (drafts save/load, safe retry with `Idempotency-Key`, secure `recovery_nonce` lost-reply recovery, reminders) | `governance.js`, `intelligence.js` | `/api/governance/drafts*`, `/recover`, `/reminders` | TODO |
+| E06 | Recurring grievance hotspots (detect, list, approve/dismiss review) | `intelligence.js` | `/api/intelligence/hotspots*` | TODO |
+| E07 | Escalation intelligence (timeline, reminders, **authorized simulation clock controls** in appropriate demo environments via `POST /api/governance/clock/advance`) | `intelligence.js`, `governance.js` | `/api/intelligence/grievances/{id}/escalations`, `/api/governance/clock/advance` | TODO |
+
+### Known Backend Compatibility Gaps (Document Only — No Backend Edit)
+- **Citizen `missing_fields` omission:** `serialize_citizen_ticket()` omits `missing_fields` and `missing_fields_json`. Mobile UI **must not** fabricate missing questions or assume the category schema alone identifies which follow-up questions remain unanswered after reopening a ticket.
+- **No public extension discovery endpoint:** `/api/{module}/status` and `/api/{module}/panel` require officer authentication.
+- **E05 replay omits `access_token`:** Token recovery requires `POST /api/governance/recover` with `{ idempotency_key, recovery_nonce }`.
 
 ---
 
