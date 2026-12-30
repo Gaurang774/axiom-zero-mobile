@@ -119,6 +119,37 @@ export interface RecoverAccessResponse {
   access_token: string;
 }
 
+export interface IntakeFieldDefinition {
+  field_id: string;
+  prompt: string;
+  type: string;
+  constraint?: string;
+  field_type?: string;
+  constraint_expr?: string;
+}
+
+export interface IntakeSchemaResponse {
+  policy_version: string;
+  category_id?: string;
+  taluka?: string;
+  required_fields: string[];
+  fields: IntakeFieldDefinition[];
+  evidence_mode?: string;
+  escalation_hours?: number[];
+}
+
+export interface SupplementRequest {
+  answers: Record<string, string | number | boolean>;
+}
+
+export interface SupplementResponse {
+  grievance_id: string;
+  answers: Record<string, unknown>;
+  missing_fields: string[];
+  invalid_fields: string[];
+  remaining_gaps: string[];
+}
+
 export interface CitizenNotification {
   notification_id: string | number;
   channel: string;

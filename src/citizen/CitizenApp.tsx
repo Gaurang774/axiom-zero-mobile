@@ -189,7 +189,9 @@ export function CitizenApp({
   const validation = validateComplaintText(draft.text);
   const isComposeValid = validation === 'ok';
   const origin = client.getBaseUrl();
-  const e05Enabled = Boolean(client.getExtensionFlags().E05);
+  const extFlags = client.getExtensionFlags();
+  const e01Enabled = Boolean(extFlags.E01);
+  const e05Enabled = Boolean(extFlags.E05);
 
   const tabRef = useRef<CitizenTab>(activeTab);
   tabRef.current = activeTab;
@@ -1501,6 +1503,8 @@ export function CitizenApp({
         {activeTab === 'tickets' && selectedTicket && (
           <TicketDetailScreen
             ticket={selectedTicket}
+            client={client}
+            e01Enabled={e01Enabled}
             interfaceLang={interfaceLang}
             strings={s}
             connected={connected}
@@ -1508,6 +1512,9 @@ export function CitizenApp({
             mutating={detailMutating}
             feedbackBanner={detailBanner}
             onRefresh={() => void refreshSingleTicket(selectedTicket.grievance_id)}
+            onSupplementSaved={() => {
+              void refreshSingleTicket(selectedTicket.grievance_id);
+            }}
             onConfirmResolution={handleConfirmTicket}
             onDisputeResolution={handleDisputeTicket}
             onRemoveLocal={() => void handleRemoveLocalTicket()}

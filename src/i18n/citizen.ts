@@ -278,6 +278,45 @@ export interface CitizenStrings {
   reviewQueuedOfflineBtn: string;
   resultNeedsRecoveryNote: string;
   resultRecoverAccessBtn: string;
+  e01AddDetailsBtn: string;
+  e01SheetTitle: string;
+  e01LoadingLabel: string;
+  e01OptionalDetailsNote: string;
+  e01VerifiedGapsNote: string;
+  e01PolicyLabel: string;
+  e01NoFieldsNote: string;
+  e01DisabledErr: string;
+  e01UnavailableErr: string;
+  e01SchemaLoadErr: string;
+  e01OfflineErr: string;
+  e01YesLabel: string;
+  e01NoLabel: string;
+  e01SelectPlaceholder: string;
+  e01ClearAnswerBtn: string;
+  e01RangeHint: string;
+  e01IntegerHint: string;
+  e01RangeErr: string;
+  e01IntegerErr: string;
+  e01EnumErr: string;
+  e01ServerInvalidFieldErr: string;
+  e01ServerMissingFieldErr: string;
+  e01UnsupportedFieldNote: string;
+  e01FixErrorsErr: string;
+  e01EmptySubmitHint: string;
+  e01SaveBtn: string;
+  e01SavingBtn: string;
+  e01SavedCompleteMsg: string;
+  e01PartialMissingMsg: string;
+  e01PartialInvalidMsg: string;
+  e01UnauthorizedErr: string;
+  e01TicketNotFoundErr: string;
+  e01ConflictErr: string;
+  e01ValidationErr: string;
+  e01InterruptedErr: string;
+  e01SaveFailedErr: string;
+  e01DiscardTitle: string;
+  e01DiscardDesc: string;
+  e01DiscardConfirm: string;
 }
 
 const EN: CitizenStrings = {
@@ -297,7 +336,7 @@ const EN: CitizenStrings = {
   viewAll: 'View all',
   privacyLine: 'Text and voice notes are screened for personal information before processing.',
   offlineTitle: 'You are offline',
-  offlineMessage: 'Your typed draft is saved securely on this device until you reconnect.',
+  offlineMessage: 'You are offline. Saved complaints stay on this device until you send them when connected.',
   offlineMessageMemory: 'Your typed draft stays on this screen while the app remains open.',
   emptyTicketsTitle: 'No complaints saved yet',
   emptyTicketsDesc: 'Complaints submitted from this device will appear here for easy tracking.',
@@ -560,6 +599,45 @@ const EN: CitizenStrings = {
   reviewQueuedOfflineBtn: 'Save to send when online',
   resultNeedsRecoveryNote: 'This complaint is already recorded. Restore access on this device to view full updates.',
   resultRecoverAccessBtn: 'Recover access',
+  e01AddDetailsBtn: 'Add details',
+  e01SheetTitle: 'Additional details',
+  e01LoadingLabel: 'Loading requested details',
+  e01OptionalDetailsNote: 'You can optionally provide details below to help the department review your complaint faster. Existing saved answers are kept untouched.',
+  e01VerifiedGapsNote: 'Some details still need attention based on your latest save.',
+  e01PolicyLabel: 'Form version',
+  e01NoFieldsNote: 'No extra details are requested for this complaint right now.',
+  e01DisabledErr: 'Additional detail forms are currently turned off on this server.',
+  e01UnavailableErr: 'Additional detail service is temporarily unavailable. Please try again later.',
+  e01SchemaLoadErr: 'Could not load extra questions right now. Please try again.',
+  e01OfflineErr: 'You are offline. Connect to the internet to load or save additional details.',
+  e01YesLabel: 'Yes',
+  e01NoLabel: 'No',
+  e01SelectPlaceholder: 'Select an option',
+  e01ClearAnswerBtn: 'Clear',
+  e01RangeHint: 'Whole number from {min} to {max}',
+  e01IntegerHint: 'Enter a whole number',
+  e01RangeErr: 'Please enter a whole number between {min} and {max}.',
+  e01IntegerErr: 'Please enter a valid whole number.',
+  e01EnumErr: 'Please select one of the available options.',
+  e01ServerInvalidFieldErr: 'This answer was not accepted. Please check and try again.',
+  e01ServerMissingFieldErr: 'This detail is still missing.',
+  e01UnsupportedFieldNote: 'This question format is not supported in this version of the app.',
+  e01FixErrorsErr: 'Please fix the highlighted answers before saving.',
+  e01EmptySubmitHint: 'Enter at least one detail before saving.',
+  e01SaveBtn: 'Save details',
+  e01SavingBtn: 'Saving details...',
+  e01SavedCompleteMsg: 'Thank you. Your additional details have been saved.',
+  e01PartialMissingMsg: 'Your entered details were saved, but some requested details are still missing.',
+  e01PartialInvalidMsg: 'Some entered details need correction before they can be accepted.',
+  e01UnauthorizedErr: 'Your access token was not accepted for this ticket.',
+  e01TicketNotFoundErr: 'This ticket could not be found on the server.',
+  e01ConflictErr: 'This ticket changed on the server. Please refresh and try again.',
+  e01ValidationErr: 'Please check your entered details and try again.',
+  e01InterruptedErr: 'The connection stopped while saving. Your entries are still here so you can try again.',
+  e01SaveFailedErr: 'Could not save details right now. Your entries are preserved.',
+  e01DiscardTitle: 'Discard unsaved details?',
+  e01DiscardDesc: 'You entered details that have not been saved yet. Do you want to keep editing or discard them?',
+  e01DiscardConfirm: 'Discard details',
 };
 
 const MR: CitizenStrings = {
@@ -579,7 +657,7 @@ const MR: CitizenStrings = {
   viewAll: 'सर्व पहा',
   privacyLine: 'प्रक्रिया करण्यापूर्वी मजकूर आणि ध्वनी संदेशातील वैयक्तिक माहिती तपासली जाते.',
   offlineTitle: 'इंटरनेट कनेक्शन नाही',
-  offlineMessage: 'तुमचा मसुदा कनेक्शन येईपर्यंत या उपकरणावर सुरक्षितपणे जतन राहील.',
+  offlineMessage: 'तुम्ही ऑफलाइन आहात. जतन केलेल्या तक्रारी तुम्ही कनेक्शन आल्यावर पाठवेपर्यंत या उपकरणावर सुरक्षित राहतात.',
   offlineMessageMemory: 'अॅप उघडे असेपर्यंत तुमचा मसुदा या स्क्रीनवर राहील.',
   emptyTicketsTitle: 'अजून कोणतीही तक्रार जतन नाही',
   emptyTicketsDesc: 'या उपकरणावरून नोंदवलेल्या तक्रारी येथे दिसतील.',
@@ -842,6 +920,45 @@ const MR: CitizenStrings = {
   reviewQueuedOfflineBtn: 'ऑनलाइन आल्यावर पाठवण्यासाठी जतन करा',
   resultNeedsRecoveryNote: 'ही तक्रार आधीच नोंदवली गेली आहे. संपूर्ण माहिती पाहण्यासाठी प्रवेश पुनर्प्राप्त करा.',
   resultRecoverAccessBtn: 'प्रवेश पुनर्प्राप्त करा',
+  e01AddDetailsBtn: 'अधिक माहिती जोडा',
+  e01SheetTitle: 'अधिक माहिती',
+  e01LoadingLabel: 'प्रश्नावली लोड होत आहे',
+  e01OptionalDetailsNote: 'विभागाला तक्रार लवकर तपासण्यासाठी तुम्ही खालील माहिती ऐच्छिकपणे देऊ शकता. आधीची जतन उत्तरे सुरक्षित राहतात.',
+  e01VerifiedGapsNote: 'ताज्या जतन केलेल्या माहितीनुसार काही तपशील अजून अपूर्ण किंवा चुकीचे आहेत.',
+  e01PolicyLabel: 'फॉर्म आवृत्ती',
+  e01NoFieldsNote: 'या तक्रारीसाठी सध्या कोणतीही अतिरिक्त माहिती मागवलेली नाही.',
+  e01DisabledErr: 'या सर्व्हरवर अतिरिक्त माहिती फॉर्म सध्या बंद आहे.',
+  e01UnavailableErr: 'अतिरिक्त माहिती सेवा तात्पुरती उपलब्ध नाही. कृपया नंतर पुन्हा प्रयत्न करा.',
+  e01SchemaLoadErr: 'सध्या प्रश्न लोड करता आले नाहीत. कृपया पुन्हा प्रयत्न करा.',
+  e01OfflineErr: 'तुम्ही ऑफलाइन आहात. माहिती पाहण्यासाठी किंवा जतन करण्यासाठी इंटरनेट सुरू करा.',
+  e01YesLabel: 'होय',
+  e01NoLabel: 'नाही',
+  e01SelectPlaceholder: 'पर्याय निवडा',
+  e01ClearAnswerBtn: 'साफ करा',
+  e01RangeHint: '{min} ते {max} मधील पूर्णांक',
+  e01IntegerHint: 'पूर्णांक लिहा',
+  e01RangeErr: 'कृपया {min} ते {max} मधील पूर्णांक लिहा.',
+  e01IntegerErr: 'कृपया वैध पूर्णांक लिहा.',
+  e01EnumErr: 'कृपया दिलेल्या पर्यायांपैकी एक निवडा.',
+  e01ServerInvalidFieldErr: 'हे उत्तर स्वीकारले गेले नाही. कृपया तपासून पुन्हा प्रयत्न करा.',
+  e01ServerMissingFieldErr: 'ही माहिती अजून अपूर्ण आहे.',
+  e01UnsupportedFieldNote: 'हा प्रश्न प्रकार या अॅप आवृत्तीत समर्थित नाही.',
+  e01FixErrorsErr: 'जतन करण्यापूर्वी कृपया दर्शविलेल्या चुका सुधारा.',
+  e01EmptySubmitHint: 'जतन करण्यापूर्वी किमान एक माहिती भरा.',
+  e01SaveBtn: 'माहिती जतन करा',
+  e01SavingBtn: 'जतन होत आहे...',
+  e01SavedCompleteMsg: 'धन्यवाद. तुमची अतिरिक्त माहिती यशस्वीरित्या जतन झाली.',
+  e01PartialMissingMsg: 'दिलेली माहिती जतन झाली, परंतु काही आवश्यक तपशील अजून बाकी आहेत.',
+  e01PartialInvalidMsg: 'काही उत्तरे स्वीकारण्यासाठी सुधारणा आवश्यक आहे.',
+  e01UnauthorizedErr: 'या तिकिटासाठी तुमचे अॅक्सेस टोकन स्वीकारले गेले नाही.',
+  e01TicketNotFoundErr: 'हे तिकीट सर्व्हरवर सापडले नाही.',
+  e01ConflictErr: 'हे तिकीट सर्व्हरवर बदलले आहे. कृपया रिफ्रेश करून पुन्हा प्रयत्न करा.',
+  e01ValidationErr: 'कृपया भरलेला तपशील तपासून पुन्हा प्रयत्न करा.',
+  e01InterruptedErr: 'जतन करताना कनेक्शन तुटले. तुमची उत्तरे येथे सुरक्षित आहेत.',
+  e01SaveFailedErr: 'सध्या माहिती जतन करता आली नाही. तुमची उत्तरे सुरक्षित ठेवली आहेत.',
+  e01DiscardTitle: 'अजतन माहिती काढायची का?',
+  e01DiscardDesc: 'तुम्ही भरलेली माहिती अजून जतन झालेली नाही. संपादन सुरू ठेवायचे की काढून टाकायची?',
+  e01DiscardConfirm: 'माहिती काढा',
 };
 
 const HI: CitizenStrings = {
@@ -861,7 +978,7 @@ const HI: CitizenStrings = {
   viewAll: 'सभी देखें',
   privacyLine: 'प्रक्रिया से पहले पाठ और ऑडियो संदेशों से व्यक्तिगत जानकारी जांची जाती है।',
   offlineTitle: 'इंटरनेट कनेक्शन नहीं है',
-  offlineMessage: 'आपका मसौदा कनेक्शन आने तक इस डिवाइस पर सुरक्षित रूप से सहेजा रहेगा।',
+  offlineMessage: 'आप ऑफलाइन हैं। सहेजी गई शिकायतें कनेक्शन आने पर आपके द्वारा भेजे जाने तक इस डिवाइस पर सुरक्षित रहती हैं।',
   offlineMessageMemory: 'ऐप खुला रहने तक आपका मसौदा इसी स्क्रीन पर रहेगा।',
   emptyTicketsTitle: 'अभी कोई शिकायत सहेजी नहीं गई है',
   emptyTicketsDesc: 'इस डिवाइस से दर्ज की गई शिकायतें यहाँ दिखाई देंगी।',
@@ -1124,6 +1241,45 @@ const HI: CitizenStrings = {
   reviewQueuedOfflineBtn: 'ऑनलाइन होने पर भेजने के लिए सहेजें',
   resultNeedsRecoveryNote: 'यह शिकायत पहले ही दर्ज हो चुकी है। पूरा अपडेट देखने के लिए एक्सेस बहाल करें।',
   resultRecoverAccessBtn: 'एक्सेस बहाल करें',
+  e01AddDetailsBtn: 'अतिरिक्त विवरण जोड़ें',
+  e01SheetTitle: 'अतिरिक्त विवरण',
+  e01LoadingLabel: 'अनुरोधित विवरण लोड हो रहे हैं',
+  e01OptionalDetailsNote: 'विभाग की सहायता के लिए आप नीचे वैकल्पिक विवरण जोड़ सकते हैं। पहले से सहेजे गए उत्तर सुरक्षित रहते हैं।',
+  e01VerifiedGapsNote: 'आपके पिछले सेव के अनुसार कुछ विवरण अभी भी अधूरे या अमान्य हैं।',
+  e01PolicyLabel: 'फ़ॉर्म संस्करण',
+  e01NoFieldsNote: 'इस शिकायत के लिए अभी कोई अतिरिक्त विवरण नहीं माँगा गया है।',
+  e01DisabledErr: 'इस सर्वर पर अतिरिक्त विवरण फ़ॉर्म अभी बंद हैं।',
+  e01UnavailableErr: 'अतिरिक्त विवरण सेवा अस्थायी रूप से उपलब्ध नहीं है। कृपया बाद में प्रयास करें।',
+  e01SchemaLoadErr: 'अभी प्रश्न लोड नहीं हो सके। कृपया फिर से प्रयास करें।',
+  e01OfflineErr: 'आप ऑफलाइन हैं। विवरण देखने या सहेजने के लिए इंटरनेट चालू करें।',
+  e01YesLabel: 'हाँ',
+  e01NoLabel: 'नहीं',
+  e01SelectPlaceholder: 'एक विकल्प चुनें',
+  e01ClearAnswerBtn: 'साफ़ करें',
+  e01RangeHint: '{min} से {max} तक पूर्ण संख्या',
+  e01IntegerHint: 'एक पूर्ण संख्या लिखें',
+  e01RangeErr: 'कृपया {min} से {max} के बीच एक पूर्ण संख्या लिखें।',
+  e01IntegerErr: 'कृपया एक मान्य पूर्ण संख्या लिखें।',
+  e01EnumErr: 'कृपया दिए गए विकल्पों में से एक चुनें।',
+  e01ServerInvalidFieldErr: 'यह उत्तर स्वीकार नहीं किया गया। कृपया जांचकर फिर से प्रयास करें।',
+  e01ServerMissingFieldErr: 'यह विवरण अभी भी अधूरा है।',
+  e01UnsupportedFieldNote: 'यह प्रश्न प्रकार ऐप के इस संस्करण में समर्थित नहीं है।',
+  e01FixErrorsErr: 'सहेजने से पहले कृपया चिह्नित त्रुटियों को सुधारें।',
+  e01EmptySubmitHint: 'सहेजने से पहले कम से कम एक विवरण भरें।',
+  e01SaveBtn: 'विवरण सहेजें',
+  e01SavingBtn: 'सहेजा जा रहा है...',
+  e01SavedCompleteMsg: 'धन्यवाद। आपका अतिरिक्त विवरण सहेज लिया गया है।',
+  e01PartialMissingMsg: 'आपका भरा विवरण सहेज लिया गया, लेकिन कुछ अनुरोधित विवरण अभी अधूरे हैं।',
+  e01PartialInvalidMsg: 'कुछ उत्तर स्वीकार करने के लिए सुधार आवश्यक है।',
+  e01UnauthorizedErr: 'इस टिकट के लिए आपका एक्सेस टोकन स्वीकार नहीं किया गया।',
+  e01TicketNotFoundErr: 'यह टिकट सर्वर पर नहीं मिला।',
+  e01ConflictErr: 'सर्वर पर यह टिकट बदल गया है। कृपया रिफ्रेश करके फिर से प्रयास करें।',
+  e01ValidationErr: 'कृपया भरे गए विवरण जांचें और फिर से प्रयास करें।',
+  e01InterruptedErr: 'सहेजते समय कनेक्शन टूट गया। आपके उत्तर यहाँ सुरक्षित हैं।',
+  e01SaveFailedErr: 'अभी विवरण सहेजा नहीं जा सका। आपके उत्तर सुरक्षित रखे गए हैं।',
+  e01DiscardTitle: 'असहेजे विवरण हटाएं?',
+  e01DiscardDesc: 'आपने कुछ विवरण भरे हैं जो अभी सहेजे नहीं गए हैं। संपादन जारी रखें या हटाएं?',
+  e01DiscardConfirm: 'विवरण हटाएं',
 };
 
 const DICTS: Record<InterfaceLanguage, CitizenStrings> = {

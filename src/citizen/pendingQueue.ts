@@ -182,6 +182,10 @@ export async function retryPendingSubmission(
   if (!client.getExtensionFlags().E05) {
     return { outcome: 'E05_DISABLED' };
   }
+  // Never retry blindly when backend E05 support is already known to be disabled/unverified.
+  if (record.lastErrorKind === 'e05_disabled') {
+    return { outcome: 'E05_DISABLED' };
+  }
 
   const origin = client.getBaseUrl();
   const prevStatus: PendingSubmissionStatus =

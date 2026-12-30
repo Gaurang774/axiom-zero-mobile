@@ -232,7 +232,8 @@ export function PendingSubmissionsScreen({
                   )}
 
                   {(rec.status === 'WAITING_CONNECTIVITY' || rec.status === 'UNCERTAIN') &&
-                    e05Enabled && (
+                    e05Enabled &&
+                    rec.lastErrorKind !== 'e05_disabled' && (
                       <Button
                         variant="primary"
                         loading={isBusy}
@@ -244,7 +245,8 @@ export function PendingSubmissionsScreen({
                     )}
 
                   {(rec.status === 'CONFLICT' ||
-                    (rec.status === 'UNCERTAIN' && !e05Enabled)) && (
+                    (rec.status === 'UNCERTAIN' &&
+                      (!e05Enabled || rec.lastErrorKind === 'e05_disabled'))) && (
                     <Button variant="outline" disabled={anyBusy} onClick={onCheckMyTickets}>
                       {s.pendingCheckTicketsBtn}
                     </Button>

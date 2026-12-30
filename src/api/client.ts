@@ -16,9 +16,11 @@ import type {
   GrievanceSubmitRequest,
   GrievanceSubmitResponse,
   IntakeResponse,
+  IntakeSchemaResponse,
   ListResponse,
   MetaResponse,
   RecoverAccessResponse,
+  SupplementResponse,
 } from './types';
 import { isReplayResponse } from './types';
 import {
@@ -735,5 +737,56 @@ export class AxiomApiClient {
     };
     if (options?.signal !== undefined) req.signal = options.signal;
     return this.uploadMultipart<IntakeResponse>(req);
+  }
+
+  /**
+   * E01 public dynamic intake schema lookup.
+   * Zero hardcoded category/department/field assumptions.
+   * Returns 404 (extensionDisabled=true) when E01 is disabled on backend, 503 if uninitialized.
+   */
+  getIntakeSchema(
+    categoryId: string,
+    taluka = '',
+    options?: { signal?: AbortSignal; timeoutMs?: number }
+  ) {
+    const req: RequestOptions = {
+      method: 'GET',
+      path: '/api/governance/intake/schema',
+      auth: 'public',
+      extensionCode: 'E01',
+      query: {
+        category_id: categoryId.trim(),
+        ...(taluka.trim() ? { taluka: taluka.trim() } : {}),
+      },
+      timeoutMs: options?.timeoutMs ?? 15000,
+    };
+    if (options?.signal !== undefined) req.signal = options.signal;
+    return this.request<IntakeSchemaResponse>(req);
+  }
+
+  /**
+   * E01 citizen post-submission supplement answers.
+   * Authenticated strictly via X-Ticket-Token. Never reuses E05 grievance creation idempotency keys.
+   * NOTE: HTTP 200 may still include `missing_fields`, `invalid_fields`, or `remaining_gaps`.
+   */
+  submitTicketSupplement(
+    grievanceId: string,
+    answers: Record<string, string | number | boolean>,
+    options?: { ticketTokenOverride?: string; signal?: AbortSignal; timeoutMs?: number }
+  ) {
+    const req: RequestOptions = {
+      method: 'POST',
+      path: `/api/governance/grievances/${encodeURIComponent(grievanceId.trim().toUpperCase())}/supplement`,
+      auth: 'citizen',
+      grievanceId,
+      extensionCode: 'E01',
+      body: { answers },
+      timeoutMs: options?.timeoutMs ?? 20000,
+    };
+    if (options?.ticketTokenOverride !== undefined) {
+      req.ticketTokenOverride = options.ticketTokenOverride;
+    }
+    if (options?.signal !== undefined) req.signal = options.signal;
+    return this.request<SupplementResponse>(req);
   }
 }
