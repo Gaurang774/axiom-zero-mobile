@@ -72,7 +72,7 @@ export function SubmissionResultScreen({
 
   return (
     <div className="space-y-4 pb-2">
-      <section className="rounded-[16px] bg-white border border-[#dce5ee] p-5 text-center space-y-3">
+      <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-5 text-center space-y-3">
         <div className="w-14 h-14 mx-auto rounded-full bg-[#e6f4ee] text-[#1f6b56] flex items-center justify-center">
           <CheckCircleIcon className="w-8 h-8" />
         </div>
@@ -118,7 +118,7 @@ export function SubmissionResultScreen({
         />
       )}
 
-      <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+      <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[13px] font-semibold text-[#526579]">
             {s.resultStatusLabel}

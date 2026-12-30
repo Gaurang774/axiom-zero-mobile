@@ -180,6 +180,31 @@ describe('saved photos and videos on a ticket', () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it('removes a saved file only after confirmation, and keeps it when the server fails', async () => {
+    const client = makeClient();
+    vi.spyOn(client, 'listTicketMedia').mockResolvedValue({
+      status: 200,
+      headers: {},
+      data: { grievance_id: 'GRV-00901', items: [savedItem('video-a.mp4')] },
+    });
+    const del = vi
+      .spyOn(client, 'deleteTicketMedia')
+      .mockRejectedValueOnce(new ApiError({ kind: 'network', message: 'down' }))
+      .mockResolvedValueOnce({ status: 200, headers: {}, data: { deleted: true } });
+    render(
+      <TicketMediaPanel client={client} grievanceId="GRV-00901" uploads={[]} connected strings={s} onSend={vi.fn()} onRetry={vi.fn()} />
+    );
+    const trash = { name: `${s.mediaRemove}: ${s.mediaVideoLabel}` };
+    fireEvent.click(await screen.findByRole('button', trash));
+    expect(del).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: s.mediaRemove }));
+    expect(await screen.findByText(s.mediaDeleteErr)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', trash));
+    fireEvent.click(screen.getByRole('button', { name: s.mediaRemove }));
+    await waitFor(() => expect(screen.queryByRole('button', trash)).not.toBeInTheDocument());
+    expect(del).toHaveBeenCalledTimes(2);
+  });
+
   it('downloads a video only when asked', async () => {
     const client = makeClient();
     list(client, [savedItem('video-1.mp4')]);

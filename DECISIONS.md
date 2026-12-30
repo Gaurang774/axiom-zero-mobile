@@ -187,3 +187,20 @@
 - **Decision:** citizens write or speak in any language and are never asked which. The complaint language selector (`UX-18`, ADR-020) and the detected-language labels are removed. The interface language setting stays. Complaints prepared without the backend's AI are sent with `language: "unknown"`.
 - **Reason:** the selector never reached the backend, which detects and translates by itself. Gujarati, Tamil, Bengali, Urdu, Spanish and Minglish text all came back as correct English, but the backend's `language` value was often wrong (Tamil as `en`), so showing it would mislead citizens.
 - **Status:** Implemented. Speech was not tested in those languages.
+
+## ADR-024: Live Voice Call With Vaani
+- **Decision:**
+  - The app uses the website's call protocol (backend `extensions` from PR #75). `POST /api/call/session` creates the session; the persona, tools and API key stay on the backend. The phone then streams audio to `wss://generativelanguage.googleapis.com` with a short-lived token that is kept in memory and never logged. This is the only destination besides the approved backend.
+  - The button appears only when `GET /api/call/status` reports `configured: true`.
+  - `file_grievance` follows the normal submission rules (ADR-005, 019, 022): probe E05, persist before sending, never send again after an unclear failure. The access token goes to encrypted storage and is never shown to the model.
+  - `check_ticket_status` works only for tickets saved on this phone, using the saved token. The website puts the token in the URL, which the backend rejects.
+  - Unlike the review screen, the final "yes" is spoken. The app instructs Vaani to read the complaint back and ask before filing, but the model enforces this, not the app.
+  - Playback stops on `output.interrupted`. The call ends when the app goes to the background, because Android stops the microphone there.
+  - Not copied from the website: the snow animation, the caller tune and the fixed 7-second wait.
+- **Permission:** `MODIFY_AUDIO_SETTINGS` (granted automatically) is required by the WebView for live microphone audio.
+- **Status:** Implemented on `feat/vaani-call-glass`. See `docs/M7_M8_TEST_REPORT.md` section 5.
+
+## ADR-025: Glass Surfaces
+- **Decision:** cards, navigation, sheets and dialogs are translucent with a backdrop blur, over a soft gradient made from the existing emerald and info colors. Brand colors, layout and type are unchanged. Use `ax-backdrop`, `ax-glass`, `ax-glass-strong` (on a scrim) and `ax-glass-dark` from `src/index.css`; do not style glass per component.
+- **Constraint:** an element with `backdrop-filter` becomes the containing block for `position: fixed` children, so sheets and dialogs must not be rendered inside an `ax-glass` element.
+- **Fallback:** solid surfaces when the WebView has no `backdrop-filter`, or when the phone asks for less transparency or more contrast.

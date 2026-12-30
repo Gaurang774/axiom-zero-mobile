@@ -366,6 +366,39 @@ export interface CitizenStrings {
   mediaSavedTitle: string;
   mediaShowVideo: string;
   mediaLoadErr: string;
+  callCta: string;
+  callCtaDesc: string;
+  callTitle: string;
+  callIntro: string;
+  callPrivacy: string;
+  callFilesNote: string;
+  callStart: string;
+  callAgain: string;
+  callEnd: string;
+  callMute: string;
+  callUnmute: string;
+  callConnecting: string;
+  callLive: string;
+  callMuted: string;
+  callEnded: string;
+  callYou: string;
+  callTranscript: string;
+  callFiled: string;
+  callFiledDesc: string;
+  callOpenTicket: string;
+  callUncertain: string;
+  callUncertainDesc: string;
+  callRecover: string;
+  callRecoverDesc: string;
+  callOpenPending: string;
+  callErrMic: string;
+  callErrMicUnavailable: string;
+  callErrSession: string;
+  callErrLost: string;
+  callOffline: string;
+  mediaDeleteTitle: string;
+  mediaDeleteDesc: string;
+  mediaDeleteErr: string;
 }
 
 const EN: CitizenStrings = {
@@ -737,6 +770,39 @@ const EN: CitizenStrings = {
   mediaSavedTitle: 'Photos and videos on this ticket',
   mediaShowVideo: 'Play video',
   mediaLoadErr: 'Could not load this. Check your connection and try again.',
+  callCta: 'Call Vaani',
+  callCtaDesc: 'Talk to our AI assistant and file your complaint',
+  callTitle: 'Call Vaani',
+  callIntro: 'Vaani is an AI assistant. Speak in Marathi, Hindi, English or a mix.',
+  callPrivacy: 'During the call, your voice goes to Google’s AI service. Don’t share your Aadhaar, PAN, bank details or OTPs.',
+  callFilesNote: 'When you say yes, Vaani files your complaint and it appears in My Tickets.',
+  callStart: 'Start call',
+  callAgain: 'Call again',
+  callEnd: 'End call',
+  callMute: 'Mute',
+  callUnmute: 'Unmute',
+  callConnecting: 'Ringing…',
+  callLive: 'Vaani is listening',
+  callMuted: 'You are muted',
+  callEnded: 'Call ended',
+  callYou: 'You',
+  callTranscript: 'Conversation',
+  callFiled: 'Complaint filed',
+  callFiledDesc: 'It is saved on this phone, under My Tickets.',
+  callOpenTicket: 'View ticket',
+  callUncertain: 'We can’t tell if your complaint was filed',
+  callUncertainDesc: 'Open Pending submissions to check. Don’t file it again.',
+  callRecover: 'Complaint filed, but this phone can’t open it yet',
+  callRecoverDesc: 'Open Pending submissions to get access.',
+  callOpenPending: 'Open pending submissions',
+  callErrMic: 'Microphone permission is off. Allow it in Settings to call Vaani.',
+  callErrMicUnavailable: 'The microphone could not be used. Close other apps using it and try again.',
+  callErrSession: 'Vaani could not be reached. Please try again, or type your complaint.',
+  callErrLost: 'The call was disconnected.',
+  callOffline: 'You need an internet connection to call Vaani.',
+  mediaDeleteTitle: 'Remove this from the ticket?',
+  mediaDeleteDesc: 'Officers will no longer be able to see it. This cannot be undone.',
+  mediaDeleteErr: 'Could not remove this. Please try again.',
 };
 
 const MR: CitizenStrings = {
@@ -1108,6 +1174,39 @@ const MR: CitizenStrings = {
   mediaSavedTitle: 'या तिकिटावरील फोटो आणि व्हिडिओ',
   mediaShowVideo: 'व्हिडिओ पहा',
   mediaLoadErr: 'हे लोड करता आले नाही. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
+  callCta: 'वाणीला कॉल करा',
+  callCtaDesc: 'आमच्या AI सहाय्यकाशी बोला आणि तक्रार नोंदवा',
+  callTitle: 'वाणीला कॉल करा',
+  callIntro: 'वाणी ही AI सहाय्यक आहे. मराठी, हिंदी, इंग्रजी किंवा मिश्र भाषेत बोला.',
+  callPrivacy: 'कॉलदरम्यान तुमचा आवाज Google च्या AI सेवेकडे जातो. आधार, पॅन, बँक तपशील किंवा OTP सांगू नका.',
+  callFilesNote: 'तुम्ही हो म्हटल्यावर वाणी तुमची तक्रार नोंदवते आणि ती माझ्या तक्रारींमध्ये दिसते.',
+  callStart: 'कॉल सुरू करा',
+  callAgain: 'पुन्हा कॉल करा',
+  callEnd: 'कॉल संपवा',
+  callMute: 'माइक बंद करा',
+  callUnmute: 'माइक सुरू करा',
+  callConnecting: 'रिंग वाजत आहे…',
+  callLive: 'वाणी ऐकत आहे',
+  callMuted: 'तुमचा माइक बंद आहे',
+  callEnded: 'कॉल संपला',
+  callYou: 'तुम्ही',
+  callTranscript: 'संभाषण',
+  callFiled: 'तक्रार नोंदवली',
+  callFiledDesc: 'ती या फोनवर माझ्या तक्रारींमध्ये जतन केली आहे.',
+  callOpenTicket: 'तक्रार पहा',
+  callUncertain: 'तुमची तक्रार नोंदवली गेली की नाही हे समजले नाही',
+  callUncertainDesc: 'प्रलंबित तक्रारी उघडून तपासा. ती पुन्हा नोंदवू नका.',
+  callRecover: 'तक्रार नोंदवली, पण या फोनवर अजून उघडता येत नाही',
+  callRecoverDesc: 'प्रवेश मिळवण्यासाठी प्रलंबित तक्रारी उघडा.',
+  callOpenPending: 'प्रलंबित तक्रारी उघडा',
+  callErrMic: 'मायक्रोफोनची परवानगी बंद आहे. वाणीला कॉल करण्यासाठी सेटिंग्जमध्ये ती द्या.',
+  callErrMicUnavailable: 'मायक्रोफोन वापरता आला नाही. तो वापरणारी इतर अ‍ॅप्स बंद करून पुन्हा प्रयत्न करा.',
+  callErrSession: 'वाणीशी संपर्क झाला नाही. पुन्हा प्रयत्न करा किंवा तक्रार लिहा.',
+  callErrLost: 'कॉल तुटला.',
+  callOffline: 'वाणीला कॉल करण्यासाठी इंटरनेट हवे.',
+  mediaDeleteTitle: 'हे तक्रारीतून काढायचे?',
+  mediaDeleteDesc: 'अधिकाऱ्यांना हे यापुढे दिसणार नाही. ही क्रिया मागे घेता येणार नाही.',
+  mediaDeleteErr: 'हे काढता आले नाही. पुन्हा प्रयत्न करा.',
 };
 
 const HI: CitizenStrings = {
@@ -1479,6 +1578,39 @@ const HI: CitizenStrings = {
   mediaSavedTitle: 'इस टिकट के फ़ोटो और वीडियो',
   mediaShowVideo: 'वीडियो देखें',
   mediaLoadErr: 'इसे लोड नहीं किया जा सका। कनेक्शन जांचें और फिर से प्रयास करें।',
+  callCta: 'वाणी को कॉल करें',
+  callCtaDesc: 'हमारी AI सहायक से बात करें और शिकायत दर्ज करें',
+  callTitle: 'वाणी को कॉल करें',
+  callIntro: 'वाणी एक AI सहायक है। मराठी, हिंदी, अंग्रेज़ी या मिली-जुली भाषा में बोलें।',
+  callPrivacy: 'कॉल के दौरान आपकी आवाज़ Google की AI सेवा को जाती है। आधार, पैन, बैंक की जानकारी या OTP न बताएं।',
+  callFilesNote: 'आपके हाँ कहने पर वाणी शिकायत दर्ज करती है और वह मेरी शिकायतें में दिखती है।',
+  callStart: 'कॉल शुरू करें',
+  callAgain: 'फिर से कॉल करें',
+  callEnd: 'कॉल समाप्त करें',
+  callMute: 'माइक बंद करें',
+  callUnmute: 'माइक चालू करें',
+  callConnecting: 'घंटी बज रही है…',
+  callLive: 'वाणी सुन रही है',
+  callMuted: 'आपका माइक बंद है',
+  callEnded: 'कॉल समाप्त',
+  callYou: 'आप',
+  callTranscript: 'बातचीत',
+  callFiled: 'शिकायत दर्ज हो गई',
+  callFiledDesc: 'यह इस फ़ोन पर मेरी शिकायतें में सहेजी गई है।',
+  callOpenTicket: 'शिकायत देखें',
+  callUncertain: 'पता नहीं चल पाया कि आपकी शिकायत दर्ज हुई या नहीं',
+  callUncertainDesc: 'लंबित शिकायतें खोलकर जांचें। इसे दोबारा दर्ज न करें।',
+  callRecover: 'शिकायत दर्ज हो गई, पर इस फ़ोन पर अभी नहीं खुल सकती',
+  callRecoverDesc: 'एक्सेस पाने के लिए लंबित शिकायतें खोलें।',
+  callOpenPending: 'लंबित शिकायतें खोलें',
+  callErrMic: 'माइक्रोफ़ोन की अनुमति बंद है। वाणी को कॉल करने के लिए सेटिंग्स में अनुमति दें।',
+  callErrMicUnavailable: 'माइक्रोफ़ोन इस्तेमाल नहीं हो सका। इसे इस्तेमाल कर रहे दूसरे ऐप बंद करके फिर कोशिश करें।',
+  callErrSession: 'वाणी से संपर्क नहीं हो सका। फिर कोशिश करें या शिकायत लिखें।',
+  callErrLost: 'कॉल कट गई।',
+  callOffline: 'वाणी को कॉल करने के लिए इंटरनेट चाहिए।',
+  mediaDeleteTitle: 'इसे शिकायत से हटाएं?',
+  mediaDeleteDesc: 'अधिकारी इसे अब नहीं देख पाएंगे। इसे वापस नहीं लाया जा सकता।',
+  mediaDeleteErr: 'इसे हटाया नहीं जा सका। फिर कोशिश करें।',
 };
 
 const DICTS: Record<InterfaceLanguage, CitizenStrings> = {

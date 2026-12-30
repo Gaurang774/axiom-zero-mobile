@@ -87,7 +87,7 @@ export function DraftReviewScreen({
 
       {/* Original / accepted complaint reference when normalized text differs */}
       {showOriginalSeparately && (
-        <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2">
+        <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2">
           <h2 className="text-[14px] font-bold text-[#0f1f30]">{s.reviewOriginalLabel}</h2>
           <p className="text-[14px] text-[#526579] leading-[1.5] whitespace-pre-wrap wrap-anywhere">
             {snapshot.rawText}

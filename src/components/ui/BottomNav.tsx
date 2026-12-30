@@ -30,7 +30,7 @@ export function BottomNav({
       aria-label={ariaLabel}
       className={[
         fixed ? 'fixed bottom-0 inset-x-0 z-30' : 'relative shrink-0 z-20',
-        'safe-bottom bg-white border-t border-[#dce5ee]',
+        'safe-bottom ax-glass border-t border-[#dce5ee]',
       ].join(' ')}
     >
       <div className="max-w-2xl mx-auto flex items-stretch px-1 py-1 gap-0.5">
@@ -47,7 +47,7 @@ export function BottomNav({
                 item.prominent && !active
                   ? 'text-[#1f6b56]'
                   : active
-                    ? 'text-[#1f6b56] bg-[#e6f4ee]'
+                    ? 'text-[#1f6b56] bg-[#e6f4ee]/80'
                     : 'text-[#526579] hover:bg-[#f4f7fa]',
               ].join(' ')}
             >

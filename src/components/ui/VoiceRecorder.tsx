@@ -76,7 +76,7 @@ export function VoiceRecorder({
       : formatDuration(durationSeconds);
 
   return (
-    <div className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+    <div className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
       {state === 'idle' && layout === 'centered' && (
         <div className="py-4 flex flex-col items-center text-center gap-3.5">
           <button

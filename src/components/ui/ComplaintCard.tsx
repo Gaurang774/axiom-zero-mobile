@@ -51,7 +51,7 @@ export function CitizenComplaintCard({
       type={onPress ? 'button' : undefined}
       onClick={onPress}
       className={[
-        'w-full text-left rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2.5 shadow-[var(--ax-shadow-card)]',
+        'w-full text-left ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2.5 shadow-[var(--ax-shadow-card)]',
         onPress ? 'ax-focus ax-press cursor-pointer hover:border-[#1f6b56]/40' : '',
       ]
         .filter(Boolean)
@@ -155,7 +155,7 @@ export function OfficerComplaintCard({
       type={onPress ? 'button' : undefined}
       onClick={onPress}
       className={[
-        'w-full text-left rounded-[12px] bg-white border border-[#dce5ee] p-3.5 space-y-2 shadow-[var(--ax-shadow-card)]',
+        'w-full text-left ax-glass rounded-[12px] border border-[#dce5ee] p-3.5 space-y-2 shadow-[var(--ax-shadow-card)]',
         onPress ? 'ax-focus ax-press cursor-pointer hover:border-[#0f1f30]/35' : '',
       ]
         .filter(Boolean)

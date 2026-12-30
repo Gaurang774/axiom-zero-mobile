@@ -248,3 +248,11 @@
   - Marathi localized dynamic form (`06-dynamic-form-marathi.png`): `PASS`
   - Logcat sensitive-data check (`Sensitive logcat hits: 0`): `PASS`
   - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## Vaani Call, Media Removal & Glass Styling (2026-12-31, `feat/vaani-call-glass`)
+
+- Live voice call with Vaani, using the website's call service (ADR-024).
+- Citizens can remove a photo or video already saved on a ticket.
+- Glass surfaces with unchanged brand colors (ADR-025).
+- Typecheck, 136 tests, unsigned release build, CI leak terms, `npm audit`: `PASS`.
+- `NOT TESTED`: filing a real complaint by voice on the phone, spoken Marathi and Hindi, loudspeaker echo, removing a photo on the phone. See `docs/M7_M8_TEST_REPORT.md` section 5.

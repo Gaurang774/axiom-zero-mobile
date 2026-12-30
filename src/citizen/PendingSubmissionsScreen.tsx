@@ -198,7 +198,7 @@ export function PendingSubmissionsScreen({
             return (
               <article
                 key={rec.idempotencyKey}
-                className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3"
+                className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span

@@ -21,7 +21,7 @@ export function EmptyState({
   return (
     <div
       className={[
-        'rounded-[16px] bg-white border border-[#dce5ee] px-5 py-8 text-center flex flex-col items-center gap-3',
+        'ax-glass rounded-[16px] border border-[#dce5ee] px-5 py-8 text-center flex flex-col items-center gap-3',
         className,
       ]
         .filter(Boolean)

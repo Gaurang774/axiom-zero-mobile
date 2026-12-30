@@ -26,6 +26,7 @@ import {
   MenuIcon,
   MicIcon,
   NotificationBanner,
+  PhoneIcon,
   PlusCircleIcon,
   ShieldIcon,
   TextArea,
@@ -89,6 +90,7 @@ import {
   type ReviewEditState,
 } from './draftReview';
 import { getCitizenAllowedActions, sortTicketIdsNewestFirst } from './ticketHelpers';
+import { VaaniCallScreen } from '../call/VaaniCallScreen';
 import { cleanupOrphanRecordings } from '../audio/voiceService';
 import { releaseAttachment, type MediaAttachment } from '../media/mediaService';
 import { useMediaUploads } from '../media/useMediaUploads';
@@ -173,6 +175,20 @@ export function CitizenApp({
   const stagedMediaRef = useRef<MediaAttachment[]>(stagedMedia);
   stagedMediaRef.current = stagedMedia;
   const mediaUploads = useMediaUploads(client);
+
+  // Live voice call. Shown only when this backend says it can start one.
+  const [callAvailable, setCallAvailable] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
+  useEffect(() => {
+    if (!connected) return;
+    let active = true;
+    void client.isLiveCallAvailable().then((ok) => {
+      if (active) setCallAvailable(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, [client, connected]);
 
   // M5.1 E05 Pending Submissions & C12 Access Recovery state
   const [moreView, setMoreView] = useState<'root' | 'pending'>('root');
@@ -1215,7 +1231,7 @@ export function CitizenApp({
         : undefined;
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-[#eef3f7] text-[#0f1f30]">
+    <div className="h-dvh overflow-hidden flex flex-col ax-backdrop text-[#0f1f30]">
       {activeTab === 'home' && (
         <AppHeader
           title={s.appName}
@@ -1331,6 +1347,22 @@ export function CitizenApp({
               >
                 {s.typeCta}
               </Button>
+              {callAvailable && (
+                <button
+                  type="button"
+                  onClick={() => setCallOpen(true)}
+                  className="ax-focus ax-press ax-glass w-full rounded-[14px] border border-[#dce5ee] px-4 py-3 flex items-center gap-3 text-left cursor-pointer"
+                >
+                  <span className="w-10 h-10 rounded-full bg-[#1f6b56] text-white flex items-center justify-center shrink-0">
+                    <PhoneIcon className="w-5 h-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold leading-[1.35]">{s.callCta}</span>
+                    <span className="block text-[13px] text-[#526579] leading-[1.4]">{s.callCtaDesc}</span>
+                  </span>
+                  <ChevronRightIcon className="w-5 h-5 text-[#526579] shrink-0" />
+                </button>
+              )}
             </section>
 
             {pendingRecords.length > 0 && (
@@ -1349,7 +1381,7 @@ export function CitizenApp({
             <button
               type="button"
               onClick={() => setActiveTab('tickets')}
-              className="ax-focus ax-press w-full rounded-[14px] bg-white border border-[#dce5ee] px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer"
+              className="ax-focus ax-press w-full ax-glass rounded-[14px] border border-[#dce5ee] px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer"
             >
               <span className="inline-flex items-center gap-3 min-w-0">
                 <span className="w-10 h-10 rounded-full bg-[#e6f4ee] text-[#1f6b56] flex items-center justify-center shrink-0">
@@ -1543,7 +1575,7 @@ export function CitizenApp({
                 className={[
                   'ax-focus min-h-[44px] rounded-[9px] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors',
                   draft.inputMode === 'voice'
-                    ? 'bg-white text-[#0f1f30] shadow-xs'
+                    ? 'bg-white/90 text-[#0f1f30] shadow-xs'
                     : 'text-[#526579]',
                 ].join(' ')}
               >
@@ -1560,7 +1592,7 @@ export function CitizenApp({
                 className={[
                   'ax-focus min-h-[44px] rounded-[9px] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors',
                   draft.inputMode === 'text'
-                    ? 'bg-white text-[#0f1f30] shadow-xs'
+                    ? 'bg-white/90 text-[#0f1f30] shadow-xs'
                     : 'text-[#526579]',
                 ].join(' ')}
               >
@@ -1767,7 +1799,7 @@ export function CitizenApp({
               <button
                 type="button"
                 onClick={openPendingSubmissions}
-                className="ax-focus ax-press w-full rounded-[16px] bg-white border border-[#dce5ee] p-4 flex items-center justify-between gap-3 cursor-pointer"
+                className="ax-focus ax-press w-full ax-glass rounded-[16px] border border-[#dce5ee] p-4 flex items-center justify-between gap-3 cursor-pointer"
               >
                 <span className="inline-flex items-center gap-3 min-w-0">
                   <span className="w-10 h-10 rounded-full bg-[#fef3dc] text-[#924f04] flex items-center justify-center shrink-0">
@@ -1791,7 +1823,7 @@ export function CitizenApp({
               </button>
             )}
 
-            <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+            <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
               <h2 className="text-[15px] font-bold text-[#0f1f30] inline-flex items-center gap-2">
                 <GlobeIcon className="w-4 h-4 text-[#526579]" />
                 {s.appLangLabel}
@@ -1814,7 +1846,7 @@ export function CitizenApp({
                         'ax-focus ax-press min-h-[48px] px-2 py-2 rounded-[12px] border text-[14px] cursor-pointer',
                         selected
                           ? 'bg-[#e6f4ee] border-[#1f6b56] text-[#175242] font-bold'
-                          : 'bg-white border-[#c1cedc] text-[#0f1f30] font-medium',
+                          : 'bg-white/65 border-[#c1cedc] text-[#0f1f30] font-medium',
                       ].join(' ')}
                     >
                       {opt.nativeLabel}
@@ -1835,13 +1867,13 @@ export function CitizenApp({
               />
             )}
 
-            <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-1.5">
+            <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-1.5">
               <h2 className="text-[15px] font-bold text-[#0f1f30]">{s.privacyCardTitle}</h2>
               <p className="text-[14px] text-[#526579] leading-[1.5]">{s.privacyCardDesc}</p>
             </section>
 
             {import.meta.env.MODE !== 'production' && onOpenDevTool && (
-              <section className="rounded-[16px] bg-white border border-dashed border-[#c1cedc] p-4 space-y-2.5">
+              <section className="rounded-[16px] bg-white/65 border border-dashed border-[#c1cedc] p-4 space-y-2.5">
                 <h2 className="text-[14px] font-bold text-[#526579]">
                   Developer Tools (Debug Build Only)
                 </h2>
@@ -1886,7 +1918,7 @@ export function CitizenApp({
                   'ax-focus ax-press w-full min-h-[52px] px-4 rounded-[12px] border text-left text-[16px] flex items-center justify-between cursor-pointer',
                   selected
                     ? 'bg-[#e6f4ee] border-[#1f6b56] text-[#175242] font-bold'
-                    : 'bg-white border-[#dce5ee] text-[#0f1f30] font-medium',
+                    : 'bg-white/65 border-[#dce5ee] text-[#0f1f30] font-medium',
                 ].join(' ')}
               >
                 <span>{opt.nativeLabel}</span>
@@ -1917,6 +1949,30 @@ export function CitizenApp({
           setDiscardDialogOpen(false);
         }}
       />
+
+      {callOpen && (
+        <VaaniCallScreen
+          client={client}
+          connected={connected}
+          interfaceLang={interfaceLang}
+          strings={s}
+          savedTicketIds={savedTicketIds}
+          onClose={() => setCallOpen(false)}
+          onFilingChanged={() => {
+            onTicketsChanged?.();
+            void loadSavedTickets();
+            void loadPendingRecords();
+          }}
+          onOpenTicket={(gid) => {
+            setCallOpen(false);
+            void openTicketById(gid);
+          }}
+          onOpenPending={() => {
+            setCallOpen(false);
+            openPendingSubmissions();
+          }}
+        />
+      )}
     </div>
   );
 }

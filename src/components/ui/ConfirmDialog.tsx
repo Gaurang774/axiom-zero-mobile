@@ -96,7 +96,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="w-full max-w-sm rounded-[20px] bg-white border border-[#dce5ee] p-5 space-y-4 shadow-[var(--ax-shadow-elevated)]"
+        className="w-full max-w-sm ax-glass-strong rounded-[20px] border border-[#dce5ee] p-5 space-y-4 shadow-[var(--ax-shadow-elevated)]"
       >
         <div className="space-y-1.5">
           <h2 id={titleId} className="text-[18px] font-bold text-[#0f1f30] leading-[1.4]">

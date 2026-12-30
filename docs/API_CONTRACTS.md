@@ -128,3 +128,13 @@
 4. `web.py` binds `127.0.0.1` without CORS headers.
 5. Voice STT requires `GEMINI_API_KEY` or `SARVAM_API_KEY` on backend; no local offline STT fallback exists.
 6. The officer `/console` page has no UI for citizen photos and videos (checked at `ea5fdbb`). Officers can only reach them through the API.
+
+## Live call and media removal (`extensions` `10c2fc0`)
+
+| Route | Auth | Notes |
+| --- | --- | --- |
+| `GET /api/call/status` | public | `{configured, model, api_version, transport}`; `404` on older versions |
+| `POST /api/call/session` | public | `201 {interactionId, authToken, ...}`; `503` without an API key. No rate limit was found, and each call uses the paid AI service |
+| `DELETE /api/grievances/{id}/videos/{video_id}` | `X-Ticket-Token` | `200 {deleted: true}`; `404` if already removed |
+
+`transport` says `webrtc`, but the website and this app both use the WebSocket endpoint `v1beta/interactions/live`.

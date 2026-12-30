@@ -596,7 +596,7 @@ export function VoiceIntakePanel({
           )}
 
           {transcribing ? (
-            <div className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+            <div className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden="true"
@@ -625,7 +625,7 @@ export function VoiceIntakePanel({
       )}
 
       {intakeResult && (
-        <section className="rounded-[16px] bg-white border border-[#1f6b56]/30 p-4 space-y-3">
+        <section className="ax-glass rounded-[16px] border border-[#1f6b56]/30 p-4 space-y-3">
           <h3 className="text-[15px] font-bold text-[#0f1f30]">{s.voiceTranscriptHeading}</h3>
 
           <TextArea

@@ -83,7 +83,7 @@ export function FileUploadControl({
             'min-h-[56px] rounded-[12px] border border-dashed px-4 py-3 flex items-center gap-3 transition-colors',
             disabled
               ? 'bg-[#f4f7fa] border-[#dce5ee] text-[#526579] cursor-not-allowed'
-              : 'bg-white border-[#c1cedc] hover:border-[#1f6b56] text-[#0f1f30] cursor-pointer',
+              : 'bg-white/65 border-[#c1cedc] hover:border-[#1f6b56] text-[#0f1f30] cursor-pointer',
             error ? 'border-[#b42318]' : '',
           ]
             .filter(Boolean)

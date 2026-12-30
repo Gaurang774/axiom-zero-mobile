@@ -86,3 +86,19 @@ Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `505
 | Human MR/HI/mixed speech, 30 s+ mic soak | `NOT TESTED` | Longest handset recording so far is 29 s (valid audio) |
 | Real mobile data without USB | `BLOCKED` | Needs a backend with a public HTTPS address |
 | HTTPS origin, signing keystore, signed install and upgrade | `BLOCKED` | Owner inputs |
+
+---
+
+## 5. Vaani Call and Glass Styling (2026-12-31, `feat/vaani-call-glass`)
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| `npm run typecheck`, `npm test` | `PASS` | 17 files, 136 tests |
+| Live call on `CPH2661` over the LAN backend: connect, greeting, transcript, hang up | `PASS` | Live AI |
+| Interruption signal and speech understood by the live service | `PASS` | Script with a synthetic English voice, not on the phone |
+| Vaani asks before filing, files once, then reads a saved ticket's status | `PASS` | 3 of 3 scripted text conversations with live AI; the filing and status replies were stubbed |
+| Filing safety: duplicate, lost reply, refusal, token hidden from the model | `PASS` | Unit tests, mocked server |
+| Complaint spoken and filed for real on the phone | `NOT TESTED` | Needs a person; no test complaints are sent to the shared server |
+| Spoken Marathi and Hindi, echo on loudspeaker, long calls | `NOT TESTED` | Needs a person |
+| Remove a saved photo or video | `PASS` | Unit tests only |
+| Glass styling and scrolling on `CPH2661` | `PASS` | Median 16.6 ms, 95th percentile 16.7 ms per frame |

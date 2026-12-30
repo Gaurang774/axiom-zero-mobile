@@ -800,6 +800,7 @@ describe('Offline first dispatch and explicit connection checks', () => {
     ['UNCERTAIN', 0, 'Retry safely'],
   ] as const)('rechecks %s after probe failure %i without submitting', async (status, code, label) => {
     const client = makeClient();
+    vi.spyOn(client, 'isLiveCallAvailable').mockResolvedValue(false);
     const queued = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD);
     const rec = status === 'UNCERTAIN' ? { ...queued, status, originalAttemptProtected: true } : queued;
     await storage.savePendingSubmission(ORIGIN_A, rec);

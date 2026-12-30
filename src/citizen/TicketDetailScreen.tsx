@@ -144,7 +144,7 @@ export function TicketDetailScreen({
       )}
 
       {/* Header card: Ticket ID + Copy + Status */}
-      <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+      <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <span className="block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[#526579]">
@@ -189,7 +189,7 @@ export function TicketDetailScreen({
       {actions.hasValidTransitions && actions.canConfirm && actions.canDispute && (
         <section
           aria-labelledby="resolution-question-heading"
-          className="rounded-[16px] bg-white border border-[#1f6b56]/30 p-4 space-y-3"
+          className="ax-glass rounded-[16px] border border-[#1f6b56]/30 p-4 space-y-3"
         >
           <h2
             id="resolution-question-heading"
@@ -225,7 +225,7 @@ export function TicketDetailScreen({
       )}
 
       {/* Complaint description & verified metadata */}
-      <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+      <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
         <div className="space-y-1">
           <h2 className="text-[13px] font-semibold text-[#526579]">
             {s.detailDescriptionLabel}
@@ -355,7 +355,7 @@ export function TicketDetailScreen({
 
       {/* Backend-only vertical Timeline */}
       {timeline.length > 0 && (
-        <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
+        <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3">
           <h2 className="text-[15px] font-bold text-[#0f1f30]">
             {s.detailActivityTitle}
           </h2>

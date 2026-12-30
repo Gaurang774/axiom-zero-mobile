@@ -27,7 +27,7 @@ export function SearchBar({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="ax-focus w-full min-h-[48px] rounded-[12px] bg-white border border-[#c1cedc] focus:border-[#1f6b56] pl-10 pr-10 py-2.5 text-[15px] leading-[1.45] text-[#0f1f30] placeholder:text-[#526579]"
+          className="ax-focus w-full min-h-[48px] rounded-[12px] bg-white/65 border border-[#c1cedc] focus:border-[#1f6b56] pl-10 pr-10 py-2.5 text-[15px] leading-[1.45] text-[#0f1f30] placeholder:text-[#526579]"
         />
         {value && (
           <button
@@ -45,7 +45,7 @@ export function SearchBar({
           type="button"
           onClick={onFilterClick}
           aria-label={`Filters${activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ''}`}
-          className="ax-focus ax-press relative min-w-[48px] min-h-[48px] rounded-[12px] bg-white border border-[#c1cedc] flex items-center justify-center text-[#0f1f30] hover:bg-[#f4f7fa] cursor-pointer shrink-0"
+          className="ax-focus ax-press relative min-w-[48px] min-h-[48px] rounded-[12px] bg-white/65 border border-[#c1cedc] flex items-center justify-center text-[#0f1f30] hover:bg-[#f4f7fa] cursor-pointer shrink-0"
         >
           <FilterIcon className="w-5 h-5" />
           {activeFilterCount > 0 && (

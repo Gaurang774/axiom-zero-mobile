@@ -182,3 +182,78 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Glass surfaces. The brand colors are unchanged: tinted light behind translucent, blurred panels. */
+.ax-backdrop {
+  background:
+    radial-gradient(circle at 8% 14%, rgba(31, 107, 86, 0.34) 0, rgba(31, 107, 86, 0) 38%),
+    radial-gradient(circle at 98% 34%, rgba(42, 87, 138, 0.32) 0, rgba(42, 87, 138, 0) 42%),
+    radial-gradient(circle at 14% 82%, rgba(42, 87, 138, 0.24) 0, rgba(42, 87, 138, 0) 40%),
+    radial-gradient(circle at 92% 96%, rgba(31, 107, 86, 0.3) 0, rgba(31, 107, 86, 0) 40%),
+    var(--ax-canvas);
+}
+
+.ax-glass {
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.52));
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 26px -16px rgba(15, 31, 48, 0.35);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* Sheets and dialogs sit on a dark scrim, so they need more white to keep text readable. */
+.ax-glass-strong {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.88));
+  border-color: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+.ax-glass-dark {
+  background: linear-gradient(120deg, rgba(15, 31, 48, 0.96), rgba(15, 31, 48, 0.84));
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ax-glass,
+  .ax-glass-strong {
+    background: var(--ax-surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .ax-backdrop {
+    background: var(--ax-canvas);
+  }
+  .ax-glass,
+  .ax-glass-strong {
+    background: var(--ax-surface);
+    border-color: var(--ax-border-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .ax-glass-dark {
+    background: var(--ax-navy);
+  }
+}
+
+/* Vaani call orb */
+.ax-orb {
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 42%), var(--ax-emerald);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+    0 18px 40px -18px rgba(31, 107, 86, 0.8);
+}
+.ax-orb-live {
+  animation: ax-orb-pulse 2.4s ease-in-out infinite;
+}
+.ax-orb-ringing {
+  animation: ax-orb-pulse 1.1s ease-in-out infinite;
+}
+@keyframes ax-orb-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}

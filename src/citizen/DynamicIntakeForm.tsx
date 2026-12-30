@@ -97,7 +97,7 @@ export function DynamicIntakeForm({
                     'ax-focus ax-press min-h-[48px] rounded-[12px] border text-[14.5px] cursor-pointer',
                     val === true
                       ? 'bg-[#e6f4ee] border-[#1f6b56] text-[#175242] font-bold'
-                      : 'bg-white border-[#c1cedc] text-[#0f1f30] font-medium',
+                      : 'bg-white/65 border-[#c1cedc] text-[#0f1f30] font-medium',
                   ].join(' ')}
                 >
                   {s.e01YesLabel}
@@ -112,7 +112,7 @@ export function DynamicIntakeForm({
                     'ax-focus ax-press min-h-[48px] rounded-[12px] border text-[14.5px] cursor-pointer',
                     val === false
                       ? 'bg-[#e6f4ee] border-[#1f6b56] text-[#175242] font-bold'
-                      : 'bg-white border-[#c1cedc] text-[#0f1f30] font-medium',
+                      : 'bg-white/65 border-[#c1cedc] text-[#0f1f30] font-medium',
                   ].join(' ')}
                 >
                   {s.e01NoLabel}
@@ -152,7 +152,7 @@ export function DynamicIntakeForm({
                 onChange={(e) =>
                   onChange(field.fieldId, e.target.value ? e.target.value : undefined)
                 }
-                className="ax-focus w-full min-h-[48px] rounded-[12px] border border-[#c1cedc] bg-white px-3.5 text-[15px] text-[#0f1f30] disabled:opacity-60"
+                className="ax-focus w-full min-h-[48px] rounded-[12px] border border-[#c1cedc] bg-white/65 px-3.5 text-[15px] text-[#0f1f30] disabled:opacity-60"
               >
                 <option value="">{s.e01SelectPlaceholder}</option>
                 {(field.choices ?? []).map((choice) => (

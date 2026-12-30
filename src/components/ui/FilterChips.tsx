@@ -36,7 +36,7 @@ export function FilterChips({
               'ax-focus ax-press shrink-0 min-h-[44px] px-3.5 py-2 rounded-full border text-[13.5px] leading-[1.35] whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer',
               active
                 ? 'bg-[#0f1f30] border-[#0f1f30] text-white font-semibold'
-                : 'bg-white border-[#c1cedc] text-[#33465a] font-medium hover:bg-[#f4f7fa]',
+                : 'bg-white/65 border-[#c1cedc] text-[#33465a] font-medium hover:bg-[#f4f7fa]',
             ].join(' ')}
           >
             <span>{opt.label}</span>

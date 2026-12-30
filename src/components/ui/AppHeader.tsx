@@ -25,7 +25,7 @@ export function AppHeader({
     <header
       className={[
         useSafeArea ? 'safe-top sticky top-0 z-30' : 'relative',
-        'bg-[#0f1f30] text-white border-b border-white/10',
+        'ax-glass-dark text-white border-b border-white/10',
       ].join(' ')}
     >
       <div className="max-w-2xl mx-auto px-3 min-h-[56px] py-1.5 flex items-center justify-between gap-2">

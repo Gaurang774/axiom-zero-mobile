@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AxiomApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { TicketMediaItem } from '../api/types';
-import { Button } from '../components/ui';
+import { Button, ConfirmDialog, TrashIcon } from '../components/ui';
 import type { CitizenStrings } from '../i18n/citizen';
 import { releaseAttachment, type MediaAttachment } from '../media/mediaService';
 import type { MediaUploadEntry, MediaUploadFailure } from '../media/useMediaUploads';
@@ -30,7 +30,7 @@ export function MediaUploadStatus({ entries, strings: s, connected, onRetry }: M
     <section
       aria-label={s.mediaTitle}
       aria-live="polite"
-      className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2"
+      className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2"
     >
       <ul className="space-y-2">
         {entries.map((entry) => {
@@ -75,11 +75,13 @@ function SavedMedia({
   item,
   connected,
   strings: s,
+  onDelete,
 }: {
   client: AxiomApiClient;
   item: TicketMediaItem;
   connected: boolean;
   strings: CitizenStrings;
+  onDelete: () => void;
 }) {
   const isPhoto = item.mime_type.startsWith('image/');
   const label = isPhoto ? s.mediaPhotoLabel : s.mediaVideoLabel;
@@ -121,9 +123,18 @@ function SavedMedia({
   const frame = 'w-full max-h-[360px] rounded-[12px] bg-[#0f1f30] object-contain';
   return (
     <li className="space-y-1.5">
-      <div className="flex justify-between gap-3 text-[14px]">
+      <div className="flex items-center gap-3 text-[14px]">
         <span className="font-semibold text-[#0f1f30]">{label}</span>
-        <span className="tabular text-[#526579]">{formatMediaSize(item.size_bytes)}</span>
+        <span className="tabular text-[#526579] flex-1">{formatMediaSize(item.size_bytes)}</span>
+        <button
+          type="button"
+          disabled={!connected}
+          onClick={onDelete}
+          aria-label={`${s.mediaRemove}: ${label}`}
+          className="ax-focus min-w-[44px] min-h-[44px] -my-2 -mr-2 rounded-[10px] flex items-center justify-center text-[#b42318] disabled:opacity-55 cursor-pointer"
+        >
+          <TrashIcon className="w-5 h-5" />
+        </button>
       </div>
       {url && isPhoto && <img src={url} alt={label} className={frame} />}
       {url && !isPhoto && <video src={url} controls playsInline aria-label={label} className={frame} />}
@@ -172,6 +183,11 @@ export function TicketMediaPanel({
   const [saved, setSaved] = useState<TicketMediaItem[]>([]);
   const [listFailed, setListFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [toDelete, setToDelete] = useState<TicketMediaItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  // Uploads finished in this session are matched to the saved list by name; a removed one must not reappear.
+  const [removedNames, setRemovedNames] = useState<string[]>([]);
   const [staged, setStaged] = useState<MediaAttachment[]>([]);
   const stagedRef = useRef(staged);
   stagedRef.current = staged;
@@ -198,24 +214,59 @@ export function TicketMediaPanel({
   }, [client, grievanceId, connected, doneCount, reloadKey]);
 
   const pendingUploads = uploads.filter(
-    (u) => !saved.some((m) => m.original_filename === u.item.fileName)
+    (u) =>
+      !saved.some((m) => m.original_filename === u.item.fileName) && !removedNames.includes(u.item.fileName)
   );
+
+  const confirmDelete = async () => {
+    if (!toDelete || deleting) return;
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      await client.deleteTicketMedia(toDelete).catch((err) => {
+        // Already gone, for example when the reply to an earlier attempt was lost.
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      });
+      setSaved((prev) => prev.filter((m) => m.video_id !== toDelete.video_id));
+      setRemovedNames((prev) => [...prev, toDelete.original_filename]);
+    } catch {
+      setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
+      setToDelete(null);
+    }
+  };
 
   return (
     <div className="space-y-3">
       {saved.length > 0 && (
-        <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2">
+        <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2">
           <h2 className="text-[15px] font-bold text-[#0f1f30]">{s.mediaSavedTitle}</h2>
           <ul className="space-y-3">
             {saved.map((m) => (
-              <SavedMedia key={m.video_id} client={client} item={m} connected={connected} strings={s} />
+              <SavedMedia
+                key={m.video_id}
+                client={client}
+                item={m}
+                connected={connected}
+                strings={s}
+                onDelete={() => {
+                  setDeleteFailed(false);
+                  setToDelete(m);
+                }}
+              />
             ))}
           </ul>
+          {deleteFailed && (
+            <p role="alert" className="text-[13px] text-[#b42318] leading-[1.45]">
+              {s.mediaDeleteErr}
+            </p>
+          )}
         </section>
       )}
 
       {listFailed && (
-        <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-2">
+        <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2">
           <h2 className="text-[15px] font-bold text-[#0f1f30]">{s.mediaSavedTitle}</h2>
           <p role="alert" className="text-[13px] text-[#b42318] leading-[1.45]">
             {s.mediaLoadErr}
@@ -247,6 +298,18 @@ export function TicketMediaPanel({
           {s.mediaSendBtn}
         </Button>
       )}
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={s.mediaDeleteTitle}
+        description={s.mediaDeleteDesc}
+        confirmLabel={s.mediaRemove}
+        cancelLabel={s.voiceCancelBtn}
+        tone="danger"
+        loading={deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setToDelete(null)}
+      />
     </div>
   );
 }

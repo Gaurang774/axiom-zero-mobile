@@ -111,7 +111,7 @@ export function MediaPicker({ items, strings: s, disabled = false, onAdd, onRemo
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3"
+      className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3"
     >
       <div className="space-y-0.5">
         <h2 id={headingId} className="text-[14px] font-semibold text-[#0f1f30] leading-[1.45]">

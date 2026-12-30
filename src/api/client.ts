@@ -47,7 +47,7 @@ export interface MultipartFileField {
 }
 
 export interface RequestOptions {
-  method: 'GET' | 'POST' | 'PATCH' | 'PUT';
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   path: string;
   auth: AuthRole;
   /** Required when auth === 'citizen' so we never attach an unrelated ticket token. */
@@ -775,6 +775,40 @@ export class AxiomApiClient {
       auth: 'citizen',
       grievanceId,
     });
+  }
+
+  deleteTicketMedia(item: TicketMediaItem) {
+    return this.request<{ deleted: boolean }>({
+      method: 'DELETE',
+      path: `/api/grievances/${encodeURIComponent(item.grievance_id)}/videos/${encodeURIComponent(item.video_id)}`,
+      auth: 'citizen',
+      grievanceId: item.grievance_id,
+    });
+  }
+
+  /** Whether this backend can start a live Vaani call. Older versions have no such route. */
+  async isLiveCallAvailable(): Promise<boolean> {
+    try {
+      const res = await this.request<{ configured?: boolean }>({ method: 'GET', path: '/api/call/status', auth: 'public' });
+      return res.data?.configured === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Start a live call session. `authToken` is a short-lived secret: keep it in memory only and never log it. */
+  async createCallSession(): Promise<{ interactionId: string; authToken: string }> {
+    const res = await this.request<{ interactionId?: string; authToken?: string }>({
+      method: 'POST',
+      path: '/api/call/session',
+      auth: 'public',
+      timeoutMs: 20000,
+    });
+    const { interactionId, authToken } = res.data ?? {};
+    if (!interactionId || !authToken) {
+      throw new ApiError({ kind: 'http', message: 'The call could not be started.' });
+    }
+    return { interactionId, authToken };
   }
 
   /** Download one saved photo or video. It needs the ticket token header, so a plain `<img src>` cannot load it. */

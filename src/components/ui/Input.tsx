@@ -41,7 +41,7 @@ export function Input({
         aria-invalid={error ? true : undefined}
         aria-describedby={hasDesc ? descId : undefined}
         className={[
-          'ax-focus w-full min-h-[48px] rounded-[12px] bg-white px-3.5 py-2.5 text-[16px] leading-[1.5] text-[#0f1f30]',
+          'ax-focus w-full min-h-[48px] rounded-[12px] bg-white/65 px-3.5 py-2.5 text-[16px] leading-[1.5] text-[#0f1f30]',
           'placeholder:text-[#526579] border',
           error ? 'border-[#b42318]' : 'border-[#c1cedc] focus:border-[#1f6b56]',
           'disabled:bg-[#f4f7fa] disabled:text-[#526579]',
@@ -116,7 +116,7 @@ export function TextArea({
         aria-invalid={error ? true : undefined}
         aria-describedby={hasDesc ? descId : undefined}
         className={[
-          'ax-focus w-full rounded-[12px] bg-white px-3.5 py-3 text-[16px] leading-[1.55] text-[#0f1f30]',
+          'ax-focus w-full rounded-[12px] bg-white/65 px-3.5 py-3 text-[16px] leading-[1.55] text-[#0f1f30]',
           'placeholder:text-[#526579] border resize-none',
           error ? 'border-[#b42318]' : 'border-[#c1cedc] focus:border-[#1f6b56]',
           'disabled:bg-[#f4f7fa] disabled:text-[#526579]',

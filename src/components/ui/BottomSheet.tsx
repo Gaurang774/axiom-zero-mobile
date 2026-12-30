@@ -75,7 +75,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-2xl max-h-[88dvh] rounded-t-[20px] bg-white border-t border-[#dce5ee] shadow-[var(--ax-shadow-elevated)] flex flex-col safe-bottom"
+        className="w-full max-w-2xl max-h-[88dvh] ax-glass-strong rounded-t-[20px] border-t border-[#dce5ee] shadow-[var(--ax-shadow-elevated)] flex flex-col safe-bottom"
       >
         <div className="flex justify-center pt-2.5 pb-1" aria-hidden="true">
           <span className="w-10 h-1 rounded-full bg-[#c1cedc]" />
@@ -95,7 +95,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
         </div>
         <div className="px-4 py-4 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-4 py-3 border-t border-[#dce5ee] bg-white">{footer}</div>
+          <div className="px-4 py-3 border-t border-[#dce5ee]">{footer}</div>
         )}
       </div>
     </div>

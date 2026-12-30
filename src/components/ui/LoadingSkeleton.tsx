@@ -19,7 +19,7 @@ export function LoadingSkeleton({
           return (
             <div
               key={idx}
-              className="rounded-[12px] bg-white border border-[#dce5ee] p-4 space-y-2.5"
+              className="ax-glass rounded-[12px] border border-[#dce5ee] p-4 space-y-2.5"
             >
               <div className="ax-skeleton h-3.5 w-24 rounded-[6px]" />
               <div className="ax-skeleton h-7 w-16 rounded-[8px]" />
@@ -30,7 +30,7 @@ export function LoadingSkeleton({
         return (
           <div
             key={idx}
-            className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3"
+            className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-3"
           >
             <div className="flex justify-between gap-3">
               <div className="ax-skeleton h-4 w-24 rounded-[6px]" />

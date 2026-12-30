@@ -332,6 +332,7 @@ describe('M3.3 CitizenApp Review & Submission workflow', () => {
   });
 
   it('sends nothing when duplicate protection cannot be checked, and lets the citizen submit again', async () => {
+    vi.spyOn(client, 'isLiveCallAvailable').mockResolvedValue(false);
     vi.spyOn(client, 'parseIntakeText').mockRejectedValue(new ApiError({ kind: 'network', message: 'down' }));
     const probe = vi
       .spyOn(client, 'request')
