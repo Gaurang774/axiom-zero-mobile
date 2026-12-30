@@ -11,6 +11,8 @@ export interface CitizenComplaintCardProps {
   status: LifecycleStatus;
   categoryLabel: string | null;
   departmentLabel: string | null;
+  manualReviewLabel?: string;
+  expectedResolutionPrefix?: string;
   location?: string;
   expectedResolutionDate?: string;
   derivedState?: 'triage-hold' | 'pending-sync';
@@ -23,12 +25,19 @@ export function CitizenComplaintCard({
   status,
   categoryLabel,
   departmentLabel,
+  manualReviewLabel = 'An officer will review your complaint',
+  expectedResolutionPrefix = 'Expected resolution',
   location,
   expectedResolutionDate,
   derivedState,
   onPress,
 }: CitizenComplaintCardProps) {
   const Tag = onPress ? 'button' : 'article';
+  // Avoid repeating department name if it duplicates the category label.
+  const showDept =
+    Boolean(departmentLabel) &&
+    (!categoryLabel ||
+      !departmentLabel!.toLowerCase().includes(categoryLabel.toLowerCase()));
   return (
     <Tag
       type={onPress ? 'button' : undefined}
@@ -56,8 +65,8 @@ export function CitizenComplaintCard({
 
       <div className="text-[13px] text-[#526579] leading-[1.45] space-y-1">
         <p className="font-medium text-[#33465a]">
-          {categoryLabel ?? 'An officer will review your complaint'}
-          {departmentLabel ? ` · ${departmentLabel}` : ''}
+          {categoryLabel ?? manualReviewLabel}
+          {showDept ? ` · ${departmentLabel}` : ''}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {location && (
@@ -69,7 +78,7 @@ export function CitizenComplaintCard({
           {expectedResolutionDate && (
             <span className="inline-flex items-center gap-1 tabular">
               <ClockIcon className="w-3.5 h-3.5 shrink-0" />
-              Expected resolution · {expectedResolutionDate}
+              {expectedResolutionPrefix} · {expectedResolutionDate}
             </span>
           )}
         </div>

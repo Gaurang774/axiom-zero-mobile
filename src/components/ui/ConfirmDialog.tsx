@@ -100,7 +100,7 @@ export function ConfirmDialog({
             {description}
           </p>
         </div>
-        <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+        <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
           <Button variant="outline" onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
