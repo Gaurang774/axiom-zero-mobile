@@ -154,6 +154,9 @@ All eight `P1` findings were addressed on `feat/mobile-polish` and verified with
   - `UX-11`: Rename `Confirm` filter chip to `Action needed`.
   - `UX-12`: Stop `BottomSheet` auto-focusing the `X` close button on open.
   - `UX-13`–`UX-17`: Active recording guidance chip, balanced transcript header, concise location placeholder, duplicate summary hiding, and crisp `BottomNav` badge offset.
-- **M6.4 — Optional P3 Polish & Device Re-Verification**
-  - `UX-18` (initial complaint-language sync), `UX-19` (offline banner debounce), optional `UX-20`.
-  - Fresh-install `CPH2661` verification of `UX-06` mic rationale, then PR into `develop` before **M7 (Complete Testing)**.
+- **M6.4 — Completed (`5ef8966`)**
+  - `UX-18`: Default complaint language follows interface language until manually overridden or a saved draft hydrates.
+  - `UX-19`: `800ms` offline-flicker debounce in `subscribeNetworkState()` (online emits immediately; unit-tested).
+  - `UX-20`: Optional 6-tap voice path (`Continue to review` → Draft Review → explicit Submit; zero auto-submit; preserves replace dialog when typed text exists).
+- **Remaining before public launch (`docs/RELEASE_CHECKLIST.md`):**
+  - Fresh-install `CPH2661` verification of `UX-06` mic rationale, permanent denial redirect, human MR/HI/mixed STT, 30s+ handset mic soak, browser `/console` visual check, branch reconciliation (`feat/mobile-polish` → `develop` → `main`), production HTTPS env vars, and release signing keystore.

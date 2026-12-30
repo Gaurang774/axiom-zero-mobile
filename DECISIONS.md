@@ -156,5 +156,14 @@
   - **Reason:** Closes a real backend `E05=OFF → ON` duplicate-creation bug without backend changes (isolated DB proof: naive retry `802/2`, fixed client `801/1`), eliminates scattered fixed bottom-padding hacks, and removes the blank cold-launch frame.
 - **Status:** Implemented & verified on `CPH2661` (`91/91` tests PASS).
 
+## ADR-020: M6.4 Default Language Sync, Offline Flicker Debounce, 6-Tap Voice Review & Zero-Vuln Dev Tooling
+- **Decision:**
+  - **`UX-18` default complaint language (`5ef8966`):** Sync `draft.complaintLanguage` to `interfaceLang` (`en | mr | hi`) strictly while `complaintLangTouchedRef.current === false` (before manual complaint-language selection or saved-draft hydration). Preserve strict independence afterward.
+  - **`UX-19` offline-flicker debounce (`5ef8966`):** Debounce `connected: false` events in `subscribeNetworkState()` by `800ms` while emitting `connected: true` immediately; cancel pending timers on reconnect or unsubscribe.
+  - **`UX-20` 6-tap voice review path (`5ef8966`):** When `existingTypedText` is empty, offer primary `Continue to review` (reusing unedited `IntakeSnapshot` or re-running intake/fallback when edited) alongside secondary `Edit in text box`. Never auto-submit `POST /api/grievances`, and retain the replace confirmation dialog when typed text exists.
+  - **Dev dependency remediation (`af7fcde`):** Upgrade `jsdom` from `^26.0.0` to `^28.1.0` (Node `>=20.19/22.12/24`, pulls patched `parse5 >= 8.1.1`) rather than breaking `jsdom@31`, achieving `0` vulnerabilities across both `npm audit` and `npm audit --omit=dev`.
+  - **R8 release verification:** Confirmed Capacitor's consumer ProGuard rules keep `com.axiomzero.mobile.AxiomAudioPlugin` and all `@PluginMethod` entries intact in `seeds.txt` (`app-release-unsigned.apk`, `1,228,581` bytes, `lintVitalRelease` clean).
+- **Status:** Implemented & verified (`15/15` test files, `106/106` tests PASS, `npm audit` = `0`).
+
 
 
