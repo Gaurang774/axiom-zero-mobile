@@ -10,7 +10,6 @@ import {
   CitizenComplaintCard,
   ConfirmDialog,
   EmptyState,
-  ErrorMessage,
   GlobeIcon,
   HomeIcon,
   Input,
@@ -38,7 +37,10 @@ import {
 import { registerOverlay } from '../navigation/overlayStack';
 import {
   getSavedInterfaceLanguage,
+  listSensitiveDrafts,
+  removeSensitiveDraft,
   saveInterfaceLanguage,
+  saveSensitiveDraft,
   type SecureStorageBackendMode,
 } from '../storage/secureStorage';
 import { formatHumanDate } from '../utils/formatDate';
@@ -50,6 +52,8 @@ import {
   type CitizenDraftForm,
   type CitizenTab,
 } from './types';
+
+const ACTIVE_DRAFT_ID = 'citizen_active_draft';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
   'Pending Citizen Confirmation',
@@ -93,11 +97,14 @@ export function CitizenApp({
   const [tickets, setTickets] = useState<CitizenTicket[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
+  const [ticketsPartialWarning, setTicketsPartialWarning] = useState<string | null>(null);
+  const [draftHydrated, setDraftHydrated] = useState(false);
 
   const s = getCitizenStrings(interfaceLang);
   const complaintLangOptions = getComplaintLanguageOptions(s);
   const validation = validateComplaintText(draft.text);
   const isComposeValid = validation === 'ok';
+  const origin = client.getBaseUrl();
 
   const tabRef = useRef<CitizenTab>(activeTab);
   tabRef.current = activeTab;
@@ -117,21 +124,80 @@ export function CitizenApp({
     };
   }, []);
 
+  // Restore encrypted unsent draft from secure storage (when available) on mount.
+  useEffect(() => {
+    let mounted = true;
+    setDraftHydrated(false);
+    void listSensitiveDrafts(origin)
+      .then((drafts) => {
+        if (!mounted) return;
+        const saved = drafts.find((d) => d.draftId === ACTIVE_DRAFT_ID);
+        if (saved && (saved.rawText.trim().length > 0 || (saved.locality ?? '').trim().length > 0)) {
+          const validLang: SupportedLanguage =
+            saved.complaintLanguage === 'mr' ||
+            saved.complaintLanguage === 'hi' ||
+            saved.complaintLanguage === 'mixed' ||
+            saved.complaintLanguage === 'en'
+              ? saved.complaintLanguage
+              : 'en';
+          setDraft((prev) => ({
+            ...prev,
+            text: saved.rawText,
+            areaLandmark: saved.locality ?? '',
+            complaintLanguage: validLang,
+          }));
+        }
+      })
+      .catch(() => {
+        // Ignore read failure; keep empty in-memory form honestly
+      })
+      .finally(() => {
+        if (mounted) setDraftHydrated(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [origin]);
+
+  // Persist unsent draft to secure storage (debounced) when hydrated.
+  useEffect(() => {
+    if (!draftHydrated) return;
+    const timer = setTimeout(() => {
+      if (hasUnsentDraft(draft)) {
+        void saveSensitiveDraft(origin, {
+          draftId: ACTIVE_DRAFT_ID,
+          updatedAt: new Date().toISOString(),
+          rawText: draft.text,
+          locality: draft.areaLandmark,
+          complaintLanguage: draft.complaintLanguage,
+        }).catch(() => {
+          // Do not crash UI if secure storage write fails
+        });
+      } else {
+        void removeSensitiveDraft(origin, ACTIVE_DRAFT_ID).catch(() => {});
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [draft, draftHydrated, origin]);
+
   // Load genuinely saved citizen tickets (zero synthetic records, never officer tokens).
   const loadSavedTickets = useCallback(async () => {
     if (savedTicketIds.length === 0) {
       setTickets([]);
       setTicketsError(null);
+      setTicketsPartialWarning(null);
       setTicketsLoading(false);
       return;
     }
     if (!connected) {
-      setTicketsError(s.offlineMessage);
+      setTicketsError(s.ticketLoadErrorMsg);
+      setTicketsPartialWarning(null);
       setTicketsLoading(false);
       return;
     }
     setTicketsLoading(true);
     setTicketsError(null);
+    setTicketsPartialWarning(null);
     try {
       const ids = savedTicketIds.slice(0, 5);
       const settled = await Promise.allSettled(
@@ -146,8 +212,13 @@ export function CitizenApp({
           failedCount += 1;
         }
       }
-      setTickets(loaded);
-      if (loaded.length === 0 && failedCount > 0) {
+      if (loaded.length > 0) {
+        setTickets(loaded);
+        if (failedCount > 0) {
+          setTicketsPartialWarning(s.partialTicketLoadMsg);
+        }
+      } else if (failedCount > 0) {
+        // Preserve any previously retrieved ticket snapshot if refresh temporarily fails.
         setTicketsError(s.ticketLoadErrorMsg);
       }
     } catch {
@@ -155,7 +226,7 @@ export function CitizenApp({
     } finally {
       setTicketsLoading(false);
     }
-  }, [client, connected, savedTicketIds, s.offlineMessage, s.ticketLoadErrorMsg]);
+  }, [client, connected, savedTicketIds, s.ticketLoadErrorMsg, s.partialTicketLoadMsg]);
 
   useEffect(() => {
     void loadSavedTickets();
@@ -203,7 +274,7 @@ export function CitizenApp({
 
   // Register Back button behavior for non-home tabs without silently discarding unsent drafts.
   useEffect(() => {
-    if (activeTab === 'home') return;
+    if (activeTab === 'home' || discardDialogOpen) return;
     return registerOverlay(`citizen-tab-${activeTab}`, () => {
       if (tabRef.current === 'compose' && hasUnsentDraft(draftRef.current)) {
         setDiscardDialogOpen(true);
@@ -211,7 +282,7 @@ export function CitizenApp({
       }
       setActiveTab('home');
     });
-  }, [activeTab]);
+  }, [activeTab, discardDialogOpen]);
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
@@ -239,6 +310,7 @@ export function CitizenApp({
       complaintLanguage: prev.complaintLanguage,
       inputMode: prev.inputMode,
     }));
+    void removeSensitiveDraft(origin, ACTIVE_DRAFT_ID).catch(() => {});
     setTouchedText(false);
     setDraftValidatedNotice(false);
     setDiscardDialogOpen(false);
@@ -325,14 +397,18 @@ export function CitizenApp({
 
       <main
         className={`flex-1 max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
-          keyboardOpen ? 'pb-8' : 'pb-28'
+          keyboardOpen ? 'pb-8' : 'pb-32'
         }`}
       >
         {!connected && (
           <NotificationBanner
             tone="warning"
             title={s.offlineTitle}
-            message={s.offlineMessage}
+            message={
+              storageMode === 'android-keystore'
+                ? s.offlineMessage
+                : s.offlineMessageMemory
+            }
           />
         )}
 
@@ -407,40 +483,51 @@ export function CitizenApp({
 
               {ticketsLoading ? (
                 <LoadingSkeleton variant="card" count={1} label={s.loadingTickets} />
-              ) : ticketsError ? (
-                <ErrorMessage
-                  title={s.ticketLoadErrorTitle}
-                  message={ticketsError}
-                  retryLabel={s.retryBtn}
-                  onRetry={() => void loadSavedTickets()}
-                />
-              ) : tickets.length === 0 ? (
-                <EmptyState
-                  icon={<TicketIcon className="w-6 h-6" />}
-                  title={s.emptyTicketsTitle}
-                  description={s.emptyTicketsDesc}
-                  actionLabel={s.emptyTicketsAction}
-                  onAction={() => handleOpenCompose('text')}
-                />
               ) : (
                 <div className="space-y-2.5">
-                  {tickets.slice(0, 2).map((t) => (
-                    <CitizenComplaintCard
-                      key={t.grievance_id}
-                      grievanceId={t.grievance_id}
-                      summary={t.masked_text || t.raw_text || t.grievance_id}
-                      status={toLifecycleStatus(t.status)}
-                      categoryLabel={t.category}
-                      departmentLabel={t.department_name}
-                      manualReviewLabel={s.manualReviewLabel}
-                      expectedResolutionPrefix={s.expectedResolutionPrefix}
-                      {...(t.due_date
-                        ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
-                        : {})}
-                      {...(t.category === null ? { derivedState: 'triage-hold' as const } : {})}
-                      onPress={() => setActiveTab('tickets')}
+                  {(ticketsError || ticketsPartialWarning) && (
+                    <NotificationBanner
+                      tone="warning"
+                      message={ticketsPartialWarning ?? ticketsError ?? s.ticketLoadErrorMsg}
+                      action={
+                        <Button
+                          variant="outline"
+                          onClick={() => void loadSavedTickets()}
+                        >
+                          {s.retryBtn}
+                        </Button>
+                      }
                     />
-                  ))}
+                  )}
+                  {tickets.length === 0 ? (
+                    !ticketsError && (
+                      <EmptyState
+                        icon={<TicketIcon className="w-6 h-6" />}
+                        title={s.emptyTicketsTitle}
+                        description={s.emptyTicketsDesc}
+                        actionLabel={s.emptyTicketsAction}
+                        onAction={() => handleOpenCompose('text')}
+                      />
+                    )
+                  ) : (
+                    tickets.slice(0, 2).map((t) => (
+                      <CitizenComplaintCard
+                        key={t.grievance_id}
+                        grievanceId={t.grievance_id}
+                        summary={t.masked_text || t.raw_text || t.grievance_id}
+                        status={toLifecycleStatus(t.status)}
+                        categoryLabel={t.category}
+                        departmentLabel={t.department_name}
+                        manualReviewLabel={s.manualReviewLabel}
+                        expectedResolutionPrefix={s.expectedResolutionPrefix}
+                        {...(t.due_date
+                          ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
+                          : {})}
+                        {...(t.category === null ? { derivedState: 'triage-hold' as const } : {})}
+                        onPress={() => setActiveTab('tickets')}
+                      />
+                    ))
+                  )}
                 </div>
               )}
             </section>
@@ -566,7 +653,15 @@ export function CitizenApp({
                   />
                 )}
 
-                <div className="space-y-2 pt-1">
+                {hasUnsentDraft(draft) && (
+                  <p className="text-[12.5px] text-[#526579] leading-[1.45]">
+                    {storageMode === 'android-keystore'
+                      ? s.draftSavedSecurely
+                      : s.draftMemoryOnlyNote}
+                  </p>
+                )}
+
+                <div className="space-y-2 pt-1 pb-2">
                   <Button
                     variant="primary"
                     size="lg"
@@ -591,46 +686,57 @@ export function CitizenApp({
           </div>
         )}
 
-        {/* MY TICKETS (genuine saved tickets only; full lookup/confirm/dispute in M3.4) */}
+        {/* MY TICKETS (genuine saved tickets only) */}
         {activeTab === 'tickets' && (
           <div className="space-y-4">
-            <NotificationBanner tone="info" message={s.ticketsPhaseNote} />
+            <NotificationBanner tone="info" message={s.ticketsInfoNote} />
 
             {ticketsLoading ? (
               <LoadingSkeleton variant="card" count={2} label={s.loadingTickets} />
-            ) : ticketsError ? (
-              <ErrorMessage
-                title={s.ticketLoadErrorTitle}
-                message={ticketsError}
-                retryLabel={s.retryBtn}
-                onRetry={() => void loadSavedTickets()}
-              />
-            ) : tickets.length === 0 ? (
-              <EmptyState
-                icon={<TicketIcon className="w-6 h-6" />}
-                title={s.emptyTicketsTitle}
-                description={s.emptyTicketsDesc}
-                actionLabel={s.emptyTicketsAction}
-                onAction={() => handleOpenCompose('text')}
-              />
             ) : (
               <div className="space-y-2.5">
-                {tickets.map((t) => (
-                  <CitizenComplaintCard
-                    key={t.grievance_id}
-                    grievanceId={t.grievance_id}
-                    summary={t.masked_text || t.raw_text || t.grievance_id}
-                    status={toLifecycleStatus(t.status)}
-                    categoryLabel={t.category}
-                    departmentLabel={t.department_name}
-                    manualReviewLabel={s.manualReviewLabel}
-                    expectedResolutionPrefix={s.expectedResolutionPrefix}
-                    {...(t.due_date
-                      ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
-                      : {})}
-                    {...(t.category === null ? { derivedState: 'triage-hold' as const } : {})}
+                {(ticketsError || ticketsPartialWarning) && (
+                  <NotificationBanner
+                    tone="warning"
+                    message={ticketsPartialWarning ?? ticketsError ?? s.ticketLoadErrorMsg}
+                    action={
+                      <Button
+                        variant="outline"
+                        onClick={() => void loadSavedTickets()}
+                      >
+                        {s.retryBtn}
+                      </Button>
+                    }
                   />
-                ))}
+                )}
+                {tickets.length === 0 ? (
+                  !ticketsError && (
+                    <EmptyState
+                      icon={<TicketIcon className="w-6 h-6" />}
+                      title={s.emptyTicketsTitle}
+                      description={s.emptyTicketsDesc}
+                      actionLabel={s.emptyTicketsAction}
+                      onAction={() => handleOpenCompose('text')}
+                    />
+                  )
+                ) : (
+                  tickets.map((t) => (
+                    <CitizenComplaintCard
+                      key={t.grievance_id}
+                      grievanceId={t.grievance_id}
+                      summary={t.masked_text || t.raw_text || t.grievance_id}
+                      status={toLifecycleStatus(t.status)}
+                      categoryLabel={t.category}
+                      departmentLabel={t.department_name}
+                      manualReviewLabel={s.manualReviewLabel}
+                      expectedResolutionPrefix={s.expectedResolutionPrefix}
+                      {...(t.due_date
+                        ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
+                        : {})}
+                      {...(t.category === null ? { derivedState: 'triage-hold' as const } : {})}
+                    />
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -693,18 +799,20 @@ export function CitizenApp({
               <p className="text-[14px] text-[#526579] leading-[1.5]">{s.officerPortalDesc}</p>
             </section>
 
-            {onOpenDevTool && (
+            {import.meta.env.MODE !== 'production' && onOpenDevTool && (
               <section className="rounded-[16px] bg-white border border-dashed border-[#c1cedc] p-4 space-y-2.5">
-                <h2 className="text-[14px] font-bold text-[#526579]">{s.devToolsTitle}</h2>
+                <h2 className="text-[14px] font-bold text-[#526579]">
+                  Developer Tools (Debug Build Only)
+                </h2>
                 <div className="grid grid-cols-1 gap-2">
                   <Button variant="outline" onClick={() => onOpenDevTool('diagnostics')}>
-                    {s.openDiagnostics}
+                    M1 Diagnostics
                   </Button>
                   <Button variant="outline" onClick={() => onOpenDevTool('showcase')}>
-                    {s.openShowcase}
+                    M2 Component Showcase
                   </Button>
                   <Button variant="outline" onClick={() => onOpenDevTool('settings')}>
-                    {s.openSettings}
+                    Dev Server Settings
                   </Button>
                 </div>
               </section>
@@ -757,13 +865,19 @@ export function CitizenApp({
         open={discardDialogOpen}
         title={s.discardTitle}
         description={s.discardDesc}
-        cancelLabel={s.saveAndLeave}
+        cancelLabel={s.continueEditing}
+        secondaryAction={{
+          label: s.saveAndLeave,
+          onClick: () => {
+            setDiscardDialogOpen(false);
+            setActiveTab('home');
+          },
+        }}
         confirmLabel={s.discardConfirm}
         tone="danger"
         onConfirm={handleDiscardDraft}
         onCancel={() => {
           setDiscardDialogOpen(false);
-          setActiveTab('home');
         }}
       />
     </div>

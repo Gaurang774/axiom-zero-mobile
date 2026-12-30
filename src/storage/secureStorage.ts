@@ -28,6 +28,7 @@ export interface SensitiveDraftRecord {
   normalizedEnglish?: string;
   taluka?: string;
   locality?: string;
+  complaintLanguage?: string;
 }
 
 const KEY_PREFIX = 'axiom_zero_';
@@ -41,7 +42,7 @@ let officerSession: OfficerSession | null = null;
 // (e.g., web dev browser or broken OS keystore). NEVER downgrades to localStorage.
 const memoryStore = new Map<string, string>();
 let backendMode: SecureStorageBackendMode = 'memory-only';
-let initialized = false;
+let initPromise: Promise<{ mode: SecureStorageBackendMode; warning: string | null }> | null = null;
 let initWarning: string | null = null;
 
 function ticketTokensKey(origin: string): string {
@@ -60,32 +61,35 @@ export async function initSecureStorage(): Promise<{
   mode: SecureStorageBackendMode;
   warning: string | null;
 }> {
-  if (initialized) {
+  if (initPromise) {
+    return initPromise;
+  }
+
+  initPromise = (async () => {
+    if (!Capacitor.isNativePlatform()) {
+      backendMode = 'memory-only';
+      initWarning =
+        'Running outside native Android Keystore; sensitive credentials are kept in memory only and cleared on reload.';
+      return { mode: backendMode, warning: initWarning };
+    }
+
+    try {
+      await SecureStorage.setKeyPrefix(KEY_PREFIX);
+      // Probe availability without storing sensitive data
+      await SecureStorage.keys();
+      backendMode = 'android-keystore';
+      initWarning = null;
+    } catch {
+      backendMode = 'memory-only';
+      initWarning =
+        'Android Keystore encrypted storage is unavailable; keeping sensitive credentials in memory only (no plaintext fallback).';
+      safeLog('warn', 'storage', { event: 'keystore_unavailable_memory_only' });
+    }
+
     return { mode: backendMode, warning: initWarning };
-  }
-  initialized = true;
+  })();
 
-  if (!Capacitor.isNativePlatform()) {
-    backendMode = 'memory-only';
-    initWarning =
-      'Running outside native Android Keystore; sensitive credentials are kept in memory only and cleared on reload.';
-    return { mode: backendMode, warning: initWarning };
-  }
-
-  try {
-    await SecureStorage.setKeyPrefix(KEY_PREFIX);
-    // Probe availability without storing sensitive data
-    await SecureStorage.keys();
-    backendMode = 'android-keystore';
-    initWarning = null;
-  } catch {
-    backendMode = 'memory-only';
-    initWarning =
-      'Android Keystore encrypted storage is unavailable; keeping sensitive credentials in memory only (no plaintext fallback).';
-    safeLog('warn', 'storage', { event: 'keystore_unavailable_memory_only' });
-  }
-
-  return { mode: backendMode, warning: initWarning };
+  return initPromise;
 }
 
 export function getSecureStorageMode(): { mode: SecureStorageBackendMode; warning: string | null } {
@@ -94,7 +98,7 @@ export function getSecureStorageMode(): { mode: SecureStorageBackendMode; warnin
 
 /** Test helper to reset module state cleanly between unit tests. */
 export function __resetStorageForTests(): void {
-  initialized = false;
+  initPromise = null;
   backendMode = 'memory-only';
   initWarning = null;
   memoryStore.clear();
@@ -284,6 +288,16 @@ export async function listSensitiveDrafts(origin: string): Promise<SensitiveDraf
   const raw = await readSecretString(draftsKey(origin));
   if (!raw) return [];
   return JSON.parse(raw) as SensitiveDraftRecord[];
+}
+
+export async function removeSensitiveDraft(origin: string, draftId: string): Promise<void> {
+  const all = await listSensitiveDrafts(origin);
+  const filtered = all.filter((d) => d.draftId !== draftId);
+  if (filtered.length === 0) {
+    await removeSecretKey(draftsKey(origin));
+    return;
+  }
+  await writeSecretString(draftsKey(origin), JSON.stringify(filtered));
 }
 
 /**

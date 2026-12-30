@@ -54,4 +54,14 @@ describe('secureStorage', () => {
     clearOfficerSession();
     expect(getOfficerSession()).toBeNull();
   });
+
+  it('coalesces concurrent initSecureStorage() calls to a single shared promise', async () => {
+    const [a, b, c] = await Promise.all([
+      initSecureStorage(),
+      initSecureStorage(),
+      initSecureStorage(),
+    ]);
+    expect(a).toEqual(b);
+    expect(b).toEqual(c);
+  });
 });

@@ -20,6 +20,7 @@ export interface CitizenStrings {
   privacyLine: string;
   offlineTitle: string;
   offlineMessage: string;
+  offlineMessageMemory: string;
   emptyTicketsTitle: string;
   emptyTicketsDesc: string;
   emptyTicketsAction: string;
@@ -40,17 +41,20 @@ export interface CitizenStrings {
   continueBtn: string;
   draftReadyTitle: string;
   draftReadyMessage: string;
+  draftSavedSecurely: string;
+  draftMemoryOnlyNote: string;
   clearDraftBtn: string;
   discardTitle: string;
   discardDesc: string;
   discardConfirm: string;
-  keepEditing: string;
+  continueEditing: string;
   saveAndLeave: string;
   ticketsTitle: string;
-  ticketsPhaseNote: string;
+  ticketsInfoNote: string;
   loadingTickets: string;
   ticketLoadErrorTitle: string;
   ticketLoadErrorMsg: string;
+  partialTicketLoadMsg: string;
   retryBtn: string;
   moreTitle: string;
   appLangLabel: string;
@@ -62,10 +66,6 @@ export interface CitizenStrings {
   officerPortalDesc: string;
   privacyCardTitle: string;
   privacyCardDesc: string;
-  devToolsTitle: string;
-  openDiagnostics: string;
-  openShowcase: string;
-  openSettings: string;
   backLabel: string;
   closeLabel: string;
   langSheetTitle: string;
@@ -90,7 +90,8 @@ const EN: CitizenStrings = {
   viewAll: 'View all',
   privacyLine: 'Text and voice notes are screened for personal information before processing.',
   offlineTitle: 'You are offline',
-  offlineMessage: 'Your typed complaint stays on this screen until you reconnect.',
+  offlineMessage: 'Your typed draft is saved securely on this device until you reconnect.',
+  offlineMessageMemory: 'Your typed draft stays on this screen while the app remains open.',
   emptyTicketsTitle: 'No complaints saved yet',
   emptyTicketsDesc: 'Complaints submitted from this device will appear here for easy tracking.',
   emptyTicketsAction: 'New Complaint',
@@ -99,9 +100,9 @@ const EN: CitizenStrings = {
   mixedLangLabel: 'Mixed',
   tabVoice: 'Voice',
   tabText: 'Text',
-  voiceComingSoonTitle: 'Voice recording is coming in M3.2',
+  voiceComingSoonTitle: 'Voice recording is unavailable right now',
   voiceComingSoonDesc:
-    'Live microphone recording and audio upload are not active yet. You can type your complaint now.',
+    'Live microphone recording and audio upload will be available soon. You can type your complaint now.',
   switchToText: 'Type your complaint',
   descriptionLabel: 'Describe your complaint',
   descriptionPlaceholder: 'Write what happened and where it is located.',
@@ -110,21 +111,24 @@ const EN: CitizenStrings = {
   areaLabel: 'Area or landmark (optional)',
   areaPlaceholder: 'e.g. Station Road, near Bus Stand',
   continueBtn: 'Continue',
-  draftReadyTitle: 'Draft validated',
+  draftReadyTitle: 'Draft checked',
   draftReadyMessage:
-    'Your text is ready. Draft review and final submission will be enabled in M3.3. No complaint has been sent yet.',
+    'Your text looks good. Draft review and final submission will be available soon. No complaint has been sent yet.',
+  draftSavedSecurely: 'Draft saved securely on this device.',
+  draftMemoryOnlyNote: 'Temporary mode: draft clears if the app is closed.',
   clearDraftBtn: 'Clear draft',
   discardTitle: 'Unsent complaint draft',
-  discardDesc: 'You have not sent this complaint yet. Would you like to keep it for later or discard it?',
+  discardDesc: 'You have not sent this complaint yet. Would you like to continue editing, keep the draft for later, or discard it?',
   discardConfirm: 'Discard draft',
-  keepEditing: 'Keep editing',
+  continueEditing: 'Continue editing',
   saveAndLeave: 'Keep draft & go back',
   ticketsTitle: 'My Tickets',
-  ticketsPhaseNote:
-    'Showing complaints saved on this device. Full ticket lookup, confirmation and dispute arrive in M3.4.',
+  ticketsInfoNote:
+    'Showing complaints saved on this device. Additional ticket lookup and follow-up actions will be available soon.',
   loadingTickets: 'Loading saved complaints',
-  ticketLoadErrorTitle: 'Could not refresh saved complaints',
-  ticketLoadErrorMsg: 'Please check your connection and try again.',
+  ticketLoadErrorTitle: 'Could not refresh',
+  ticketLoadErrorMsg: 'Could not refresh saved complaints. Check your connection and try again.',
+  partialTicketLoadMsg: 'Some saved complaints could not be refreshed. Showing the latest available updates.',
   retryBtn: 'Retry safely',
   moreTitle: 'More',
   appLangLabel: 'App language',
@@ -132,16 +136,12 @@ const EN: CitizenStrings = {
   storageSecureLabel: 'Saved securely on this device.',
   storageMemoryTitle: 'Temporary memory mode',
   storageMemoryDesc:
-    'Secure device storage is unavailable in this environment. Saved tokens clear when the app closes.',
+    'Secure device storage is unavailable in this environment. Saved items clear when the app closes.',
   officerPortalTitle: 'Officer Portal',
-  officerPortalDesc: 'Authorized officer tools will be added in M4.',
+  officerPortalDesc: 'Authorized officer tools are coming soon.',
   privacyCardTitle: 'Privacy & safety',
   privacyCardDesc:
     'Complaint details are screened for personal information before processing. Access tokens are never shown in logs.',
-  devToolsTitle: 'Developer Tools (Debug Build Only)',
-  openDiagnostics: 'M1 Diagnostics',
-  openShowcase: 'M2 Component Showcase',
-  openSettings: 'Dev Server Settings',
   backLabel: 'Go back',
   closeLabel: 'Close',
   langSheetTitle: 'App language',
@@ -166,7 +166,8 @@ const MR: CitizenStrings = {
   viewAll: 'सर्व पहा',
   privacyLine: 'प्रक्रिया करण्यापूर्वी मजकूर आणि ध्वनी संदेशातील वैयक्तिक माहिती तपासली जाते.',
   offlineTitle: 'इंटरनेट कनेक्शन नाही',
-  offlineMessage: 'तुम्ही लिहिलेली तक्रार कनेक्शन येईपर्यंत या स्क्रीनवर सुरक्षित राहील.',
+  offlineMessage: 'तुमचा मसुदा कनेक्शन येईपर्यंत या उपकरणावर सुरक्षितपणे जतन राहील.',
+  offlineMessageMemory: 'अॅप उघडे असेपर्यंत तुमचा मसुदा या स्क्रीनवर राहील.',
   emptyTicketsTitle: 'अजून कोणतीही तक्रार जतन नाही',
   emptyTicketsDesc: 'या उपकरणावरून नोंदवलेल्या तक्रारी येथे दिसतील.',
   emptyTicketsAction: 'नवीन तक्रार',
@@ -175,9 +176,9 @@ const MR: CitizenStrings = {
   mixedLangLabel: 'मिश्र',
   tabVoice: 'आवाज',
   tabText: 'मजकूर',
-  voiceComingSoonTitle: 'ध्वनी नोंदणी M3.2 मध्ये येईल',
+  voiceComingSoonTitle: 'ध्वनी नोंदणी सध्या उपलब्ध नाही',
   voiceComingSoonDesc:
-    'थेट मायक्रोफोन रेकॉर्डिंग आणि ऑडिओ अपलोड अजून सुरू नाही. तुम्ही सध्या तक्रार लिहून नोंदवू शकता.',
+    'थेट मायक्रोफोन रेकॉर्डिंग आणि ऑडिओ अपलोड लवकरच उपलब्ध होईल. तुम्ही सध्या तक्रार लिहून नोंदवू शकता.',
   switchToText: 'मजकूर लिहा',
   descriptionLabel: 'तुमची तक्रार लिहा',
   descriptionPlaceholder: 'काय समस्या आहे आणि ती कुठे आहे ते लिहा.',
@@ -186,38 +187,37 @@ const MR: CitizenStrings = {
   areaLabel: 'परिसर किंवा खूण (ऐच्छिक)',
   areaPlaceholder: 'उदा. स्टेशन रोड, बस स्थानकाजवळ',
   continueBtn: 'पुढे जा',
-  draftReadyTitle: 'मसुदा तयार आहे',
+  draftReadyTitle: 'मसुदा तपासला आहे',
   draftReadyMessage:
-    'तुमचा मजकूर तपासला आहे. अंतिम तपासणी व सादरीकरण M3.3 मध्ये सुरू होईल. तक्रार अजून पाठवलेली नाही.',
+    'तुमचा मजकूर तयार आहे. अंतिम तपासणी आणि सादरीकरण लवकरच उपलब्ध होईल. तक्रार अजून पाठवलेली नाही.',
+  draftSavedSecurely: 'मसुदा या उपकरणावर सुरक्षितपणे जतन आहे.',
+  draftMemoryOnlyNote: 'तात्पुरती स्थिती: अॅप बंद केल्यावर मसुदा साफ होईल.',
   clearDraftBtn: 'मसुदा साफ करा',
   discardTitle: 'अपाठवलेली तक्रार',
-  discardDesc: 'तुम्ही ही तक्रार अजून पाठवलेली नाही. ती ठेवायची की काढून टाकायची?',
+  discardDesc: 'तुम्ही ही तक्रार अजून पाठवलेली नाही. तुम्हाला लिहिणे सुरू ठेवायचे आहे, मसुदा जतन करायचा आहे की काढून टाकायचा आहे?',
   discardConfirm: 'काढून टाका',
-  keepEditing: 'लिहिणे सुरू ठेवा',
+  continueEditing: 'लिहिणे सुरू ठेवा',
   saveAndLeave: 'जतन करा आणि मागे जा',
   ticketsTitle: 'माझ्या तक्रारी',
-  ticketsPhaseNote:
-    'या उपकरणावर जतन केलेल्या तक्रारी येथे दिसतात. पूर्ण शोध, पुष्टी आणि पुन्हा उघडणे M3.4 मध्ये येईल.',
+  ticketsInfoNote:
+    'या उपकरणावर जतन केलेल्या तक्रारी येथे दिसतात. अतिरिक्त शोध आणि पुढील कृती लवकरच उपलब्ध होतील.',
   loadingTickets: 'जतन केलेल्या तक्रारी आणत आहे',
-  ticketLoadErrorTitle: 'तक्रारी अद्ययावत करता आल्या नाहीत',
-  ticketLoadErrorMsg: 'कृपया इंटरनेट तपासून पुन्हा प्रयत्न करा.',
-  retryBtn: 'पुन्हा प्रयत्न करा',
+  ticketLoadErrorTitle: 'अद्ययावत करता आले नाही',
+  ticketLoadErrorMsg: 'तक्रारी अद्ययावत करता आल्या नाहीत. कृपया इंटरनेट तपासून पुन्हा प्रयत्न करा.',
+  partialTicketLoadMsg: 'काही तक्रारी अद्ययावत करता आल्या नाहीत. उपलब्ध अद्यतने दाखवत आहोत.',
+  retryBtn: 'सुरक्षितपणे पुन्हा प्रयत्न करा',
   moreTitle: 'अधिक',
   appLangLabel: 'अॅपची भाषा',
   appLangHelper: 'फक्त अॅपची भाषा बदलते. तक्रारीची भाषा वेगळी निवडता येते.',
   storageSecureLabel: 'या उपकरणावर सुरक्षितपणे जतन केले आहे.',
   storageMemoryTitle: 'तात्पुरती मेमरी स्थिती',
   storageMemoryDesc:
-    'येथे सुरक्षित स्टोरेज उपलब्ध नाही. अॅप बंद केल्यावर टोकन्स साफ होतात.',
+    'येथे सुरक्षित स्टोरेज उपलब्ध नाही. अॅप बंद केल्यावर जतन माहिती साफ होते.',
   officerPortalTitle: 'अधिकारी पोर्टल',
-  officerPortalDesc: 'अधिकृत अधिकाऱ्यांची साधने M4 मध्ये जोडली जातील.',
+  officerPortalDesc: 'अधिकृत अधिकाऱ्यांची साधने लवकरच जोडली जातील.',
   privacyCardTitle: 'गोपनीयता आणि सुरक्षितता',
   privacyCardDesc:
     'प्रक्रिया करण्यापूर्वी वैयक्तिक माहिती तपासली जाते. अॅक्सेस टोकन्स लॉगमध्ये कधीही दाखवले जात नाहीत.',
-  devToolsTitle: 'डेव्हलपर साधने (फक्त डिबग बिल्ड)',
-  openDiagnostics: 'M1 निदान',
-  openShowcase: 'M2 घटक प्रदर्शन',
-  openSettings: 'डेव्हलपमेंट सर्व्हर सेटिंग्ज',
   backLabel: 'मागे जा',
   closeLabel: 'बंद करा',
   langSheetTitle: 'अॅपची भाषा',
@@ -242,7 +242,8 @@ const HI: CitizenStrings = {
   viewAll: 'सभी देखें',
   privacyLine: 'प्रक्रिया से पहले पाठ और ऑडियो संदेशों से व्यक्तिगत जानकारी जांची जाती है।',
   offlineTitle: 'इंटरनेट कनेक्शन नहीं है',
-  offlineMessage: 'आपकी लिखी शिकायत कनेक्शन आने तक इसी स्क्रीन पर सुरक्षित रहेगी।',
+  offlineMessage: 'आपका मसौदा कनेक्शन आने तक इस डिवाइस पर सुरक्षित रूप से सहेजा रहेगा।',
+  offlineMessageMemory: 'ऐप खुला रहने तक आपका मसौदा इसी स्क्रीन पर रहेगा।',
   emptyTicketsTitle: 'अभी कोई शिकायत सहेजी नहीं गई है',
   emptyTicketsDesc: 'इस डिवाइस से दर्ज की गई शिकायतें यहाँ दिखाई देंगी।',
   emptyTicketsAction: 'नई शिकायत',
@@ -251,9 +252,9 @@ const HI: CitizenStrings = {
   mixedLangLabel: 'मिश्रित',
   tabVoice: 'आवाज़',
   tabText: 'लिखें',
-  voiceComingSoonTitle: 'आवाज़ रिकॉर्डिंग M3.2 में उपलब्ध होगी',
+  voiceComingSoonTitle: 'आवाज़ रिकॉर्डिंग अभी उपलब्ध नहीं है',
   voiceComingSoonDesc:
-    'लाइव माइक्रोफ़ोन रिकॉर्डिंग और ऑडियो अपलोड अभी सक्रिय नहीं है। अभी आप लिखकर शिकायत दर्ज कर सकते हैं।',
+    'लाइव माइक्रोफ़ोन रिकॉर्डिंग और ऑडियो अपलोड जल्द उपलब्ध होगा। अभी आप लिखकर शिकायत दर्ज कर सकते हैं।',
   switchToText: 'शिकायत लिखें',
   descriptionLabel: 'अपनी शिकायत लिखें',
   descriptionPlaceholder: 'क्या समस्या है और कहाँ है, यहाँ लिखें।',
@@ -262,21 +263,24 @@ const HI: CitizenStrings = {
   areaLabel: 'क्षेत्र या पहचान (वैकल्पिक)',
   areaPlaceholder: 'उदा. स्टेशन रोड, बस स्टैंड के पास',
   continueBtn: 'आगे बढ़ें',
-  draftReadyTitle: 'मसौदा तैयार है',
+  draftReadyTitle: 'मसौदा जांचा गया',
   draftReadyMessage:
-    'आपका पाठ जांचा गया है। समीक्षा और अंतिम सबमिशन M3.3 में चालू होगा। अभी शिकायत भेजी नहीं गई है।',
+    'आपका पाठ तैयार है। अंतिम समीक्षा और सबमिशन जल्द उपलब्ध होगा। अभी शिकायत भेजी नहीं गई है।',
+  draftSavedSecurely: 'मसौदा इस डिवाइस पर सुरक्षित रूप से सहेजा गया है।',
+  draftMemoryOnlyNote: 'अस्थायी मोड: ऐप बंद करने पर मसौदा हट जाएगा।',
   clearDraftBtn: 'मसौदा हटाएं',
   discardTitle: 'अभेजी शिकायत',
-  discardDesc: 'आपने यह शिकायत अभी नहीं भेजी है। इसे सुरक्षित रखना चाहते हैं या हटाना चाहते हैं?',
+  discardDesc: 'आपने यह शिकायत अभी नहीं भेजी है। क्या आप लिखना जारी रखना चाहते हैं, इसे सहेजना चाहते हैं, या हटाना चाहते हैं?',
   discardConfirm: 'हटाएं',
-  keepEditing: 'लिखना जारी रखें',
+  continueEditing: 'लिखना जारी रखें',
   saveAndLeave: 'सहेजें और पीछे जाएं',
   ticketsTitle: 'मेरी शिकायतें',
-  ticketsPhaseNote:
-    'इस डिवाइस पर सहेजी गई शिकायतें दिखाई जा रही हैं। पूर्ण खोज, पुष्टि और विवाद M3.4 में आएंगे।',
+  ticketsInfoNote:
+    'इस डिवाइस पर सहेजी गई शिकायतें दिखाई जा रही हैं। अतिरिक्त खोज और अगले कदम जल्द उपलब्ध होंगे।',
   loadingTickets: 'सहेजी गई शिकायतें लोड हो रही हैं',
-  ticketLoadErrorTitle: 'शिकायतें अपडेट नहीं हो सकीं',
-  ticketLoadErrorMsg: 'कृपया अपना कनेक्शन जांचें और फिर से प्रयास करें।',
+  ticketLoadErrorTitle: 'अपडेट नहीं हो सका',
+  ticketLoadErrorMsg: 'शिकायतें अपडेट नहीं हो सकीं। कृपया अपना कनेक्शन जांचें और फिर से प्रयास करें।',
+  partialTicketLoadMsg: 'कुछ शिकायतें अपडेट नहीं हो सकीं। उपलब्ध ताज़ा जानकारी दिखाई जा रही है।',
   retryBtn: 'सुरक्षित रूप से पुनः प्रयास करें',
   moreTitle: 'अधिक',
   appLangLabel: 'ऐप की भाषा',
@@ -284,16 +288,12 @@ const HI: CitizenStrings = {
   storageSecureLabel: 'इस डिवाइस पर सुरक्षित रूप से सहेजा गया।',
   storageMemoryTitle: 'अस्थायी मेमोरी मोड',
   storageMemoryDesc:
-    'इस परिवेश में सुरक्षित स्टोरेज उपलब्ध नहीं है। ऐप बंद होने पर टोकन हट जाते हैं।',
+    'इस परिवेश में सुरक्षित स्टोरेज उपलब्ध नहीं है। ऐप बंद होने पर सहेजी गई जानकारी हट जाती है।',
   officerPortalTitle: 'अधिकारी पोर्टल',
-  officerPortalDesc: 'अधिकृत अधिकारियों के उपकरण M4 में जोड़े जाएंगे।',
+  officerPortalDesc: 'अधिकृत अधिकारियों के उपकरण जल्द जोड़े जाएंगे।',
   privacyCardTitle: 'गोपनीयता और सुरक्षा',
   privacyCardDesc:
     'प्रक्रिया से पहले व्यक्तिगत जानकारी जांची जाती है। एक्सेस टोकन कभी लॉग में नहीं दिखाए जाते।',
-  devToolsTitle: 'डेवलपर उपकरण (केवल डिबग बिल्ड)',
-  openDiagnostics: 'M1 डायग्नोस्टिक्स',
-  openShowcase: 'M2 कंपोनेंट शोकेस',
-  openSettings: 'डेवलपमेंट सर्वर सेटिंग्स',
   backLabel: 'पीछे जाएं',
   closeLabel: 'बंद करें',
   langSheetTitle: 'ऐप की भाषा',

@@ -8,6 +8,11 @@ export interface ConfirmDialogProps {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Optional middle safe action (e.g. "Keep draft & go back" alongside "Continue editing"). */
+  secondaryAction?: {
+    label: string;
+    onClick: () => void;
+  };
   tone?: 'primary' | 'danger';
   loading?: boolean;
   onConfirm: () => void;
@@ -20,6 +25,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  secondaryAction,
   tone = 'primary',
   loading = false,
   onConfirm,
@@ -100,12 +106,28 @@ export function ConfirmDialog({
             {description}
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
-          <Button variant="outline" onClick={onCancel} disabled={loading}>
+        <div className="flex flex-col gap-2">
+          <Button
+            variant={secondaryAction ? 'primary' : 'outline'}
+            fullWidth
+            onClick={onCancel}
+            disabled={loading}
+          >
             {cancelLabel}
           </Button>
+          {secondaryAction && (
+            <Button
+              variant="outline"
+              fullWidth
+              onClick={secondaryAction.onClick}
+              disabled={loading}
+            >
+              {secondaryAction.label}
+            </Button>
+          )}
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}
+            fullWidth
             loading={loading}
             onClick={onConfirm}
           >
