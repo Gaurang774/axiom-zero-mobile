@@ -13,6 +13,10 @@ import {
 } from './config/env';
 import { ComponentShowcase } from './showcase/ComponentShowcase';
 import {
+  FullScreenPreview,
+  type FullScreenPreviewId,
+} from './showcase/FullScreenPreviews';
+import {
   bindAndroidBackButton,
   popRoute,
   pushRoute,
@@ -53,6 +57,7 @@ export function App() {
   const isNative = Capacitor.isNativePlatform();
   const [routeStack, setRouteStack] = useState<FoundationRoute[]>(['home']);
   const currentRoute = routeStack[routeStack.length - 1] ?? 'home';
+  const [fullScreenPreview, setFullScreenPreview] = useState<FullScreenPreviewId | null>(null);
 
   const [network, setNetwork] = useState<NetworkState>({ connected: true, connectionType: 'unknown' });
   const [storageMode, setStorageMode] = useState<SecureStorageBackendMode>('memory-only');
@@ -415,6 +420,16 @@ export function App() {
     }
   };
 
+  if (import.meta.env.MODE !== 'production' && fullScreenPreview !== null) {
+    return (
+      <FullScreenPreview
+        preview={fullScreenPreview}
+        onNavigate={setFullScreenPreview}
+        onExit={() => setFullScreenPreview(null)}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#eef3f7] text-[#0f1f30]">
       <header className="safe-top bg-[#0f1f30] text-white sticky top-0 z-20 border-b border-white/10">
@@ -513,7 +528,7 @@ export function App() {
         )}
 
         {import.meta.env.MODE !== 'production' && currentRoute === 'showcase' && (
-          <ComponentShowcase />
+          <ComponentShowcase onOpenFullScreen={setFullScreenPreview} />
         )}
 
         {import.meta.env.MODE !== 'production' && currentRoute === 'diagnostics' && (

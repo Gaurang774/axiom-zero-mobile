@@ -71,7 +71,13 @@ const OFFICER_NAV_ITEMS: BottomNavItem[] = [
   { id: 'more', label: 'More', icon: <MenuIcon className="w-5 h-5" /> },
 ];
 
-export function ComponentShowcase() {
+import type { FullScreenPreviewId } from './FullScreenPreviews';
+
+export interface ComponentShowcaseProps {
+  onOpenFullScreen?: (screen: FullScreenPreviewId) => void;
+}
+
+export function ComponentShowcase({ onOpenFullScreen }: ComponentShowcaseProps) {
   const [section, setSection] = useState<ShowcaseSection>('components');
   const [uiLang, setUiLang] = useState<SupportedLanguage>('en');
   const [complaintLang, setComplaintLang] = useState<SupportedLanguage>('mr');
@@ -120,6 +126,34 @@ export function ComponentShowcase() {
         selectedId={section}
         onSelect={(id) => setSection(id as ShowcaseSection)}
       />
+
+      {onOpenFullScreen && (
+        <div className="rounded-[12px] bg-white border border-[#dce5ee] p-3 space-y-2">
+          <p className="text-[12.5px] font-semibold text-[#526579]">
+            Full-Screen Production Previews (no showcase banner or outer nav)
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['citizen-home', 'Citizen Home'],
+                ['compose', 'Compose'],
+                ['tracking', 'Tracking'],
+                ['officer-dash', 'Officer Overview'],
+                ['officer-queue', 'Officer Queue'],
+              ] as Array<[FullScreenPreviewId, string]>
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                variant="outline"
+                onClick={() => onOpenFullScreen(id)}
+                className="min-h-[40px] px-3 py-1.5 text-[13px]"
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {section === 'components' && (
         <div className="space-y-5">
