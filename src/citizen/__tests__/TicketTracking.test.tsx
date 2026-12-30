@@ -9,7 +9,6 @@ import {
   __resetStorageForTests,
   getTicketToken,
   saveTicketToken,
-  setOfficerSession,
 } from '../../storage/secureStorage';
 import { CitizenApp } from '../CitizenApp';
 import {
@@ -151,7 +150,6 @@ describe('M3.4 CitizenApp My Tickets & Ticket Detail lifecycle', () => {
   });
 
   it('handles manual authenticated lookup (401, 404, valid) and isolates tokens by origin', async () => {
-    setOfficerSession({ officerId: 'officer_alpha', officerToken: 'OFF_SECRET' });
     const getSpy = vi
       .spyOn(client, 'getCitizenTicket')
       .mockRejectedValueOnce(new ApiError({ kind: 'http', status: 401, message: 'unauthorized' }))

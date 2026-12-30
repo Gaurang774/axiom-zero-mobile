@@ -1325,11 +1325,6 @@ export function CitizenApp({
               <p className="text-[14px] text-[#526579] leading-[1.5]">{s.privacyCardDesc}</p>
             </section>
 
-            <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-1.5">
-              <h2 className="text-[15px] font-bold text-[#0f1f30]">{s.officerPortalTitle}</h2>
-              <p className="text-[14px] text-[#526579] leading-[1.5]">{s.officerPortalDesc}</p>
-            </section>
-
             {import.meta.env.MODE !== 'production' && onOpenDevTool && (
               <section className="rounded-[16px] bg-white border border-dashed border-[#c1cedc] p-4 space-y-2.5">
                 <h2 className="text-[14px] font-bold text-[#526579]">

@@ -11,29 +11,24 @@ import { getCurrentNetworkState } from './network';
 import type {
   CategoryItem,
   CitizenTicket,
-  ConsoleSummaryResponse,
   DepartmentItem,
-  EvidenceSubmission,
   GrievanceReplayResponse,
   GrievanceSubmitRequest,
   GrievanceSubmitResponse,
   IntakeResponse,
   ListResponse,
   MetaResponse,
-  ModuleStatusResponse,
-  OfficerMeResponse,
   RecoverAccessResponse,
 } from './types';
 import { isReplayResponse } from './types';
 import {
-  getOfficerSession,
   getTicketToken,
   savePendingSubmission,
   saveTicketToken,
 } from '../storage/secureStorage';
 import { safeLog } from '../security/redact';
 
-export type AuthRole = 'public' | 'citizen' | 'officer';
+export type AuthRole = 'public' | 'citizen';
 
 export interface MultipartField {
   key: string;
@@ -55,7 +50,6 @@ export interface RequestOptions {
   grievanceId?: string;
   /** Explicit token override for verification tests (e.g., invalid-token check). */
   ticketTokenOverride?: string;
-  officerTokenOverride?: string;
   headers?: Record<string, string>;
   query?: Record<string, string | number | undefined>;
   body?: unknown;
@@ -88,16 +82,6 @@ async function blobToPureBase64(blob: Blob): Promise<string> {
     binary += String.fromCharCode(...slice);
   }
   return btoa(binary);
-}
-
-function base64ToBlob(base64: string, contentType: string): Blob {
-  const clean = base64.includes(',') ? (base64.split(',', 2)[1] ?? '') : base64;
-  const bin = atob(clean);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return new Blob([bytes], { type: contentType });
 }
 
 function buildUrl(baseUrl: string, path: string, query?: Record<string, string | number | undefined>): string {
@@ -143,45 +127,26 @@ export class AxiomApiClient {
     auth: AuthRole;
     grievanceId?: string;
     ticketTokenOverride?: string;
-    officerTokenOverride?: string;
   }): Promise<{ headers: Record<string, string>; knownSecrets: string[] }> {
     const headers: Record<string, string> = {};
     const knownSecrets: string[] = [];
 
     if (opts.auth === 'public') {
-      // Strictly never attach officer or ticket credentials to public routes.
+      // Strictly never attach ticket credentials to public routes.
       return { headers, knownSecrets };
     }
 
-    if (opts.auth === 'citizen') {
-      // Strictly never attach officer credentials to citizen routes.
-      const token =
-        opts.ticketTokenOverride !== undefined
-          ? opts.ticketTokenOverride
-          : opts.grievanceId
-            ? await getTicketToken(this.baseUrl, opts.grievanceId)
-            : null;
-      if (token) {
-        headers['X-Ticket-Token'] = token;
-        knownSecrets.push(token);
-      }
-      return { headers, knownSecrets };
-    }
-
-    // Officer route
+    // Citizen route (mobile app is citizen-only; never sends officer headers).
     const token =
-      opts.officerTokenOverride !== undefined
-        ? opts.officerTokenOverride
-        : getOfficerSession()?.officerToken ?? '';
-    if (!token) {
-      throw new ApiError({
-        kind: 'http',
-        status: 401,
-        message: 'Officer session required. Please verify your officer token.',
-      });
+      opts.ticketTokenOverride !== undefined
+        ? opts.ticketTokenOverride
+        : opts.grievanceId
+          ? await getTicketToken(this.baseUrl, opts.grievanceId)
+          : null;
+    if (token) {
+      headers['X-Ticket-Token'] = token;
+      knownSecrets.push(token);
     }
-    headers['X-Officer-Token'] = token;
-    knownSecrets.push(token);
     return { headers, knownSecrets };
   }
 
@@ -274,7 +239,6 @@ export class AxiomApiClient {
     const authOpts: Parameters<AxiomApiClient['buildAuthHeaders']>[0] = { auth: opts.auth };
     if (opts.grievanceId !== undefined) authOpts.grievanceId = opts.grievanceId;
     if (opts.ticketTokenOverride !== undefined) authOpts.ticketTokenOverride = opts.ticketTokenOverride;
-    if (opts.officerTokenOverride !== undefined) authOpts.officerTokenOverride = opts.officerTokenOverride;
 
     const { headers: authHeaders, knownSecrets } = await this.buildAuthHeaders(authOpts);
     const headers: Record<string, string> = {
@@ -351,7 +315,6 @@ export class AxiomApiClient {
     auth: AuthRole;
     grievanceId?: string;
     ticketTokenOverride?: string;
-    officerTokenOverride?: string;
     fields?: MultipartField[];
     files: MultipartFileField[];
     timeoutMs?: number;
@@ -363,7 +326,6 @@ export class AxiomApiClient {
     const authOpts: Parameters<AxiomApiClient['buildAuthHeaders']>[0] = { auth: opts.auth };
     if (opts.grievanceId !== undefined) authOpts.grievanceId = opts.grievanceId;
     if (opts.ticketTokenOverride !== undefined) authOpts.ticketTokenOverride = opts.ticketTokenOverride;
-    if (opts.officerTokenOverride !== undefined) authOpts.officerTokenOverride = opts.officerTokenOverride;
 
     const { headers: authHeaders, knownSecrets } = await this.buildAuthHeaders(authOpts);
     const url = buildUrl(this.baseUrl, opts.path);
@@ -448,84 +410,10 @@ export class AxiomApiClient {
     return { status: res.status, data: parsed as T };
   }
 
-  /**
-   * Authenticated binary download (e.g., E04 evidence photo GET).
-   */
-  async fetchBinary(opts: {
-    path: string;
-    auth: AuthRole;
-    officerTokenOverride?: string;
-    grievanceId?: string;
-    timeoutMs?: number;
-    extensionCode?: ExtensionCode;
-  }): Promise<{ blob: Blob; contentType: string; status: number }> {
-    await this.ensureOnline();
-
-    const authOpts: Parameters<AxiomApiClient['buildAuthHeaders']>[0] = { auth: opts.auth };
-    if (opts.grievanceId !== undefined) authOpts.grievanceId = opts.grievanceId;
-    if (opts.officerTokenOverride !== undefined) authOpts.officerTokenOverride = opts.officerTokenOverride;
-
-    const { headers: authHeaders, knownSecrets } = await this.buildAuthHeaders(authOpts);
-    const url = buildUrl(this.baseUrl, opts.path);
-    const timeoutMs = opts.timeoutMs ?? 20000;
-
-    if (Capacitor.isNativePlatform()) {
-      const res = await this.runNativeRequest(url, {
-        url,
-        method: 'GET',
-        headers: authHeaders,
-        responseType: 'blob',
-        connectTimeout: timeoutMs,
-        readTimeout: timeoutMs,
-      });
-      if (res.status < 200 || res.status >= 300) {
-        const errCtx: Parameters<typeof classifyHttpError>[2] = { knownSecrets };
-        if (opts.extensionCode !== undefined) errCtx.extensionCode = opts.extensionCode;
-        throw classifyHttpError(res.status, res.data, errCtx);
-      }
-      const headerEntry = Object.entries(res.headers ?? {}).find(
-        ([k]) => k.toLowerCase() === 'content-type'
-      );
-      const contentType = headerEntry?.[1] ?? 'application/octet-stream';
-      const blob =
-        res.data instanceof Blob
-          ? res.data
-          : base64ToBlob(String(res.data ?? ''), contentType);
-      return { blob, contentType, status: res.status };
-    }
-
-    const res = await this.runWebFetch(url, { method: 'GET', headers: authHeaders }, timeoutMs);
-    if (!res.ok) {
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        body = null;
-      }
-      const errCtx: Parameters<typeof classifyHttpError>[2] = { knownSecrets };
-      if (opts.extensionCode !== undefined) errCtx.extensionCode = opts.extensionCode;
-      throw classifyHttpError(res.status, body, errCtx);
-    }
-    const blob = await res.blob();
-    return {
-      blob,
-      contentType: res.headers.get('content-type') ?? blob.type ?? 'application/octet-stream',
-      status: res.status,
-    };
-  }
-
-  // --- Typed convenience endpoints (strictly role-scoped) ---
+  // --- Typed convenience endpoints (citizen & public only) ---
 
   getMeta(): Promise<{ status: number; data: MetaResponse; headers: Record<string, string> }> {
     return this.request<MetaResponse>({ method: 'GET', path: '/api/meta', auth: 'public' });
-  }
-
-  getConsoleSummary(): Promise<{ status: number; data: ConsoleSummaryResponse; headers: Record<string, string> }> {
-    return this.request<ConsoleSummaryResponse>({
-      method: 'GET',
-      path: '/api/console/summary',
-      auth: 'public',
-    });
   }
 
   getCategories(): Promise<{ status: number; data: ListResponse<CategoryItem>; headers: Record<string, string> }> {
@@ -541,23 +429,6 @@ export class AxiomApiClient {
       method: 'GET',
       path: '/api/departments',
       auth: 'public',
-    });
-  }
-
-  verifyOfficerToken(officerToken: string): Promise<{ status: number; data: OfficerMeResponse; headers: Record<string, string> }> {
-    return this.request<OfficerMeResponse>({
-      method: 'GET',
-      path: '/api/officer/me',
-      auth: 'officer',
-      officerTokenOverride: officerToken,
-    });
-  }
-
-  getModuleStatus(moduleName: 'intelligence' | 'governance' | 'operations') {
-    return this.request<ModuleStatusResponse>({
-      method: 'GET',
-      path: `/api/${moduleName}/status`,
-      auth: 'officer',
     });
   }
 
@@ -807,39 +678,5 @@ export class AxiomApiClient {
     };
     if (options?.signal !== undefined) req.signal = options.signal;
     return this.uploadMultipart<IntakeResponse>(req);
-  }
-
-  uploadEvidencePhotos(opts: {
-    grievanceId: string;
-    workNote: string;
-    evidenceMode?: string;
-    beforePhoto?: { blob: Blob; fileName: string; contentType: string };
-    afterPhoto?: { blob: Blob; fileName: string; contentType: string };
-  }) {
-    const fields: MultipartField[] = [{ key: 'work_note', value: opts.workNote }];
-    if (opts.evidenceMode) fields.push({ key: 'evidence_mode', value: opts.evidenceMode });
-
-    const files: MultipartFileField[] = [];
-    if (opts.beforePhoto) {
-      files.push({ key: 'before_photo', ...opts.beforePhoto });
-    }
-    if (opts.afterPhoto) {
-      files.push({ key: 'after_photo', ...opts.afterPhoto });
-    }
-    return this.uploadMultipart<EvidenceSubmission>({
-      path: `/api/operations/grievances/${encodeURIComponent(opts.grievanceId.trim().toUpperCase())}/evidence`,
-      auth: 'officer',
-      fields,
-      files,
-      extensionCode: 'E04',
-    });
-  }
-
-  fetchEvidencePhoto(submissionId: string, side: 'before' | 'after') {
-    return this.fetchBinary({
-      path: `/api/operations/evidence/${encodeURIComponent(submissionId)}/photo/${side}`,
-      auth: 'officer',
-      extensionCode: 'E04',
-    });
   }
 }

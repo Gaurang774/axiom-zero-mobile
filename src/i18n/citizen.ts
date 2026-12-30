@@ -221,8 +221,6 @@ export interface CitizenStrings {
   storageSecureLabel: string;
   storageMemoryTitle: string;
   storageMemoryDesc: string;
-  officerPortalTitle: string;
-  officerPortalDesc: string;
   privacyCardTitle: string;
   privacyCardDesc: string;
   backLabel: string;
@@ -454,8 +452,6 @@ const EN: CitizenStrings = {
   storageMemoryTitle: 'Temporary memory mode',
   storageMemoryDesc:
     'Secure device storage is unavailable in this environment. Saved items clear when the app closes.',
-  officerPortalTitle: 'Officer Portal',
-  officerPortalDesc: 'Authorized officer tools are coming soon.',
   privacyCardTitle: 'Privacy & safety',
   privacyCardDesc:
     'Complaint details are screened for personal information before processing. Access tokens are never shown in logs.',
@@ -688,8 +684,6 @@ const MR: CitizenStrings = {
   storageMemoryTitle: 'तात्पुरती मेमरी स्थिती',
   storageMemoryDesc:
     'येथे सुरक्षित स्टोरेज उपलब्ध नाही. अॅप बंद केल्यावर जतन माहिती साफ होते.',
-  officerPortalTitle: 'अधिकारी पोर्टल',
-  officerPortalDesc: 'अधिकृत अधिकाऱ्यांची साधने लवकरच जोडली जातील.',
   privacyCardTitle: 'गोपनीयता आणि सुरक्षितता',
   privacyCardDesc:
     'प्रक्रिया करण्यापूर्वी वैयक्तिक माहिती तपासली जाते. अॅक्सेस टोकन्स लॉगमध्ये कधीही दाखवले जात नाहीत.',
@@ -922,8 +916,6 @@ const HI: CitizenStrings = {
   storageMemoryTitle: 'अस्थायी मेमोरी मोड',
   storageMemoryDesc:
     'इस परिवेश में सुरक्षित स्टोरेज उपलब्ध नहीं है। ऐप बंद होने पर सहेजी गई जानकारी हट जाती है।',
-  officerPortalTitle: 'अधिकारी पोर्टल',
-  officerPortalDesc: 'अधिकृत अधिकारियों के उपकरण जल्द जोड़े जाएंगे।',
   privacyCardTitle: 'गोपनीयता और सुरक्षा',
   privacyCardDesc:
     'प्रक्रिया से पहले व्यक्तिगत जानकारी जांची जाती है। एक्सेस टोकन कभी लॉग में नहीं दिखाए जाते।',

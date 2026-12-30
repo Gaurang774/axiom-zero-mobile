@@ -5,7 +5,6 @@ import {
   __resetStorageForTests,
   listPendingSubmissions,
   saveTicketToken,
-  setOfficerSession,
 } from '../../storage/secureStorage';
 
 vi.mock('../network', () => ({
@@ -22,8 +21,7 @@ describe('AxiomApiClient', () => {
     vi.unstubAllGlobals();
   });
 
-  it('never attaches officer token to citizen requests', async () => {
-    setOfficerSession({ officerId: 'alpha', officerToken: 'officer-secret' });
+  it('attaches X-Ticket-Token only and never X-Officer-Token on citizen requests', async () => {
     await saveTicketToken('http://127.0.0.1:5050', 'GRV-00801', 'ticket-secret');
 
     const fetchMock = vi.fn(async () =>

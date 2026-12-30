@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   __resetStorageForTests,
-  clearOfficerSession,
-  getOfficerSession,
   getTicketToken,
   initSecureStorage,
   listPendingSubmissions,
@@ -11,7 +9,6 @@ import {
   removeTicketToken,
   savePendingSubmission,
   saveTicketToken,
-  setOfficerSession,
 } from '../secureStorage';
 
 describe('secureStorage', () => {
@@ -48,13 +45,6 @@ describe('secureStorage', () => {
     await purgeOriginState('http://127.0.0.1:5050');
     expect(await getTicketToken('http://127.0.0.1:5050', 'GRV-00801')).toBeNull();
     expect(await getTicketToken('http://10.0.2.2:5050', 'GRV-00801')).toBe('tok-emu');
-  });
-
-  it('keeps officer credentials session-scoped and clears on logout', () => {
-    setOfficerSession({ officerId: 'officer_alpha', officerToken: 'tok-secret' });
-    expect(getOfficerSession()?.officerId).toBe('officer_alpha');
-    clearOfficerSession();
-    expect(getOfficerSession()).toBeNull();
   });
 
   it('coalesces concurrent initSecureStorage() calls to a single shared promise', async () => {

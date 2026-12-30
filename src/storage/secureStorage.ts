@@ -7,11 +7,6 @@ import { safeLog } from '../security/redact';
 
 export type SecureStorageBackendMode = 'android-keystore' | 'memory-only';
 
-export interface OfficerSession {
-  officerId: string;
-  officerToken: string;
-}
-
 export interface PendingSubmissionRecord {
   idempotencyKey: string;
   recoveryNonce: string;
@@ -34,9 +29,6 @@ export interface SensitiveDraftRecord {
 const KEY_PREFIX = 'axiom_zero_';
 const PREF_DEV_SERVER_URL = 'axiom_dev_server_url';
 const PREF_INTERFACE_LANGUAGE = 'axiom_interface_language';
-
-// Strictly in-memory session-scoped officer auth (never persisted to disk).
-let officerSession: OfficerSession | null = null;
 
 // In-memory fallback map ONLY used when native Keystore storage is unavailable
 // (e.g., web dev browser or broken OS keystore). NEVER downgrades to localStorage.
@@ -102,7 +94,6 @@ export function __resetStorageForTests(): void {
   backendMode = 'memory-only';
   initWarning = null;
   memoryStore.clear();
-  officerSession = null;
 }
 
 async function readSecretString(key: string): Promise<string | null> {
@@ -174,23 +165,6 @@ export async function getSavedInterfaceLanguage(): Promise<string | null> {
 
 export async function saveInterfaceLanguage(lang: 'en' | 'mr' | 'hi'): Promise<void> {
   await Preferences.set({ key: PREF_INTERFACE_LANGUAGE, value: lang });
-}
-
-// --- Session-scoped Officer Auth (memory only) ---
-
-export function setOfficerSession(session: OfficerSession): void {
-  officerSession = {
-    officerId: session.officerId,
-    officerToken: session.officerToken,
-  };
-}
-
-export function getOfficerSession(): OfficerSession | null {
-  return officerSession ? { ...officerSession } : null;
-}
-
-export function clearOfficerSession(): void {
-  officerSession = null;
 }
 
 // --- Origin-isolated Citizen Ticket Tokens (Keystore / memory-only) ---
@@ -301,11 +275,10 @@ export async function removeSensitiveDraft(origin: string, draftId: string): Pro
 }
 
 /**
- * Purge all protected data belonging to a specific server origin (and clear officer session).
+ * Purge all protected data belonging to a specific server origin.
  * Used when switching server destinations in development builds to guarantee isolation.
  */
 export async function purgeOriginState(origin: string): Promise<void> {
-  clearOfficerSession();
   await removeSecretKey(ticketTokensKey(origin));
   await removeSecretKey(pendingSubmissionsKey(origin));
   await removeSecretKey(draftsKey(origin));
