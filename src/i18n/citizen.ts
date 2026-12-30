@@ -151,6 +151,65 @@ export interface CitizenStrings {
   saveAndLeave: string;
   ticketsTitle: string;
   ticketsInfoNote: string;
+  ticketsSearchPlaceholder: string;
+  ticketsFilterAll: string;
+  ticketsFilterActive: string;
+  ticketsFilterConfirm: string;
+  ticketsFilterResolved: string;
+  ticketsFilterClosed: string;
+  ticketsNoMatchesTitle: string;
+  ticketsNoMatchesDesc: string;
+  ticketsRefreshBtn: string;
+  ticketsLoadOlderBtn: string;
+  ticketsLastUpdatePrefix: string;
+  lookupOpenBtn: string;
+  lookupTitle: string;
+  lookupDesc: string;
+  lookupIdLabel: string;
+  lookupIdPlaceholder: string;
+  lookupTokenLabel: string;
+  lookupTokenPlaceholder: string;
+  lookupSubmitBtn: string;
+  lookupInvalidInputErr: string;
+  lookupUnauthorizedErr: string;
+  lookupNotFoundErr: string;
+  lookupSuccessNote: string;
+  detailTitle: string;
+  detailCopyIdLabel: string;
+  detailCopiedMsg: string;
+  detailDescriptionLabel: string;
+  detailLocationLabel: string;
+  detailPriorityLabel: string;
+  detailSubmittedLabel: string;
+  detailActivityTitle: string;
+  detailNoActionsNote: string;
+  detailActionsUnavailableNote: string;
+  detailConfirmBtn: string;
+  detailDisputeBtn: string;
+  detailReopenBtn: string;
+  detailConfirmDialogTitle: string;
+  detailConfirmDialogDesc: string;
+  detailConfirmActionBtn: string;
+  detailDisputeSheetTitle: string;
+  detailReopenSheetTitle: string;
+  detailDisputeReasonLabel: string;
+  detailDisputeReasonPlaceholder: string;
+  detailDisputeEmptyErr: string;
+  detailDisputeSubmitBtn: string;
+  detailActionSuccessConfirm: string;
+  detailActionSuccessDispute: string;
+  detailActionConflictErr: string;
+  detailActionAmbiguousErr: string;
+  detailActionFailedErr: string;
+  detailRemoveLocalBtn: string;
+  detailRemoveLocalTitle: string;
+  detailRemoveLocalDesc: string;
+  detailRemoveLocalConfirm: string;
+  timelineSubmitted: string;
+  timelineAssignedPrefix: string;
+  timelineUpdateTitle: string;
+  timelineResolutionRecorded: string;
+  timelineDisputedTitle: string;
   loadingTickets: string;
   ticketLoadErrorTitle: string;
   ticketLoadErrorMsg: string;
@@ -162,8 +221,6 @@ export interface CitizenStrings {
   storageSecureLabel: string;
   storageMemoryTitle: string;
   storageMemoryDesc: string;
-  officerPortalTitle: string;
-  officerPortalDesc: string;
   privacyCardTitle: string;
   privacyCardDesc: string;
   backLabel: string;
@@ -323,7 +380,66 @@ const EN: CitizenStrings = {
   saveAndLeave: 'Keep draft & go back',
   ticketsTitle: 'My Tickets',
   ticketsInfoNote:
-    'Showing complaints saved on this device. Additional ticket lookup and follow-up actions will be available soon.',
+    'Showing complaints saved on this device.',
+  ticketsSearchPlaceholder: 'Search tickets',
+  ticketsFilterAll: 'All',
+  ticketsFilterActive: 'In progress',
+  ticketsFilterConfirm: 'Confirm',
+  ticketsFilterResolved: 'Resolved',
+  ticketsFilterClosed: 'Closed',
+  ticketsNoMatchesTitle: 'No matching tickets',
+  ticketsNoMatchesDesc: 'Try a different search term or status filter.',
+  ticketsRefreshBtn: 'Refresh',
+  ticketsLoadOlderBtn: 'Load older tickets',
+  ticketsLastUpdatePrefix: 'Latest update',
+  lookupOpenBtn: 'Find with Ticket ID',
+  lookupTitle: 'Track another complaint',
+  lookupDesc: 'Enter both your Ticket ID and private access token. Ticket ID alone cannot open a complaint.',
+  lookupIdLabel: 'Ticket ID',
+  lookupIdPlaceholder: 'e.g. GRV-00804',
+  lookupTokenLabel: 'Access token',
+  lookupTokenPlaceholder: 'Enter your private ticket token',
+  lookupSubmitBtn: 'Find ticket',
+  lookupInvalidInputErr: 'Please enter both a Ticket ID and access token.',
+  lookupUnauthorizedErr: 'That access token was not accepted for this Ticket ID.',
+  lookupNotFoundErr: 'No ticket was found with that ID.',
+  lookupSuccessNote: 'Ticket loaded and saved on this device.',
+  detailTitle: 'Ticket details',
+  detailCopyIdLabel: 'Copy ID',
+  detailCopiedMsg: 'Ticket ID copied',
+  detailDescriptionLabel: 'Complaint',
+  detailLocationLabel: 'Location',
+  detailPriorityLabel: 'Priority',
+  detailSubmittedLabel: 'Submitted',
+  detailActivityTitle: 'Activity',
+  detailNoActionsNote: 'No action is needed from you right now. We will show options here once an officer updates this complaint.',
+  detailActionsUnavailableNote: 'Available actions could not be confirmed. Refresh this ticket before making changes.',
+  detailConfirmBtn: 'Confirm resolution',
+  detailDisputeBtn: 'Dispute resolution',
+  detailReopenBtn: 'Reopen complaint',
+  detailConfirmDialogTitle: 'Confirm resolution?',
+  detailConfirmDialogDesc: 'This marks your complaint as resolved and closed. You can still reopen it later if the issue returns.',
+  detailConfirmActionBtn: 'Yes, confirm resolved',
+  detailDisputeSheetTitle: 'Dispute resolution',
+  detailReopenSheetTitle: 'Reopen complaint',
+  detailDisputeReasonLabel: 'Tell us what is still unresolved',
+  detailDisputeReasonPlaceholder: 'Briefly describe the remaining issue.',
+  detailDisputeEmptyErr: 'Please enter a short reason before submitting.',
+  detailDisputeSubmitBtn: 'Send feedback',
+  detailActionSuccessConfirm: 'Thank you. Your complaint is now closed.',
+  detailActionSuccessDispute: 'Your complaint has been reopened for officer review.',
+  detailActionConflictErr: 'This ticket status changed on the server. Showing the latest update now.',
+  detailActionAmbiguousErr: 'We could not confirm whether your update finished. We refreshed this ticket so you can check before trying again.',
+  detailActionFailedErr: 'Could not update this ticket right now. Please try again.',
+  detailRemoveLocalBtn: 'Remove from this device',
+  detailRemoveLocalTitle: 'Remove saved ticket?',
+  detailRemoveLocalDesc: 'This only removes access from this device. It does NOT delete your complaint from the government server. You will need your Ticket ID and access token to view it again.',
+  detailRemoveLocalConfirm: 'Remove from device',
+  timelineSubmitted: 'Complaint submitted',
+  timelineAssignedPrefix: 'Assigned to',
+  timelineUpdateTitle: 'Update',
+  timelineResolutionRecorded: 'Resolution recorded',
+  timelineDisputedTitle: 'Citizen feedback sent',
   loadingTickets: 'Loading saved complaints',
   ticketLoadErrorTitle: 'Could not refresh',
   ticketLoadErrorMsg: 'Could not refresh saved complaints. Check your connection and try again.',
@@ -336,8 +452,6 @@ const EN: CitizenStrings = {
   storageMemoryTitle: 'Temporary memory mode',
   storageMemoryDesc:
     'Secure device storage is unavailable in this environment. Saved items clear when the app closes.',
-  officerPortalTitle: 'Officer Portal',
-  officerPortalDesc: 'Authorized officer tools are coming soon.',
   privacyCardTitle: 'Privacy & safety',
   privacyCardDesc:
     'Complaint details are screened for personal information before processing. Access tokens are never shown in logs.',
@@ -498,7 +612,66 @@ const MR: CitizenStrings = {
   saveAndLeave: 'जतन करा आणि मागे जा',
   ticketsTitle: 'माझ्या तक्रारी',
   ticketsInfoNote:
-    'या उपकरणावर जतन केलेल्या तक्रारी येथे दिसतात. अतिरिक्त शोध आणि पुढील कृती लवकरच उपलब्ध होतील.',
+    'या उपकरणावर जतन केलेल्या तक्रारी येथे दिसतात.',
+  ticketsSearchPlaceholder: 'तक्रारी शोधा',
+  ticketsFilterAll: 'सर्व',
+  ticketsFilterActive: 'प्रगतीपथावर',
+  ticketsFilterConfirm: 'पुष्टी बाकी',
+  ticketsFilterResolved: 'निराकरण',
+  ticketsFilterClosed: 'बंद',
+  ticketsNoMatchesTitle: 'कोणतीही तक्रार सापडली नाही',
+  ticketsNoMatchesDesc: 'वेगळे शब्द किंवा स्थिती फिल्टर वापरून पहा.',
+  ticketsRefreshBtn: 'रिफ्रेश',
+  ticketsLoadOlderBtn: 'जुन्या तक्रारी पहा',
+  ticketsLastUpdatePrefix: 'ताजे अद्यतन',
+  lookupOpenBtn: 'तिकीट क्रमांकाने शोधा',
+  lookupTitle: 'दुसरी तक्रार शोधा',
+  lookupDesc: 'तिकीट क्रमांक आणि खाजगी अॅक्सेस टोकन दोन्ही टाका. फक्त क्रमांकाने तक्रार उघडता येत नाही.',
+  lookupIdLabel: 'तिकीट क्रमांक',
+  lookupIdPlaceholder: 'उदा. GRV-00804',
+  lookupTokenLabel: 'अॅक्सेस टोकन',
+  lookupTokenPlaceholder: 'तुमचे खाजगी टोकन टाका',
+  lookupSubmitBtn: 'तिकीट शोधा',
+  lookupInvalidInputErr: 'कृपया तिकीट क्रमांक आणि अॅक्सेस टोकन दोन्ही टाका.',
+  lookupUnauthorizedErr: 'या तिकीट क्रमांकासाठी दिलेले टोकन स्वीकारले गेले नाही.',
+  lookupNotFoundErr: 'या क्रमांकाचे कोणतेही तिकीट सापडले नाही.',
+  lookupSuccessNote: 'तिकीट उघडले आणि या उपकरणावर जतन केले.',
+  detailTitle: 'तिकीट तपशील',
+  detailCopyIdLabel: 'कॉपी करा',
+  detailCopiedMsg: 'तिकीट क्रमांक कॉपी झाला',
+  detailDescriptionLabel: 'तक्रार',
+  detailLocationLabel: 'ठिकाण',
+  detailPriorityLabel: 'प्राधान्य',
+  detailSubmittedLabel: 'नोंदणी दिनांक',
+  detailActivityTitle: 'प्रगती',
+  detailNoActionsNote: 'सध्या तुमच्याकडून कोणत्याही कृतीची गरज नाही. अधिकारी अद्यतन केल्यावर पर्याय येथे दिसतील.',
+  detailActionsUnavailableNote: 'उपलब्ध कृती तपासता आल्या नाहीत. बदल करण्यापूर्वी रिफ्रेश करा.',
+  detailConfirmBtn: 'निराकरणाची पुष्टी करा',
+  detailDisputeBtn: 'तक्रार पुन्हा उघडा',
+  detailReopenBtn: 'तक्रार पुन्हा उघडा',
+  detailConfirmDialogTitle: 'निराकरणाची पुष्टी करायची का?',
+  detailConfirmDialogDesc: 'ही तक्रार पूर्ण होऊन बंद होईल. समस्या पुन्हा आल्यास तुम्ही ती नंतर पुन्हा उघडू शकता.',
+  detailConfirmActionBtn: 'होय, पुष्टी करा',
+  detailDisputeSheetTitle: 'निराकरणावर आक्षेप नोंदवा',
+  detailReopenSheetTitle: 'तक्रार पुन्हा उघडा',
+  detailDisputeReasonLabel: 'कोणती समस्या अजून बाकी आहे ते लिहा',
+  detailDisputeReasonPlaceholder: 'बाकी राहिलेली समस्या थोडक्यात लिहा.',
+  detailDisputeEmptyErr: 'कृपया पाठवण्यापूर्वी थोडक्यात कारण लिहा.',
+  detailDisputeSubmitBtn: 'अभिप्राय पाठवा',
+  detailActionSuccessConfirm: 'धन्यवाद. तुमची तक्रार आता बंद झाली आहे.',
+  detailActionSuccessDispute: 'तुमची तक्रार पुन्हा तपासणीसाठी उघडली गेली आहे.',
+  detailActionConflictErr: 'या तक्रारीची स्थिती सर्व्हरवर बदलली आहे. आता ताजी स्थिती दाखवत आहोत.',
+  detailActionAmbiguousErr: 'तुमचे अद्यतन पूर्ण झाले की नाही ते तपासता आले नाही. आम्ही ताजी माहिती आणली आहे.',
+  detailActionFailedErr: 'सध्या हे तिकीट अद्ययावत करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+  detailRemoveLocalBtn: 'या उपकरणावरून काढा',
+  detailRemoveLocalTitle: 'जतन तिकीट काढायचे का?',
+  detailRemoveLocalDesc: 'हे फक्त या उपकरणावरील प्रवेश काढते. सर्व्हरवरील तक्रार हटवली जात नाही. पुन्हा पाहण्यासाठी तिकीट क्रमांक व टोकन लागेल.',
+  detailRemoveLocalConfirm: 'उपकरणावरून काढा',
+  timelineSubmitted: 'तक्रार नोंदवली गेली',
+  timelineAssignedPrefix: 'नेमलेला विभाग',
+  timelineUpdateTitle: 'अद्यतन',
+  timelineResolutionRecorded: 'निराकरण नोंदवले गेले',
+  timelineDisputedTitle: 'नागरिक अभिप्राय पाठवला',
   loadingTickets: 'जतन केलेल्या तक्रारी आणत आहे',
   ticketLoadErrorTitle: 'अद्ययावत करता आले नाही',
   ticketLoadErrorMsg: 'तक्रारी अद्ययावत करता आल्या नाहीत. कृपया इंटरनेट तपासून पुन्हा प्रयत्न करा.',
@@ -511,8 +684,6 @@ const MR: CitizenStrings = {
   storageMemoryTitle: 'तात्पुरती मेमरी स्थिती',
   storageMemoryDesc:
     'येथे सुरक्षित स्टोरेज उपलब्ध नाही. अॅप बंद केल्यावर जतन माहिती साफ होते.',
-  officerPortalTitle: 'अधिकारी पोर्टल',
-  officerPortalDesc: 'अधिकृत अधिकाऱ्यांची साधने लवकरच जोडली जातील.',
   privacyCardTitle: 'गोपनीयता आणि सुरक्षितता',
   privacyCardDesc:
     'प्रक्रिया करण्यापूर्वी वैयक्तिक माहिती तपासली जाते. अॅक्सेस टोकन्स लॉगमध्ये कधीही दाखवले जात नाहीत.',
@@ -673,7 +844,66 @@ const HI: CitizenStrings = {
   saveAndLeave: 'सहेजें और पीछे जाएं',
   ticketsTitle: 'मेरी शिकायतें',
   ticketsInfoNote:
-    'इस डिवाइस पर सहेजी गई शिकायतें दिखाई जा रही हैं। अतिरिक्त खोज और अगले कदम जल्द उपलब्ध होंगे।',
+    'इस डिवाइस पर सहेजी गई शिकायतें दिखाई जा रही हैं।',
+  ticketsSearchPlaceholder: 'शिकायतें खोजें',
+  ticketsFilterAll: 'सभी',
+  ticketsFilterActive: 'प्रगति पर',
+  ticketsFilterConfirm: 'पुष्टि बाकी',
+  ticketsFilterResolved: 'समाधानित',
+  ticketsFilterClosed: 'बंद',
+  ticketsNoMatchesTitle: 'कोई मेल खाने वाली शिकायत नहीं',
+  ticketsNoMatchesDesc: 'दूसरा खोज शब्द या स्थिति फ़िल्टर आज़माएं।',
+  ticketsRefreshBtn: 'रिफ्रेश',
+  ticketsLoadOlderBtn: 'पुरानी शिकायतें देखें',
+  ticketsLastUpdatePrefix: 'ताज़ा अपडेट',
+  lookupOpenBtn: 'टिकट नंबर से खोजें',
+  lookupTitle: 'अन्य शिकायत खोजें',
+  lookupDesc: 'टिकट नंबर और निजी एक्सेस टोकन दोनों दर्ज करें। केवल नंबर से शिकायत नहीं खुलती।',
+  lookupIdLabel: 'टिकट नंबर',
+  lookupIdPlaceholder: 'उदा. GRV-00804',
+  lookupTokenLabel: 'एक्सेस टोकन',
+  lookupTokenPlaceholder: 'अपना निजी टोकन दर्ज करें',
+  lookupSubmitBtn: 'टिकट खोजें',
+  lookupInvalidInputErr: 'कृपया टिकट नंबर और एक्सेस टोकन दोनों दर्ज करें।',
+  lookupUnauthorizedErr: 'इस टिकट नंबर के लिए यह एक्सेस टोकन स्वीकार नहीं किया गया।',
+  lookupNotFoundErr: 'इस नंबर का कोई टिकट नहीं मिला।',
+  lookupSuccessNote: 'टिकट लोड हो गया और इस डिवाइस पर सहेजा गया।',
+  detailTitle: 'टिकट विवरण',
+  detailCopyIdLabel: 'कॉपी करें',
+  detailCopiedMsg: 'टिकट नंबर कॉपी हो गया',
+  detailDescriptionLabel: 'शिकायत',
+  detailLocationLabel: 'स्थान',
+  detailPriorityLabel: 'प्राथमिकता',
+  detailSubmittedLabel: 'दर्ज तिथि',
+  detailActivityTitle: 'गतिविधि',
+  detailNoActionsNote: 'अभी आपकी ओर से किसी कार्रवाई की आवश्यकता नहीं है। अधिकारी द्वारा अपडेट होने पर विकल्प यहाँ दिखेंगे।',
+  detailActionsUnavailableNote: 'उपलब्ध कार्रवाइयों की पुष्टि नहीं हो सकी। बदलाव से पहले रिफ्रेश करें।',
+  detailConfirmBtn: 'समाधान की पुष्टि करें',
+  detailDisputeBtn: 'शिकायत फिर खोलें',
+  detailReopenBtn: 'शिकायत फिर खोलें',
+  detailConfirmDialogTitle: 'समाधान की पुष्टि करें?',
+  detailConfirmDialogDesc: 'इससे आपकी शिकायत बंद हो जाएगी। समस्या लौटने पर आप इसे बाद में फिर खोल सकते हैं।',
+  detailConfirmActionBtn: 'हाँ, पुष्टि करें',
+  detailDisputeSheetTitle: 'समाधान पर आपत्ति दर्ज करें',
+  detailReopenSheetTitle: 'शिकायत फिर खोलें',
+  detailDisputeReasonLabel: 'बताएं कि क्या अभी भी अनसुलझा है',
+  detailDisputeReasonPlaceholder: 'बची हुई समस्या संक्षेप में लिखें।',
+  detailDisputeEmptyErr: 'कृपया भेजने से पहले एक छोटा कारण लिखें।',
+  detailDisputeSubmitBtn: 'प्रतिक्रिया भेजें',
+  detailActionSuccessConfirm: 'धन्यवाद। आपकी शिकायत अब बंद हो गई है।',
+  detailActionSuccessDispute: 'आपकी शिकायत फिर से समीक्षा के लिए खोल दी गई है।',
+  detailActionConflictErr: 'सर्वर पर इस टिकट की स्थिति बदल चुकी है। अब ताज़ा स्थिति दिखाई जा रही है।',
+  detailActionAmbiguousErr: 'यह पुष्टि नहीं हो सकी कि आपका अपडेट पूरा हुआ या नहीं। हमने ताज़ा स्थिति लोड कर दी है।',
+  detailActionFailedErr: 'अभी यह टिकट अपडेट नहीं हो सका। कृपया फिर प्रयास करें।',
+  detailRemoveLocalBtn: 'इस डिवाइस से हटाएं',
+  detailRemoveLocalTitle: 'सहेजा टिकट हटाएं?',
+  detailRemoveLocalDesc: 'यह केवल इस डिवाइस से एक्सेस हटाता है। सर्वर से आपकी शिकायत नहीं हटती। दोबारा देखने के लिए टिकट नंबर और टोकन चाहिए होगा।',
+  detailRemoveLocalConfirm: 'डिवाइस से हटाएं',
+  timelineSubmitted: 'शिकायत दर्ज हुई',
+  timelineAssignedPrefix: 'सौंपा गया विभाग',
+  timelineUpdateTitle: 'अपडेट',
+  timelineResolutionRecorded: 'समाधान दर्ज हुआ',
+  timelineDisputedTitle: 'नागरिक प्रतिक्रिया भेजी गई',
   loadingTickets: 'सहेजी गई शिकायतें लोड हो रही हैं',
   ticketLoadErrorTitle: 'अपडेट नहीं हो सका',
   ticketLoadErrorMsg: 'शिकायतें अपडेट नहीं हो सकीं। कृपया अपना कनेक्शन जांचें और फिर से प्रयास करें।',
@@ -686,8 +916,6 @@ const HI: CitizenStrings = {
   storageMemoryTitle: 'अस्थायी मेमोरी मोड',
   storageMemoryDesc:
     'इस परिवेश में सुरक्षित स्टोरेज उपलब्ध नहीं है। ऐप बंद होने पर सहेजी गई जानकारी हट जाती है।',
-  officerPortalTitle: 'अधिकारी पोर्टल',
-  officerPortalDesc: 'अधिकृत अधिकारियों के उपकरण जल्द जोड़े जाएंगे।',
   privacyCardTitle: 'गोपनीयता और सुरक्षा',
   privacyCardDesc:
     'प्रक्रिया से पहले व्यक्तिगत जानकारी जांची जाती है। एक्सेस टोकन कभी लॉग में नहीं दिखाए जाते।',

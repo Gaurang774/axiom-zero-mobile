@@ -24,14 +24,11 @@ import {
   type FoundationRoute,
 } from './navigation/router';
 import {
-  clearOfficerSession,
-  getOfficerSession,
   getSavedDevServerUrl,
   initSecureStorage,
   listSavedTicketIds,
   purgeOriginState,
   saveDevServerUrl,
-  setOfficerSession,
   type SecureStorageBackendMode,
 } from './storage/secureStorage';
 
@@ -67,7 +64,6 @@ export function App() {
   const [urlMessage, setUrlMessage] = useState<string | null>(null);
 
   const [savedTicketIds, setSavedTicketIds] = useState<string[]>([]);
-  const [officerId, setOfficerId] = useState<string | null>(() => getOfficerSession()?.officerId ?? null);
 
   const extFlags = useMemo(() => getConfiguredExtensionFlags(), []);
   const client = useMemo(
@@ -88,11 +84,6 @@ export function App() {
   const [lastIdemKey, setLastIdemKey] = useState<string>('');
   const [lastNonce, setLastNonce] = useState<string>('');
   const [ticketView, setTicketView] = useState<CitizenTicket | null>(null);
-  const [officerTokenInput, setOfficerTokenInput] = useState<string>('');
-  const [lastSubmissionId, setLastSubmissionId] = useState<string>('');
-  const [beforePhotoFile, setBeforePhotoFile] = useState<File | null>(null);
-  const [afterPhotoFile, setAfterPhotoFile] = useState<File | null>(null);
-  const [evidencePreviewUrl, setEvidencePreviewUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const stackRef = useRef<FoundationRoute[]>(routeStack);
@@ -153,12 +144,6 @@ export function App() {
     };
   }, [isNative]);
 
-  useEffect(() => {
-    return () => {
-      if (evidencePreviewUrl) URL.revokeObjectURL(evidencePreviewUrl);
-    };
-  }, [evidencePreviewUrl]);
-
   const navigate = (next: FoundationRoute) => {
     setRouteStack((prev) => pushRoute(prev, next));
   };
@@ -169,9 +154,8 @@ export function App() {
     try {
       const validated = validateEndpointUrl(raw, true);
       if (validated !== baseUrl) {
-        // Isolate credentials, cached data, and officer session on origin change
+        // Isolate citizen credentials and cached data on origin change
         await purgeOriginState(baseUrl);
-        setOfficerId(null);
         setTicketView(null);
         setMeta(null);
         setCounts(null);
@@ -305,39 +289,6 @@ export function App() {
     }
   };
 
-  const runOfficerVerify = async () => {
-    const tok = officerTokenInput.trim();
-    if (!tok) {
-      pushLog('Officer Verify', 'FAIL', 'Enter an officer token.');
-      return;
-    }
-    setBusy('officer');
-    try {
-      const res = await client.verifyOfficerToken(tok);
-      setOfficerSession({ officerId: res.data.officer_id, officerToken: tok });
-      setOfficerId(res.data.officer_id);
-      setOfficerTokenInput('');
-      pushLog('Officer Verify', 'PASS', `Session active for officer_id=${res.data.officer_id} (memory-only).`);
-      const modStatus = await client.getModuleStatus('operations');
-      pushLog(
-        'Operations Flags (Officer)',
-        'INFO',
-        `E03=${String(modStatus.data.flags.E03)} E04=${String(modStatus.data.flags.E04)} E05=${String(modStatus.data.flags.E05)}`
-      );
-    } catch (err) {
-      pushLog('Officer Verify', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runOfficerLogout = () => {
-    clearOfficerSession();
-    setOfficerId(null);
-    setEvidencePreviewUrl(null);
-    pushLog('Officer Logout', 'PASS', 'Cleared session-scoped officer credentials.');
-  };
-
   const handleAudioPick = async (file: File | undefined) => {
     if (!file) return;
     setBusy('audio');
@@ -346,69 +297,6 @@ export function App() {
       pushLog('Audio Upload (POST /api/intake)', 'PASS', `HTTP ${res.status} model=${res.data.model}`);
     } catch (err) {
       pushLog('Audio Upload (POST /api/intake)', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handlePairedPhotoUpload = async () => {
-    if (!beforePhotoFile || !afterPhotoFile || !lastGrievanceId) {
-      pushLog(
-        'Evidence Upload (E04)',
-        'FAIL',
-        'Select both before_photo and after_photo and enter a grievance ID first.'
-      );
-      return;
-    }
-    setBusy('photo');
-    try {
-      const res = await client.uploadEvidencePhotos({
-        grievanceId: lastGrievanceId,
-        workNote: 'M1 synthetic paired before_after multipart upload verification',
-        evidenceMode: 'before_after',
-        beforePhoto: {
-          blob: beforePhotoFile,
-          fileName: beforePhotoFile.name || 'before.png',
-          contentType: beforePhotoFile.type || 'image/png',
-        },
-        afterPhoto: {
-          blob: afterPhotoFile,
-          fileName: afterPhotoFile.name || 'after.png',
-          contentType: afterPhotoFile.type || 'image/png',
-        },
-      });
-      setLastSubmissionId(res.data.submission_id);
-      const hasPhotos = Boolean(res.data.before_mime && res.data.after_mime);
-      pushLog(
-        'Evidence Upload (E04)',
-        hasPhotos ? 'PASS' : 'FAIL',
-        `HTTP ${res.status} submission_id=${res.data.submission_id} mode=${res.data.evidence_mode ?? 'unknown'} before_mime=${res.data.before_mime ?? 'null'} after_mime=${res.data.after_mime ?? 'null'}`
-      );
-    } catch (err) {
-      pushLog('Evidence Upload (E04)', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleFetchEvidencePhoto = async () => {
-    if (!lastSubmissionId) {
-      pushLog('Evidence Photo GET', 'FAIL', 'Upload an evidence photo first.');
-      return;
-    }
-    setBusy('photo-get');
-    try {
-      const res = await client.fetchEvidencePhoto(lastSubmissionId, 'before');
-      if (evidencePreviewUrl) URL.revokeObjectURL(evidencePreviewUrl);
-      const objUrl = URL.createObjectURL(res.blob);
-      setEvidencePreviewUrl(objUrl);
-      pushLog(
-        'Evidence Photo GET',
-        'PASS',
-        `HTTP ${res.status} bytes=${res.blob.size} type=${res.contentType}`
-      );
-    } catch (err) {
-      pushLog('Evidence Photo GET', 'FAIL', formatError(err));
     } finally {
       setBusy(null);
     }
@@ -611,39 +499,7 @@ export function App() {
             </div>
 
             <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
-              <h2 className="text-sm font-bold">4. Officer Auth &amp; Multipart Uploads</h2>
-              {!officerId ? (
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    aria-label="Officer token"
-                    value={officerTokenInput}
-                    onChange={(e) => setOfficerTokenInput(e.target.value)}
-                    placeholder="Officer token (session-only)"
-                    className="flex-1 rounded-xl border border-[#dce5ee] px-3 py-2 text-xs"
-                  />
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => void runOfficerVerify()}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#0f1f30] text-white text-xs font-semibold"
-                  >
-                    Verify
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between text-xs bg-[#e6f4ee] rounded-xl px-3 py-2">
-                  <span>Officer session: <strong>{officerId}</strong></span>
-                  <button
-                    type="button"
-                    onClick={runOfficerLogout}
-                    className="text-[#b42318] font-semibold"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
-
+              <h2 className="text-sm font-bold">4. Citizen Audio Upload Probe</h2>
               <div className="grid grid-cols-1 gap-2 text-xs">
                 <label className="rounded-xl border border-dashed border-[#dce5ee] p-3 block">
                   <span className="font-semibold block mb-1">Audio Upload Probe (POST /api/intake)</span>
@@ -653,50 +509,6 @@ export function App() {
                     onChange={(e) => void handleAudioPick(e.target.files?.[0])}
                   />
                 </label>
-                <div className="rounded-xl border border-dashed border-[#dce5ee] p-3 space-y-2">
-                  <span className="font-semibold block">Evidence Photo Upload Probe (E04 before_after)</span>
-                  <label className="block">
-                    <span className="text-[#5f7185] block">before_photo</span>
-                    <input
-                      aria-label="Before photo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => setBeforePhotoFile(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-[#5f7185] block">after_photo</span>
-                    <input
-                      aria-label="After photo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => setAfterPhotoFile(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    disabled={busy !== null || !beforePhotoFile || !afterPhotoFile}
-                    onClick={() => void handlePairedPhotoUpload()}
-                    className="w-full min-h-[44px] rounded-xl bg-[#1f6b56] text-white font-semibold disabled:opacity-50"
-                  >
-                    Upload Paired Evidence Photos
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy !== null || !lastSubmissionId}
-                  onClick={() => void handleFetchEvidencePhoto()}
-                  className="min-h-[44px] rounded-xl border border-[#dce5ee] font-semibold disabled:opacity-50"
-                >
-                  Fetch Uploaded Evidence Photo
-                </button>
-                {evidencePreviewUrl && (
-                  <img
-                    src={evidencePreviewUrl}
-                    alt="Verified E04 evidence"
-                    className="rounded-lg border border-[#dce5ee] max-h-40 object-contain"
-                  />
-                )}
               </div>
             </div>
 
@@ -733,8 +545,8 @@ export function App() {
             <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
               <h2 className="text-sm font-bold">Development Server Endpoint</h2>
               <p className="text-xs text-[#5f7185]">
-                Only available in dev builds. Changing destination clears the active officer session
-                and isolates saved credentials per origin.
+                Only available in dev builds. Changing destination isolates saved citizen
+                credentials per origin.
               </p>
               <input
                 aria-label="Development server URL"

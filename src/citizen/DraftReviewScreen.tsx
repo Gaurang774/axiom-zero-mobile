@@ -40,7 +40,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
 
 function formatLang(code: string): string {
   const low = (code || '').trim().toLowerCase();
-  if (!low || low === 'unknown') return '';
+  if (!low || low === 'unknown' || low === 'direct') return '';
   return LANGUAGE_LABELS[low] ?? code;
 }
 
