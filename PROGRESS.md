@@ -3,9 +3,9 @@
 ## Current State
 
 - **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
-- **Active Branch:** `feat/citizen-extensions` (branched from merged `develop` `5b15d8f`, PR open into `develop`)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5.1 (`f7d3bf6`), **M5.2 E01 Dynamic Intake Schema, Citizen Supplement & Extension Guardrails** (`feat/citizen-extensions`)
-- **Next Step:** Review & merge the **M5 PR** (`feat/citizen-extensions` → `develop`), then proceed to **M6 — Mobile Optimization**. Do **not** merge or start M6 yet.
+- **Active Branch:** `feat/mobile-polish` (branched from merged `develop` `09ba927`, M6.1 UX Audit complete — zero UI changes yet)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5 (`09ba927` — PR #5 merged with E05 capability-probe safety fix `7f07ed9`), **M6.1 UX Audit** (`docs/M6_UX_AUDIT.md`)
+- **Next Step:** Review **`docs/M6_UX_AUDIT.md`** and approve **M6.2** (P1 typography, splash, localization & layout fixes) before making visual edits. Do **not** merge `feat/mobile-polish` or start M6.2 yet.
 
 ## Phase Summary (M0–M8)
 
@@ -20,7 +20,8 @@
 | M3.4 | `develop` (`5b15d8f`) | `DONE` | PR #3 merged into `develop` (`5b15d8f`): My Tickets, Ticket Detail, Confirm & Dispute/Reopen via `allowed_citizen_transitions`, 409 & timeout reconciliation, 30+ ticket newest-first pagination, Back-overlay ref fix, citizen-only cleanup (`ADR-016`) |
 | M4 | — | `OUT_OF_SCOPE` | Officer console (`O01–O13`) remains exclusively on the existing website (`ADR-016`). No `feat/officer` branch. |
 | M5.1 | `feat/citizen-extensions` (`f7d3bf6`) | `DONE` | **E05 Offline Resilience & `C12` Access Recovery:** approved & verified on `CPH2661` (`GRV-00801`) |
-| M5.2 | `feat/citizen-extensions` | `DONE_IN_PR` | **E01 Dynamic Intake Schema & Citizen Supplement + E02–E07 Guardrails:** `getIntakeSchema` + `submitTicketSupplement`, reusable `DynamicIntakeForm` (`text`/`integer`/`boolean`/`enum`/safe unknown), `TicketSupplementSheet` (`Add details` on assigned tickets), `missing_fields` gap honesty, partial/invalid HTTP `200` handling, M5.1 manual-send wording & E05 mismatch guard, `BottomSheet` `onCloseRef` focus fix, 82/82 tests, `CPH2661` E01+E05 E2E verified (`GRV-00802`) |
+| M5.2 | `develop` (`09ba927`) | `DONE` | PR #5 merged into `develop` (`09ba927`, incl. `7f07ed9` backend E05 capability-probe safety fix; 83/83 tests PASS, isolated `E05=OFF` drop-after-commit verified `grievances=801, work_orders=1`) |
+| M6.1 | `feat/mobile-polish` | `DONE_FOR_REVIEW` | Comprehensive citizen UX audit ONLY (`docs/M6_UX_AUDIT.md`): 30-state `CPH2661` screenshot inventory (incl. `font_scale 1.3×`), 7 personas, measured taps per task, 20 P1–P3 findings (caught broken MR `अॅ` dotted circle, blank launch frame, clipped bottom CTAs, English badges in MR/HI), proposed M6.2–M6.4 roadmap |
 | M6–M8 | — | `TODO` | Mobile polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
