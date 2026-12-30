@@ -22,6 +22,7 @@ import type {
 } from './types';
 import { isReplayResponse } from './types';
 import {
+  getPendingSubmission,
   getTicketToken,
   savePendingSubmission,
   saveTicketToken,
@@ -443,6 +444,7 @@ export class AxiomApiClient {
     options?: {
       idempotencyKey?: string;
       recoveryNonce?: string;
+      createdAt?: string;
       retry?: boolean;
       e05Enabled?: boolean;
       timeoutMs?: number;
@@ -475,14 +477,25 @@ export class AxiomApiClient {
         }
       : { ...payload };
 
+    const nowIso = new Date().toISOString();
+    let createdAt = options?.createdAt ?? nowIso;
+
     // Persist submission credentials BEFORE sending when E05 is enabled so lost replies can be recovered.
     if (e05Enabled) {
+      const existing = await getPendingSubmission(this.baseUrl, idempotencyKey).catch(() => null);
+      if (existing?.createdAt) {
+        createdAt = existing.createdAt;
+      }
       await savePendingSubmission(this.baseUrl, {
         idempotencyKey,
         recoveryNonce,
         payload: requestBody,
-        createdAt: new Date().toISOString(),
-        status: 'PENDING_SEND',
+        origin: this.baseUrl,
+        createdAt,
+        updatedAt: nowIso,
+        lastAttemptAt: nowIso,
+        status: 'IN_FLIGHT',
+        ...(existing?.grievanceId ? { grievanceId: existing.grievanceId } : {}),
       });
     }
 
@@ -503,13 +516,18 @@ export class AxiomApiClient {
         let storageSaved = true;
         if (e05Enabled) {
           try {
+            const existingToken = await getTicketToken(this.baseUrl, res.data.grievance_id);
             await savePendingSubmission(this.baseUrl, {
               idempotencyKey,
               recoveryNonce,
               payload: requestBody,
-              createdAt: new Date().toISOString(),
-              status: 'CONFIRMED',
+              origin: this.baseUrl,
+              createdAt,
+              updatedAt: new Date().toISOString(),
+              lastAttemptAt: nowIso,
+              status: existingToken ? 'CONFIRMED' : 'NEEDS_RECOVERY',
               grievanceId: res.data.grievance_id,
+              lastErrorKind: '',
             });
           } catch {
             storageSaved = false;
@@ -530,20 +548,31 @@ export class AxiomApiClient {
       try {
         if (res.data.access_token) {
           await saveTicketToken(this.baseUrl, res.data.grievance_id, res.data.access_token);
-        }
-        if (e05Enabled) {
-          await savePendingSubmission(this.baseUrl, {
-            idempotencyKey,
-            recoveryNonce,
-            payload: requestBody,
-            createdAt: new Date().toISOString(),
-            status: 'CONFIRMED',
-            grievanceId: res.data.grievance_id,
-          });
+        } else {
+          storageSaved = false;
         }
       } catch {
         storageSaved = false;
         safeLog('warn', 'storage', { event: 'post_create_token_persist_failed' });
+      }
+      if (e05Enabled) {
+        try {
+          await savePendingSubmission(this.baseUrl, {
+            idempotencyKey,
+            recoveryNonce,
+            payload: requestBody,
+            origin: this.baseUrl,
+            createdAt,
+            updatedAt: new Date().toISOString(),
+            lastAttemptAt: nowIso,
+            status: storageSaved ? 'CONFIRMED' : 'NEEDS_RECOVERY',
+            grievanceId: res.data.grievance_id,
+            ...(!storageSaved ? { lastErrorKind: 'storage_failed' } : {}),
+          });
+        } catch {
+          storageSaved = false;
+          safeLog('warn', 'storage', { event: 'post_create_pending_update_failed' });
+        }
       }
       return {
         status: res.status,
@@ -556,13 +585,30 @@ export class AxiomApiClient {
     } catch (err) {
       if (e05Enabled) {
         try {
+          const updatedAt = new Date().toISOString();
           if (err instanceof ApiError && err.status === 409) {
             await savePendingSubmission(this.baseUrl, {
               idempotencyKey,
               recoveryNonce,
               payload: requestBody,
-              createdAt: new Date().toISOString(),
+              origin: this.baseUrl,
+              createdAt,
+              updatedAt,
+              lastAttemptAt: nowIso,
               status: 'CONFLICT',
+              lastErrorKind: 'conflict',
+            });
+          } else if (err instanceof ApiError && err.kind === 'offline') {
+            await savePendingSubmission(this.baseUrl, {
+              idempotencyKey,
+              recoveryNonce,
+              payload: requestBody,
+              origin: this.baseUrl,
+              createdAt,
+              updatedAt,
+              lastAttemptAt: nowIso,
+              status: options?.retry ? 'UNCERTAIN' : 'WAITING_CONNECTIVITY',
+              lastErrorKind: 'offline',
             });
           } else {
             // Uncertain outcome (network drop / timeout / 5xx) — preserve key & nonce honestly.
@@ -570,8 +616,12 @@ export class AxiomApiClient {
               idempotencyKey,
               recoveryNonce,
               payload: requestBody,
-              createdAt: new Date().toISOString(),
+              origin: this.baseUrl,
+              createdAt,
+              updatedAt,
+              lastAttemptAt: nowIso,
               status: 'UNCERTAIN',
+              lastErrorKind: err instanceof ApiError ? err.kind : 'unknown',
             });
           }
         } catch {
@@ -582,8 +632,12 @@ export class AxiomApiClient {
     }
   }
 
-  async recoverTicketAccess(idempotencyKey: string, recoveryNonce: string): Promise<RecoverAccessResponse> {
-    const res = await this.request<RecoverAccessResponse>({
+  async recoverTicketAccess(
+    idempotencyKey: string,
+    recoveryNonce: string,
+    options?: { persist?: boolean; timeoutMs?: number }
+  ): Promise<RecoverAccessResponse> {
+    const req: RequestOptions = {
       method: 'POST',
       path: '/api/governance/recover',
       auth: 'public',
@@ -592,8 +646,11 @@ export class AxiomApiClient {
         idempotency_key: idempotencyKey,
         recovery_nonce: recoveryNonce,
       },
-    });
-    if (res.data.access_token && res.data.grievance_id) {
+    };
+    if (options?.timeoutMs !== undefined) req.timeoutMs = options.timeoutMs;
+    const res = await this.request<RecoverAccessResponse>(req);
+    const shouldPersist = options?.persist ?? true;
+    if (shouldPersist && res.data.access_token && res.data.grievance_id) {
       await saveTicketToken(this.baseUrl, res.data.grievance_id, res.data.access_token);
     }
     return res.data;
