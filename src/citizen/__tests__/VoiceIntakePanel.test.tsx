@@ -148,7 +148,6 @@ describe('M3.2 VoiceIntakePanel', () => {
     fireEvent.click(retryBtn);
 
     expect(await screen.findByText('Review transcript')).toBeInTheDocument();
-    expect(screen.getByText('मराठी')).toHaveTextContent('Detected language मराठी');
     expect(screen.getByDisplayValue('पाणी पुरवठा बंद आहे')).toBeInTheDocument();
     expect(screen.getByText('Water supply is stopped')).toBeInTheDocument();
     expect(uploadSpy).toHaveBeenCalledTimes(2);

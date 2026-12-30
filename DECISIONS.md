@@ -182,3 +182,8 @@
 - **Decision:** with E05 on, a first submission is sent only if the capability probe returned `supported` or `disabled`. When it returns `unknown` (server unreachable, `5xx`), nothing is sent, the draft is kept, and Submit stays available.
 - **Reason:** previously the complaint was sent anyway with `originalAttemptProtected: false`. If that also failed, the citizen was left with a record that could never be retried (ADR-019), although nothing had reached the server. Reproduced on `CPH2661`.
 - **Status:** Implemented; unit test and device check `PASS`.
+
+## ADR-023: No Complaint Language Setting
+- **Decision:** citizens write or speak in any language and are never asked which. The complaint language selector (`UX-18`, ADR-020) and the detected-language labels are removed. The interface language setting stays. Complaints prepared without the backend's AI are sent with `language: "unknown"`.
+- **Reason:** the selector never reached the backend, which detects and translates by itself. Gujarati, Tamil, Bengali, Urdu, Spanish and Minglish text all came back as correct English, but the backend's `language` value was often wrong (Tamil as `en`), so showing it would mislead citizens.
+- **Status:** Implemented. Speech was not tested in those languages.

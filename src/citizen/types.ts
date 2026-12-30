@@ -1,5 +1,3 @@
-import type { SupportedLanguage } from '../components/ui/LanguageSelector';
-
 /** Exact verified backend limit from `src/demo_zero/web.py` (`MAX_TEXT_CHARS = 2000`). */
 export const MAX_COMPLAINT_CHARS = 2000;
 
@@ -7,14 +5,12 @@ export type CitizenTab = 'home' | 'compose' | 'tickets' | 'more';
 export type CitizenInputMode = 'voice' | 'text';
 
 export interface CitizenDraftForm {
-  complaintLanguage: SupportedLanguage;
   inputMode: CitizenInputMode;
   text: string;
   areaLandmark: string;
 }
 
 export const INITIAL_CITIZEN_DRAFT: CitizenDraftForm = {
-  complaintLanguage: 'en',
   inputMode: 'text',
   text: '',
   areaLandmark: '',

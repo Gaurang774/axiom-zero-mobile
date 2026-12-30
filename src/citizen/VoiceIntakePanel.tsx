@@ -45,19 +45,6 @@ export interface VoiceIntakePanelProps {
   onSwitchToText: () => void;
 }
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  en: 'English',
-  mr: 'मराठी',
-  hi: 'हिन्दी',
-  mixed: 'Mixed',
-};
-
-function formatDetectedLang(code: string | undefined): string {
-  if (!code) return '';
-  const low = code.trim().toLowerCase();
-  return low === 'direct' || low === 'unknown' ? '' : LANGUAGE_LABELS[low] ?? code;
-}
-
 export function VoiceIntakePanel({
   client,
   connected,
@@ -639,17 +626,7 @@ export function VoiceIntakePanel({
 
       {intakeResult && (
         <section className="rounded-[16px] bg-white border border-[#1f6b56]/30 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-[15px] font-bold text-[#0f1f30]">
-              {s.voiceTranscriptHeading}
-            </h3>
-            {formatDetectedLang(intakeResult.language) && (
-              <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full bg-[#e6f4ee] text-[#175242]">
-                <span className="sr-only">{s.voiceDetectedLangLabel} </span>
-                {formatDetectedLang(intakeResult.language)}
-              </span>
-            )}
-          </div>
+          <h3 className="text-[15px] font-bold text-[#0f1f30]">{s.voiceTranscriptHeading}</h3>
 
           <TextArea
             label={s.voiceTranscriptLabel}

@@ -1,5 +1,3 @@
-import type { SupportedLanguage } from '../components/ui/LanguageSelector';
-
 export type InterfaceLanguage = 'en' | 'mr' | 'hi';
 
 export interface CitizenStrings {
@@ -25,8 +23,7 @@ export interface CitizenStrings {
   emptyTicketsDesc: string;
   emptyTicketsAction: string;
   composeTitle: string;
-  complaintLangLabel: string;
-  mixedLangLabel: string;
+  anyLanguageHint: string;
   tabVoice: string;
   tabText: string;
   voiceIdleTitle: string;
@@ -78,7 +75,6 @@ export interface CitizenStrings {
   voiceTranscribeFailedErr: string;
   voiceTranscriptHeading: string;
   voiceTranscriptLabel: string;
-  voiceDetectedLangLabel: string;
   voiceNormalizedLabel: string;
   voiceUseTranscriptBtn: string;
   voiceContinueToReviewBtn: string;
@@ -393,8 +389,7 @@ const EN: CitizenStrings = {
   emptyTicketsDesc: 'Complaints submitted from this device will appear here for easy tracking.',
   emptyTicketsAction: 'New Complaint',
   composeTitle: 'New Complaint',
-  complaintLangLabel: 'Complaint language',
-  mixedLangLabel: 'Mixed',
+  anyLanguageHint: 'Write or speak in any language. We translate it automatically.',
   tabVoice: 'Voice',
   tabText: 'Text',
   voiceIdleTitle: 'Speak your complaint',
@@ -446,7 +441,6 @@ const EN: CitizenStrings = {
   voiceTranscribeFailedErr: 'Could not transcribe right now. Your recording is kept safely on this device.',
   voiceTranscriptHeading: 'Review transcript',
   voiceTranscriptLabel: 'Recognized complaint text',
-  voiceDetectedLangLabel: 'Detected language',
   voiceNormalizedLabel: 'English summary',
   voiceUseTranscriptBtn: 'Use this text in complaint',
   voiceContinueToReviewBtn: 'Continue to review',
@@ -609,7 +603,7 @@ const EN: CitizenStrings = {
   retryBtn: 'Try again',
   moreTitle: 'More',
   appLangLabel: 'App language',
-  appLangHelper: 'Changes interface text. Complaint language can be chosen separately.',
+  appLangHelper: 'Changes interface text only. You can write or speak complaints in any language.',
   storageSecureLabel: 'Saved securely on this device.',
   storageMemoryTitle: 'Temporary memory mode',
   storageMemoryDesc:
@@ -764,8 +758,7 @@ const MR: CitizenStrings = {
   emptyTicketsDesc: 'या उपकरणावरून नोंदवलेल्या तक्रारी येथे दिसतील.',
   emptyTicketsAction: 'नवीन तक्रार',
   composeTitle: 'नवीन तक्रार',
-  complaintLangLabel: 'तक्रारीची भाषा',
-  mixedLangLabel: 'मिश्र',
+  anyLanguageHint: 'कोणत्याही भाषेत लिहा किंवा बोला. भाषांतर आपोआप होते.',
   tabVoice: 'आवाज',
   tabText: 'मजकूर',
   voiceIdleTitle: 'तुमची तक्रार बोला',
@@ -817,7 +810,6 @@ const MR: CitizenStrings = {
   voiceTranscribeFailedErr: 'सध्या रूपांतरण करता आले नाही. तुमचे रेकॉर्डिंग या उपकरणावर सुरक्षित आहे.',
   voiceTranscriptHeading: 'मजकूर तपासा',
   voiceTranscriptLabel: 'ओळखलेला तक्रार मजकूर',
-  voiceDetectedLangLabel: 'ओळखलेली भाषा',
   voiceNormalizedLabel: 'इंग्रजी सारांश',
   voiceUseTranscriptBtn: 'हा मजकूर तक्रारीत वापरा',
   voiceContinueToReviewBtn: 'तपासणीसाठी पुढे जा',
@@ -980,7 +972,7 @@ const MR: CitizenStrings = {
   retryBtn: 'पुन्हा प्रयत्न करा',
   moreTitle: 'अधिक',
   appLangLabel: 'ॲपची भाषा',
-  appLangHelper: 'फक्त ॲपची भाषा बदलते. तक्रारीची भाषा वेगळी निवडता येते.',
+  appLangHelper: 'फक्त ॲपची भाषा बदलते. तक्रार कोणत्याही भाषेत करता येते.',
   storageSecureLabel: 'या उपकरणावर सुरक्षितपणे जतन केले आहे.',
   storageMemoryTitle: 'तात्पुरती मेमरी स्थिती',
   storageMemoryDesc:
@@ -1135,8 +1127,7 @@ const HI: CitizenStrings = {
   emptyTicketsDesc: 'इस डिवाइस से दर्ज की गई शिकायतें यहाँ दिखाई देंगी।',
   emptyTicketsAction: 'नई शिकायत',
   composeTitle: 'नई शिकायत',
-  complaintLangLabel: 'शिकायत की भाषा',
-  mixedLangLabel: 'मिश्रित',
+  anyLanguageHint: 'किसी भी भाषा में लिखें या बोलें। अनुवाद अपने आप हो जाता है।',
   tabVoice: 'आवाज़',
   tabText: 'लिखें',
   voiceIdleTitle: 'अपनी शिकायत बोलें',
@@ -1188,7 +1179,6 @@ const HI: CitizenStrings = {
   voiceTranscribeFailedErr: 'अभी रूपांतरण नहीं हो सका। आपकी रिकॉर्डिंग इस डिवाइस पर सुरक्षित है।',
   voiceTranscriptHeading: 'पाठ जांचें',
   voiceTranscriptLabel: 'पहचाना गया शिकायत पाठ',
-  voiceDetectedLangLabel: 'पहचानी गई भाषा',
   voiceNormalizedLabel: 'अंग्रेज़ी सारांश',
   voiceUseTranscriptBtn: 'यह पाठ शिकायत में उपयोग करें',
   voiceContinueToReviewBtn: 'समीक्षा के लिए आगे बढ़ें',
@@ -1351,7 +1341,7 @@ const HI: CitizenStrings = {
   retryBtn: 'फिर से प्रयास करें',
   moreTitle: 'अधिक',
   appLangLabel: 'ऐप की भाषा',
-  appLangHelper: 'सिर्फ़ ऐप की भाषा बदलती है। शिकायत की भाषा अलग चुन सकते हैं।',
+  appLangHelper: 'सिर्फ़ ऐप की भाषा बदलती है। शिकायत किसी भी भाषा में कर सकते हैं।',
   storageSecureLabel: 'इस डिवाइस पर सुरक्षित रूप से सहेजा गया।',
   storageMemoryTitle: 'अस्थायी मेमोरी मोड',
   storageMemoryDesc:
@@ -1529,20 +1519,6 @@ export function localizePriority(rawPriority: string, strings: CitizenStrings): 
     default:
       return rawPriority;
   }
-}
-
-export function getComplaintLanguageOptions(strings: CitizenStrings): Array<{
-  code: SupportedLanguage;
-  nativeLabel: string;
-  englishLabel: string;
-  available: boolean;
-}> {
-  return [
-    { code: 'en', nativeLabel: 'English', englishLabel: 'English', available: true },
-    { code: 'mr', nativeLabel: 'मराठी', englishLabel: 'Marathi', available: true },
-    { code: 'hi', nativeLabel: 'हिन्दी', englishLabel: 'Hindi', available: true },
-    { code: 'mixed', nativeLabel: strings.mixedLangLabel, englishLabel: 'Mixed', available: true },
-  ];
 }
 
 export const INTERFACE_LANGUAGE_OPTIONS = [

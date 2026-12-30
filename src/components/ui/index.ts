@@ -15,13 +15,6 @@ export {
 } from './StatusBadge';
 export { BottomNav, type BottomNavProps, type BottomNavItem } from './BottomNav';
 export { AppHeader, type AppHeaderProps } from './AppHeader';
-export {
-  LanguageSelector,
-  DEFAULT_COMPLAINT_LANGUAGES,
-  type LanguageSelectorProps,
-  type LanguageOption,
-  type SupportedLanguage,
-} from './LanguageSelector';
 export { SearchBar, type SearchBarProps } from './SearchBar';
 export { LoadingSkeleton, type LoadingSkeletonProps } from './LoadingSkeleton';
 export { ErrorMessage, type ErrorMessageProps } from './ErrorMessage';

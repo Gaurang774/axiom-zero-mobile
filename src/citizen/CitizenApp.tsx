@@ -22,7 +22,6 @@ import {
   HomeIcon,
   Input,
   KeyboardIcon,
-  LanguageSelector,
   LoadingSkeleton,
   MenuIcon,
   MicIcon,
@@ -33,12 +32,10 @@ import {
   TicketIcon,
   type BottomNavItem,
   type LifecycleStatus,
-  type SupportedLanguage,
 } from '../components/ui';
 import {
   INTERFACE_LANGUAGE_OPTIONS,
   getCitizenStrings,
-  getComplaintLanguageOptions,
   isInterfaceLanguage,
   localizeLifecycleStatus,
   type InterfaceLanguage,
@@ -201,7 +198,6 @@ export function CitizenApp({
   const [draftHydrated, setDraftHydrated] = useState(false);
 
   const s = getCitizenStrings(interfaceLang);
-  const complaintLangOptions = getComplaintLanguageOptions(s);
   const validation = validateComplaintText(draft.text);
   const isComposeValid = validation === 'ok';
   const origin = client.getBaseUrl();
@@ -221,7 +217,6 @@ export function CitizenApp({
   const submitInFlightRef = useRef(false);
   const ticketMutationRef = useRef(false);
   const pendingActionRef = useRef(false);
-  const complaintLangTouchedRef = useRef(false);
   const selectedTicketRef = useRef<CitizenTicket | null>(selectedTicket);
   selectedTicketRef.current = selectedTicket;
   const mainRef = useRef<HTMLElement>(null);
@@ -244,10 +239,6 @@ export function CitizenApp({
     void getSavedInterfaceLanguage().then((stored) => {
       if (mounted && isInterfaceLanguage(stored)) {
         setInterfaceLang(stored);
-        // UX-18: start complaint language in interface language until manually overridden or draft hydrated.
-        if (!complaintLangTouchedRef.current) {
-          setDraft((prev) => ({ ...prev, complaintLanguage: stored }));
-        }
       }
     });
     return () => {
@@ -264,19 +255,10 @@ export function CitizenApp({
         if (!mounted) return;
         const saved = drafts.find((d) => d.draftId === ACTIVE_DRAFT_ID);
         if (saved && (saved.rawText.trim().length > 0 || (saved.locality ?? '').trim().length > 0)) {
-          complaintLangTouchedRef.current = true;
-          const validLang: SupportedLanguage =
-            saved.complaintLanguage === 'mr' ||
-            saved.complaintLanguage === 'hi' ||
-            saved.complaintLanguage === 'mixed' ||
-            saved.complaintLanguage === 'en'
-              ? saved.complaintLanguage
-              : 'en';
           setDraft((prev) => ({
             ...prev,
             text: saved.rawText,
             areaLandmark: saved.locality ?? '',
-            complaintLanguage: validLang,
           }));
         }
       })
@@ -301,7 +283,6 @@ export function CitizenApp({
           updatedAt: new Date().toISOString(),
           rawText: draft.text,
           locality: draft.areaLandmark,
-          complaintLanguage: draft.complaintLanguage,
         }).catch(() => {
           // Do not crash UI if secure storage write fails
         });
@@ -811,10 +792,6 @@ export function CitizenApp({
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
-    // UX-18: keep complaint language synced only until the user manually picks a complaint language.
-    if (!complaintLangTouchedRef.current) {
-      setDraft((prev) => ({ ...prev, complaintLanguage: next }));
-    }
     setLangSheetOpen(false);
     await saveInterfaceLanguage(next);
   };
@@ -853,7 +830,6 @@ export function CitizenApp({
     setStagedMedia([]);
     setDraft((prev) => ({
       ...INITIAL_CITIZEN_DRAFT,
-      complaintLanguage: prev.complaintLanguage,
       inputMode: prev.inputMode,
     }));
     void removeSensitiveDraft(origin, ACTIVE_DRAFT_ID).catch(() => {});
@@ -921,7 +897,7 @@ export function CitizenApp({
     if (!connected) {
       const fallback = createDirectFallbackSnapshot(
         text,
-        draft.complaintLanguage,
+        'unknown',
         effectiveLocality
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
@@ -939,7 +915,7 @@ export function CitizenApp({
       if (seq !== intakeSeqRef.current) return;
       const fallback = createDirectFallbackSnapshot(
         text,
-        draft.complaintLanguage,
+        'unknown',
         effectiveLocality
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote, effectiveLocality);
@@ -963,7 +939,7 @@ export function CitizenApp({
     if (!connected) {
       const fallback = createDirectFallbackSnapshot(
         draft.text,
-        draft.complaintLanguage,
+        'unknown',
         draft.areaLandmark
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote);
@@ -982,7 +958,7 @@ export function CitizenApp({
       // Do not fabricate normalization or fake summary; proceed honestly with citizen's original text.
       const fallback = createDirectFallbackSnapshot(
         draft.text,
-        draft.complaintLanguage,
+        'unknown',
         draft.areaLandmark
       );
       openReviewWithSnapshot(fallback, s.intakeFallbackNote);
@@ -1548,17 +1524,7 @@ export function CitizenApp({
 
         {activeTab === 'compose' && composeStep === 'edit' && (
           <div className="space-y-5">
-            <LanguageSelector
-              compact
-              purpose="complaint"
-              label={s.complaintLangLabel}
-              options={complaintLangOptions}
-              value={draft.complaintLanguage}
-              onChange={(lang: SupportedLanguage) => {
-                complaintLangTouchedRef.current = true;
-                setDraft((prev) => ({ ...prev, complaintLanguage: lang }));
-              }}
-            />
+            <p className="text-[13.5px] text-[#526579] leading-[1.5]">{s.anyLanguageHint}</p>
 
             <div
               role="tablist"
