@@ -186,8 +186,9 @@ export function CitizenApp({
   const [tickets, setTickets] = useState<CitizenTicket[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [ticketFetchLimit, setTicketFetchLimit] = useState(25);
-  const [ticketsError, setTicketsError] = useState<string | null>(null);
-  const [ticketsPartialWarning, setTicketsPartialWarning] = useState<string | null>(null);
+  // A code, not translated text: loading must not depend on the language, or switching it refetches every ticket.
+  const [ticketsLoadIssue, setTicketsLoadIssue] = useState<'failed' | 'partial' | null>(null);
+  const ticketsLoadSeq = useRef(0);
   const [selectedTicket, setSelectedTicket] = useState<CitizenTicket | null>(null);
   const [detailRefreshing, setDetailRefreshing] = useState(false);
   const [detailMutating, setDetailMutating] = useState(false);
@@ -198,6 +199,8 @@ export function CitizenApp({
   const [draftHydrated, setDraftHydrated] = useState(false);
 
   const s = getCitizenStrings(interfaceLang);
+  const ticketsError = ticketsLoadIssue === 'failed' ? s.ticketLoadErrorMsg : null;
+  const ticketsPartialWarning = ticketsLoadIssue === 'partial' ? s.partialTicketLoadMsg : null;
   const validation = validateComplaintText(draft.text);
   const isComposeValid = validation === 'ok';
   const origin = client.getBaseUrl();
@@ -309,22 +312,20 @@ export function CitizenApp({
 
   // Load genuinely saved citizen tickets (zero synthetic records, never officer tokens).
   const loadSavedTickets = useCallback(async () => {
+    const seq = ++ticketsLoadSeq.current;
     if (savedTicketIds.length === 0) {
       setTickets([]);
-      setTicketsError(null);
-      setTicketsPartialWarning(null);
+      setTicketsLoadIssue(null);
       setTicketsLoading(false);
       return;
     }
     if (!connected) {
-      setTicketsError(s.ticketLoadErrorMsg);
-      setTicketsPartialWarning(null);
+      setTicketsLoadIssue('failed');
       setTicketsLoading(false);
       return;
     }
     setTicketsLoading(true);
-    setTicketsError(null);
-    setTicketsPartialWarning(null);
+    setTicketsLoadIssue(null);
     try {
       // Sort newest IDs first so fresh tickets never fall off the initial batch; older tokens stay untouched in storage.
       const orderedIds = sortTicketIdsNewestFirst(savedTicketIds);
@@ -332,6 +333,7 @@ export function CitizenApp({
       const settled = await Promise.allSettled(
         ids.map((id) => client.getCitizenTicket(id))
       );
+      if (seq !== ticketsLoadSeq.current) return; // A newer load owns the list.
       const loaded: CitizenTicket[] = [];
       let failedCount = 0;
       for (const r of settled) {
@@ -350,18 +352,18 @@ export function CitizenApp({
           )
         );
         if (failedCount > 0) {
-          setTicketsPartialWarning(s.partialTicketLoadMsg);
+          setTicketsLoadIssue('partial');
         }
       } else if (failedCount > 0) {
         // Preserve any previously retrieved ticket snapshot if refresh temporarily fails.
-        setTicketsError(s.ticketLoadErrorMsg);
+        setTicketsLoadIssue('failed');
       }
     } catch {
-      setTicketsError(s.ticketLoadErrorMsg);
+      if (seq === ticketsLoadSeq.current) setTicketsLoadIssue('failed');
     } finally {
-      setTicketsLoading(false);
+      if (seq === ticketsLoadSeq.current) setTicketsLoading(false);
     }
-  }, [client, connected, savedTicketIds, ticketFetchLimit, s.ticketLoadErrorMsg, s.partialTicketLoadMsg]);
+  }, [client, connected, savedTicketIds, ticketFetchLimit]);
 
   const upsertTicket = useCallback((updated: CitizenTicket) => {
     setTickets((prev) => {
@@ -1379,7 +1381,7 @@ export function CitizenApp({
                 )}
               </div>
 
-              {ticketsLoading ? (
+              {ticketsLoading && tickets.length === 0 ? (
                 <LoadingSkeleton variant="card" count={1} label={s.loadingTickets} />
               ) : (
                 <div className="space-y-2.5">

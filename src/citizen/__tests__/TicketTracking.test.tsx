@@ -170,6 +170,41 @@ describe('M3.4 ticketHelpers', () => {
     expect(screen.getByText('GRV-00902')).toBeInTheDocument();
   });
 
+  it('keeps recent activity on screen and does not refetch when the language changes', async () => {
+    const client = new AxiomApiClient({ baseUrl: 'http://127.0.0.1:5050', devMode: true });
+    const get = vi
+      .spyOn(client, 'getCitizenTicket')
+      .mockImplementation(async (id: string) => ({ status: 200, headers: {}, data: makeTicket({ grievance_id: id }) }));
+    const savedTicketIds = ['GRV-00901'];
+    render(
+      <CitizenApp client={client} connected storageMode="android-keystore" savedTicketIds={savedTicketIds} />
+    );
+    expect(await screen.findByText('GRV-00901')).toBeInTheDocument();
+    const calls = get.mock.calls.length;
+    get.mockImplementation(() => new Promise(() => {})); // A reload now would never finish.
+
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'मराठी' }));
+    fireEvent.click(await within(screen.getByRole('navigation')).findByRole('button', { name: 'मुख्यपृष्ठ' }));
+
+    expect(screen.getByText('GRV-00901')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(calls);
+  });
+
+  it('shows the load error in the newly chosen language', async () => {
+    const client = new AxiomApiClient({ baseUrl: 'http://127.0.0.1:5050', devMode: true });
+    vi.spyOn(client, 'getCitizenTicket').mockRejectedValue(new ApiError({ kind: 'network', message: 'down' }));
+    const savedTicketIds = ['GRV-00901'];
+    render(
+      <CitizenApp client={client} connected storageMode="android-keystore" savedTicketIds={savedTicketIds} />
+    );
+    expect(await screen.findByText(getCitizenStrings('en').ticketLoadErrorMsg)).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'मराठी' }));
+    fireEvent.click(await within(screen.getByRole('navigation')).findByRole('button', { name: 'मुख्यपृष्ठ' }));
+    expect(screen.getByText(getCitizenStrings('mr').ticketLoadErrorMsg)).toBeInTheDocument();
+  });
+
   it('filters tickets by search query and lifecycle status', () => {
     const list = [
       makeTicket({ grievance_id: 'GRV-001', status: 'In Progress', masked_text: 'Road pothole', ai_summary: 'Road pothole' }),

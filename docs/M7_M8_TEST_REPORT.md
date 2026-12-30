@@ -60,13 +60,14 @@ Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `505
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 123 tests, 0 vulnerabilities |
+| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 125 tests, 0 vulnerabilities |
 | API lifecycle (submit, replay, `409`, recover, confirm, dispute, media, wrong token, size limit) | `PASS` | 21/21 checks |
 | Photo + video flow in desktop Chrome (compose, review, submit, ticket detail) | `PASS` | 6.7 MB photo sent as 1.6 MB; GPS EXIF confirmed removed; orientation correct |
 | Production bundle leak scan and unsigned R8 `assembleRelease` | `PASS` | 1.85 MB with Media3 (1.23 MB before) |
 | Production bundle over local HTTPS, desktop Chrome, photo + video ticket | `PASS` | Self-signed certificate, isolated backend; not a real deployment |
 | Officer `/console` renders a ticket created on the phone | `PASS` | Headless Chrome, `GRV-00806` |
-| Officer `/console` shows citizen photos and videos | `FAIL` | No UI for them on the website; API access works |
+| Officer `/console` shows citizen photos and videos | `FAIL` | Website `extensions` `1316bc7` adds a panel, but its extension loader removes it. Fix proposed in the website repository (`fix/console-citizen-media`); `PASS` on a local copy with it |
+| Switching app language keeps recent activity on screen (`CPH2661`) | `PASS` | Fixed: each switch reloaded every ticket and blanked the list |
 | PR #9 Android CI job | `FAIL` | `setup-android@v3` requests the removed `tools` package; fix committed, not yet run in CI |
 | Shared backend on `127.0.0.1:5050` | `FAIL` | Its Postgres and Qdrant hosts are unreachable from this PC; `/api/meta` returns `500` |
 | Photo capture and upload on `CPH2661` | `PASS` | `GRV-00803`; server copy has no EXIF; temporary file deleted |
