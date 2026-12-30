@@ -61,6 +61,9 @@ export function DraftReviewScreen({
   const [touched, setTouched] = useState(false);
 
   const editFlags = computeDraftEditFlags(snapshot, edits);
+  const normalize = (value: string) => value.normalize('NFC').trim().replace(/\s+/g, ' ');
+  const distinctSummary = snapshot.aiSummary &&
+    normalize(snapshot.aiSummary) !== normalize(edits.normalizedText);
   const trimmedNorm = edits.normalizedText.trim();
   const isEmpty = trimmedNorm.length === 0;
   const isTooLong = trimmedNorm.length > MAX_COMPLAINT_CHARS;
@@ -134,7 +137,7 @@ export function DraftReviewScreen({
         />
 
         {/* Summary: never show stale AI summary after edits */}
-        {!snapshot.isDirectFallback && snapshot.aiSummary && (
+        {!snapshot.isDirectFallback && snapshot.aiSummary && (editFlags.draftEdited || distinctSummary) && (
           <div className="rounded-[12px] bg-[#f4f7fa] border border-[#dce5ee] p-3 space-y-1">
             <p className="text-[12px] font-semibold text-[#526579]">
               {s.reviewSummaryLabel}

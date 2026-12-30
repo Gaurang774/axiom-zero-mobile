@@ -19,6 +19,7 @@ export interface CitizenComplaintCardProps {
   expectedResolutionPrefix?: string;
   location?: string;
   expectedResolutionDate?: string;
+  latestUpdate?: { label: string; text: string };
   derivedState?: 'triage-hold' | 'pending-sync';
   onPress?: () => void;
 }
@@ -35,6 +36,7 @@ export function CitizenComplaintCard({
   expectedResolutionPrefix = 'Expected resolution',
   location,
   expectedResolutionDate,
+  latestUpdate,
   derivedState,
   onPress,
 }: CitizenComplaintCardProps) {
@@ -100,6 +102,11 @@ export function CitizenComplaintCard({
           )}
         </div>
       </div>
+      {latestUpdate && (
+        <p className="border-t border-[#dce5ee] pt-2 text-[13px] text-[#526579] wrap-anywhere line-clamp-2">
+          <span className="font-semibold">{latestUpdate.label}</span> · {latestUpdate.text}
+        </p>
+      )}
     </Tag>
   );
 }

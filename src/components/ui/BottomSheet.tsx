@@ -12,6 +12,7 @@ export interface BottomSheetProps {
 
 export function BottomSheet({ open, title, onClose, children, footer }: BottomSheetProps) {
   const titleId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -23,10 +24,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
     const unregister = registerOverlay(`sheet-${titleId}`, () => onCloseRef.current());
 
     const focusTimer = setTimeout(() => {
-      const first = sheetRef.current?.querySelector<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), textarea:not([disabled])'
-      );
-      first?.focus();
+      headingRef.current?.focus({ preventScroll: true });
     }, 0);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -44,7 +42,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
         if (focusable.length === 0) return;
         const first = focusable[0]!;
         const last = focusable[focusable.length - 1]!;
-        if (e.shiftKey && document.activeElement === first) {
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === headingRef.current)) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -83,7 +81,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
           <span className="w-10 h-1 rounded-full bg-[#c1cedc]" />
         </div>
         <div className="px-4 pb-3 pt-1 flex items-center justify-between gap-2 border-b border-[#dce5ee]">
-          <h2 id={titleId} className="text-[17px] font-bold text-[#0f1f30] leading-[1.4]">
+          <h2 ref={headingRef} tabIndex={-1} id={titleId} className="text-[17px] font-bold text-[#0f1f30] leading-[1.4]">
             {title}
           </h2>
           <button

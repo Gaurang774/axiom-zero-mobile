@@ -33,6 +33,8 @@ export interface CitizenStrings {
   voiceIdleSubtitle: string;
   voiceRecordBtn: string;
   voiceRecordingLabel: string;
+  voiceRecordingHint: string;
+  aiEstimateLabel: string;
   voiceStopBtn: string;
   voiceReadyTitle: string;
   voicePlayAria: string;
@@ -369,6 +371,8 @@ const EN: CitizenStrings = {
   voiceIdleSubtitle: 'Up to 2 minutes. Press Record to start.',
   voiceRecordBtn: 'Record',
   voiceRecordingLabel: 'Recording...',
+  voiceRecordingHint: 'Mention what happened and the nearest landmark.',
+  aiEstimateLabel: 'AI estimate',
   voiceStopBtn: 'Stop',
   voiceReadyTitle: 'Voice note ready',
   voicePlayAria: 'Play recording',
@@ -390,7 +394,7 @@ const EN: CitizenStrings = {
   voiceTranscribeBtn: 'Transcribe voice note',
   voiceTranscribingLabel: 'Transcribing your voice note...',
   voiceCancelBtn: 'Cancel',
-  voiceRetryBtn: 'Retry safely',
+  voiceRetryBtn: 'Try transcription again',
   voiceMicRationaleTitle: 'Microphone access needed',
   voiceMicRationaleDesc: 'AXIOM ZERO uses your microphone only while you record a complaint.',
   voiceAllowMicBtn: 'Allow microphone',
@@ -433,7 +437,7 @@ const EN: CitizenStrings = {
   reviewTalukaLabel: 'Taluka (optional)',
   reviewTalukaPlaceholder: 'e.g. Haveli, Pune',
   reviewLocalityLabel: 'Area or landmark (optional)',
-  reviewLocalityPlaceholder: 'e.g. Station Road, near Bus Stand',
+  reviewLocalityPlaceholder: 'e.g. Station Road',
   reviewMissingTitle: 'Helpful details missing',
   reviewMissingLocation: 'Adding an area or landmark helps the department locate the issue faster.',
   reviewMissingTranslation: 'Automatic translation was unavailable. Please review your complaint text before submitting.',
@@ -473,7 +477,7 @@ const EN: CitizenStrings = {
   descriptionEmptyError: 'Please enter a description of your complaint.',
   descriptionTooLongError: 'Please keep your complaint within 2000 characters.',
   areaLabel: 'Area or landmark (optional)',
-  areaPlaceholder: 'e.g. Station Road, near Bus Stand',
+  areaPlaceholder: 'e.g. Station Road',
   continueBtn: 'Continue',
   draftReadyTitle: 'Draft checked',
   draftReadyMessage:
@@ -492,7 +496,7 @@ const EN: CitizenStrings = {
   ticketsSearchPlaceholder: 'Search tickets',
   ticketsFilterAll: 'All',
   ticketsFilterActive: 'In progress',
-  ticketsFilterConfirm: 'Confirm',
+  ticketsFilterConfirm: 'Action needed',
   ticketsFilterResolved: 'Resolved',
   ticketsFilterClosed: 'Closed',
   ticketsNoMatchesTitle: 'No matching tickets',
@@ -578,8 +582,7 @@ const EN: CitizenStrings = {
   storageMemoryDesc:
     'Secure device storage is unavailable in this environment. Saved items clear when the app closes.',
   privacyCardTitle: 'Privacy & safety',
-  privacyCardDesc:
-    'Complaint details are screened for personal information before processing. Access tokens are never shown in logs.',
+  privacyCardDesc: 'Anyone who can unlock this phone may see your saved complaints. Keep your ticket access details private.',
   backLabel: 'Go back',
   closeLabel: 'Close',
   langSheetTitle: 'App language',
@@ -709,6 +712,8 @@ const MR: CitizenStrings = {
   voiceIdleSubtitle: 'कमाल २ मिनिटे. सुरू करण्यासाठी रेकॉर्ड दाबा.',
   voiceRecordBtn: 'रेकॉर्ड',
   voiceRecordingLabel: 'रेकॉर्डिंग सुरू आहे...',
+  voiceRecordingHint: 'काय घडले आणि जवळची ओळखीची खूण सांगा.',
+  aiEstimateLabel: 'एआयचा अंदाज',
   voiceStopBtn: 'थांबवा',
   voiceReadyTitle: 'आवाज संदेश तयार आहे',
   voicePlayAria: 'रेकॉर्डिंग ऐका',
@@ -730,7 +735,7 @@ const MR: CitizenStrings = {
   voiceTranscribeBtn: 'आवाज मजकुरात रूपांतरित करा',
   voiceTranscribingLabel: 'तुमच्या आवाजाचे मजकुरात रूपांतर सुरू आहे...',
   voiceCancelBtn: 'रद्द करा',
-  voiceRetryBtn: 'सुरक्षितपणे पुन्हा प्रयत्न करा',
+  voiceRetryBtn: 'पुन्हा मजकूर तयार करा',
   voiceMicRationaleTitle: 'मायक्रोफोन परवानगी आवश्यक आहे',
   voiceMicRationaleDesc: 'तुम्ही तक्रार रेकॉर्ड करत असतानाच AXIOM ZERO मायक्रोफोन वापरते.',
   voiceAllowMicBtn: 'मायक्रोफोन परवानगी द्या',
@@ -773,7 +778,7 @@ const MR: CitizenStrings = {
   reviewTalukaLabel: 'तालुका (ऐच्छिक)',
   reviewTalukaPlaceholder: 'उदा. हवेली, पुणे',
   reviewLocalityLabel: 'परिसर किंवा खूण (ऐच्छिक)',
-  reviewLocalityPlaceholder: 'उदा. स्टेशन रोड, बस स्थानकाजवळ',
+  reviewLocalityPlaceholder: 'उदा. स्टेशन रोड',
   reviewMissingTitle: 'काही उपयुक्त माहिती अपूर्ण आहे',
   reviewMissingLocation: 'परिसर किंवा खूण जोडल्यास विभागाला समस्या लवकर सापडेल.',
   reviewMissingTranslation: 'स्वयंचलित भाषांतर उपलब्ध नव्हते. कृपया सबमिट करण्यापूर्वी मजकूर तपासा.',
@@ -813,7 +818,7 @@ const MR: CitizenStrings = {
   descriptionEmptyError: 'कृपया तक्रारीचा तपशील लिहा.',
   descriptionTooLongError: 'कृपया तक्रार 2000 अक्षरांपेक्षा कमी ठेवा.',
   areaLabel: 'परिसर किंवा खूण (ऐच्छिक)',
-  areaPlaceholder: 'उदा. स्टेशन रोड, बस स्थानकाजवळ',
+  areaPlaceholder: 'उदा. स्टेशन रोड',
   continueBtn: 'पुढे जा',
   draftReadyTitle: 'मसुदा तपासला आहे',
   draftReadyMessage:
@@ -918,8 +923,7 @@ const MR: CitizenStrings = {
   storageMemoryDesc:
     'येथे सुरक्षित स्टोरेज उपलब्ध नाही. ॲप बंद केल्यावर जतन माहिती साफ होते.',
   privacyCardTitle: 'गोपनीयता आणि सुरक्षितता',
-  privacyCardDesc:
-    'प्रक्रिया करण्यापूर्वी वैयक्तिक माहिती तपासली जाते. ॲक्सेस टोकन्स लॉगमध्ये कधीही दाखवले जात नाहीत.',
+  privacyCardDesc: 'तुमचा फोन उघडू शकणाऱ्या व्यक्तीला जतन केलेल्या तक्रारी दिसू शकतात. तक्रार पाहण्यासाठी लागणारी खाजगी माहिती कोणालाही देऊ नका.',
   backLabel: 'मागे जा',
   closeLabel: 'बंद करा',
   langSheetTitle: 'ॲपची भाषा',
@@ -1049,6 +1053,8 @@ const HI: CitizenStrings = {
   voiceIdleSubtitle: 'अधिकतम २ मिनट। शुरू करने के लिए रिकॉर्ड दबाएं।',
   voiceRecordBtn: 'रिकॉर्ड',
   voiceRecordingLabel: 'रिकॉर्डिंग जारी है...',
+  voiceRecordingHint: 'बताएँ कि क्या हुआ और पास में कौन सी जगह है।',
+  aiEstimateLabel: 'एआई का अनुमान',
   voiceStopBtn: 'रोकें',
   voiceReadyTitle: 'वॉइस नोट तैयार है',
   voicePlayAria: 'रिकॉर्डिंग सुनें',
@@ -1070,7 +1076,7 @@ const HI: CitizenStrings = {
   voiceTranscribeBtn: 'आवाज़ को पाठ में बदलें',
   voiceTranscribingLabel: 'आपकी आवाज़ को पाठ में बदला जा रहा है...',
   voiceCancelBtn: 'रद्द करें',
-  voiceRetryBtn: 'सुरक्षित रूप से पुनः प्रयास करें',
+  voiceRetryBtn: 'फिर से टेक्स्ट बनाएँ',
   voiceMicRationaleTitle: 'माइक्रोफ़ोन अनुमति आवश्यक है',
   voiceMicRationaleDesc: 'AXIOM ZERO केवल शिकायत रिकॉर्ड करते समय माइक्रोफ़ोन का उपयोग करता है।',
   voiceAllowMicBtn: 'माइक्रोफ़ोन की अनुमति दें',
@@ -1113,7 +1119,7 @@ const HI: CitizenStrings = {
   reviewTalukaLabel: 'तालुका (वैकल्पिक)',
   reviewTalukaPlaceholder: 'उदा. हवेली, पुणे',
   reviewLocalityLabel: 'क्षेत्र या पहचान (वैकल्पिक)',
-  reviewLocalityPlaceholder: 'उदा. स्टेशन रोड, बस स्टैंड के पास',
+  reviewLocalityPlaceholder: 'उदा. स्टेशन रोड',
   reviewMissingTitle: 'कुछ उपयोगी जानकारी अधूरी है',
   reviewMissingLocation: 'क्षेत्र या पहचान जोड़ने से विभाग को समस्या जल्दी मिलती है।',
   reviewMissingTranslation: 'स्वचालित अनुवाद उपलब्ध नहीं था। कृपया जमा करने से पहले पाठ जांच लें।',
@@ -1153,7 +1159,7 @@ const HI: CitizenStrings = {
   descriptionEmptyError: 'कृपया अपनी शिकायत का विवरण लिखें।',
   descriptionTooLongError: 'कृपया शिकायत 2000 अक्षरों के भीतर रखें।',
   areaLabel: 'क्षेत्र या पहचान (वैकल्पिक)',
-  areaPlaceholder: 'उदा. स्टेशन रोड, बस स्टैंड के पास',
+  areaPlaceholder: 'उदा. स्टेशन रोड',
   continueBtn: 'आगे बढ़ें',
   draftReadyTitle: 'मसौदा जांचा गया',
   draftReadyMessage:
@@ -1258,8 +1264,7 @@ const HI: CitizenStrings = {
   storageMemoryDesc:
     'इस परिवेश में सुरक्षित स्टोरेज उपलब्ध नहीं है। ऐप बंद होने पर सहेजी गई जानकारी हट जाती है।',
   privacyCardTitle: 'गोपनीयता और सुरक्षा',
-  privacyCardDesc:
-    'प्रक्रिया से पहले व्यक्तिगत जानकारी जांची जाती है। एक्सेस टोकन कभी लॉग में नहीं दिखाए जाते।',
+  privacyCardDesc: 'जो भी आपका फ़ोन अनलॉक कर सकता है, वह आपकी सहेजी गई शिकायतें देख सकता है। शिकायत देखने के लिए ज़रूरी निजी जानकारी किसी को न दें।',
   backLabel: 'पीछे जाएं',
   closeLabel: 'बंद करें',
   langSheetTitle: 'ऐप की भाषा',

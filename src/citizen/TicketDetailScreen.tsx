@@ -19,7 +19,7 @@ import {
   type InterfaceLanguage,
 } from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
-import { buildCitizenTimeline, getCitizenAllowedActions } from './ticketHelpers';
+import { buildCitizenTimeline, displayUpdate, getCitizenAllowedActions } from './ticketHelpers';
 import { TicketSupplementSheet } from './TicketSupplementSheet';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
@@ -196,7 +196,7 @@ export function TicketDetailScreen({
           </h2>
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5">
             <Button
-              variant="primary"
+              variant="outline"
               size="lg"
               fullWidth
               loading={mutating}
@@ -206,7 +206,7 @@ export function TicketDetailScreen({
               {s.detailResolutionYesBtn}
             </Button>
             <Button
-              variant="danger-outline"
+              variant="outline"
               size="lg"
               fullWidth
               disabled={busy || !connected}
@@ -285,7 +285,7 @@ export function TicketDetailScreen({
               {s.resultResponseLabel}
             </p>
             <p className="text-[14px] text-[#0f1f30] leading-[1.5] wrap-anywhere">
-              {ticket.resolution_text}
+              {displayUpdate(ticket.resolution_text, s)}
             </p>
           </div>
         )}
