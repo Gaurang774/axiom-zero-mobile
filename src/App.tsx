@@ -3,7 +3,6 @@ import { Capacitor } from '@capacitor/core';
 import { AxiomApiClient } from './api/client';
 import { ApiError } from './api/errors';
 import { getCurrentNetworkState, subscribeNetworkState, type NetworkState } from './api/network';
-import { isReplayResponse, type CitizenTicket, type MetaResponse } from './api/types';
 import {
   DEV_EMULATOR_DEFAULT_URL,
   DEV_USB_DEFAULT_URL,
@@ -12,11 +11,6 @@ import {
   validateEndpointUrl,
 } from './config/env';
 import { CitizenApp } from './citizen/CitizenApp';
-import { ComponentShowcase } from './showcase/ComponentShowcase';
-import {
-  FullScreenPreview,
-  type FullScreenPreviewId,
-} from './showcase/FullScreenPreviews';
 import {
   bindAndroidBackButton,
   popRoute,
@@ -32,13 +26,6 @@ import {
   type SecureStorageBackendMode,
 } from './storage/secureStorage';
 
-interface LogEntry {
-  id: string;
-  label: string;
-  status: 'PASS' | 'FAIL' | 'INFO';
-  detail: string;
-}
-
 function formatError(err: unknown): string {
   if (err instanceof ApiError) {
     const code = err.status !== undefined ? `HTTP ${err.status}` : err.kind.toUpperCase();
@@ -53,7 +40,6 @@ export function App() {
   const isNative = Capacitor.isNativePlatform();
   const [routeStack, setRouteStack] = useState<FoundationRoute[]>(['home']);
   const currentRoute = routeStack[routeStack.length - 1] ?? 'home';
-  const [fullScreenPreview, setFullScreenPreview] = useState<FullScreenPreviewId | null>(null);
 
   const [network, setNetwork] = useState<NetworkState>({ connected: true, connectionType: 'unknown' });
   const [storageMode, setStorageMode] = useState<SecureStorageBackendMode>('memory-only');
@@ -71,32 +57,12 @@ export function App() {
     [baseUrl, extFlags]
   );
 
-  // Diagnostics state (DEV builds only)
-  const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [meta, setMeta] = useState<MetaResponse | null>(null);
-  const [counts, setCounts] = useState<{ categories: number; departments: number } | null>(null);
-  const [complaintText, setComplaintText] = useState<string>(
-    'Synthetic M1 test: street light outage near test square.'
-  );
-  const [taluka, setTaluka] = useState<string>('Test Taluka');
-  const [locality, setLocality] = useState<string>('Test Locality');
-  const [lastGrievanceId, setLastGrievanceId] = useState<string>('');
-  const [lastIdemKey, setLastIdemKey] = useState<string>('');
-  const [lastNonce, setLastNonce] = useState<string>('');
-  const [ticketView, setTicketView] = useState<CitizenTicket | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-
   const stackRef = useRef<FoundationRoute[]>(routeStack);
   stackRef.current = routeStack;
-
-  const pushLog = (label: string, status: LogEntry['status'], detail: string) => {
-    setLogs((prev) => [{ id: `${Date.now()}-${Math.random()}`, label, status, detail }, ...prev.slice(0, 24)]);
-  };
 
   const refreshStored = async (activeUrl: string) => {
     const ids = await listSavedTicketIds(activeUrl);
     setSavedTicketIds(ids);
-    if (!lastGrievanceId && ids[0]) setLastGrievanceId(ids[0]);
   };
 
   useEffect(() => {
@@ -156,9 +122,6 @@ export function App() {
       if (validated !== baseUrl) {
         // Isolate citizen credentials and cached data on origin change
         await purgeOriginState(baseUrl);
-        setTicketView(null);
-        setMeta(null);
-        setCounts(null);
       }
       await saveDevServerUrl(validated);
       setBaseUrl(validated);
@@ -170,148 +133,6 @@ export function App() {
     }
   };
 
-  const runHealthCheck = async () => {
-    setBusy('health');
-    try {
-      const [metaRes, catRes, deptRes] = await Promise.all([
-        client.getMeta(),
-        client.getCategories(),
-        client.getDepartments(),
-      ]);
-      setMeta(metaRes.data);
-      setCounts({ categories: catRes.data.items.length, departments: deptRes.data.items.length });
-      pushLog(
-        'Connectivity & Reference',
-        'PASS',
-        `backend=${metaRes.data.decision_backend}, categories=${catRes.data.items.length}, departments=${deptRes.data.items.length}`
-      );
-    } catch (err) {
-      pushLog('Connectivity & Reference', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runSubmitTest = async (opts?: { forceRetry?: boolean; forceTriageText?: boolean }) => {
-    setBusy('submit');
-    try {
-      const text = opts?.forceTriageText
-        ? 'unclear hold triage synthetic M1 test'
-        : complaintText.trim();
-      const res = await client.submitGrievanceSafe(
-        {
-          raw_text: text,
-          normalized_english: text,
-          language: 'en',
-          broad_location_taluka: taluka.trim(),
-          broad_location_locality: locality.trim(),
-          intake_model: 'm1-foundation-test',
-          intake_ms: 0,
-        },
-        opts?.forceRetry
-          ? { idempotencyKey: lastIdemKey, recoveryNonce: lastNonce, retry: true }
-          : undefined
-      );
-      setLastIdemKey(res.idempotencyKey);
-      setLastNonce(res.recoveryNonce);
-      setLastGrievanceId(res.data.grievance_id);
-      if (isReplayResponse(res.data)) {
-        pushLog(
-          'Idempotent Replay',
-          'PASS',
-          `HTTP ${res.status} REPLAYED grievance_id=${res.data.grievance_id} (no access_token returned, as expected)`
-        );
-      } else {
-        const catLabel = res.data.triage_pending
-          ? 'Under manual review (category=null)'
-          : res.data.category?.category ?? 'assigned';
-        pushLog(
-          'Submit Complaint',
-          'PASS',
-          `HTTP ${res.status} CREATED grievance_id=${res.data.grievance_id} status=${res.data.status} category=${catLabel}`
-        );
-      }
-      await refreshStored(baseUrl);
-    } catch (err) {
-      pushLog(opts?.forceRetry ? 'Idempotent Replay' : 'Submit Complaint', 'FAIL', formatError(err));
-      await refreshStored(baseUrl);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runRecoverTest = async () => {
-    if (!lastIdemKey || !lastNonce) {
-      pushLog('Recover Access', 'FAIL', 'Submit a complaint first to capture idempotency key & nonce.');
-      return;
-    }
-    setBusy('recover');
-    try {
-      const recovered = await client.recoverTicketAccess(lastIdemKey, lastNonce);
-      setLastGrievanceId(recovered.grievance_id);
-      pushLog('Recover Access (E05)', 'PASS', `Rotated ticket token stored securely for ${recovered.grievance_id}.`);
-      await refreshStored(baseUrl);
-    } catch (err) {
-      pushLog('Recover Access (E05)', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runFetchTicket = async (useInvalidToken = false) => {
-    const gid = lastGrievanceId.trim().toUpperCase();
-    if (!gid) {
-      pushLog('Ticket Retrieval', 'FAIL', 'Enter or submit a grievance ID first.');
-      return;
-    }
-    setBusy('ticket');
-    try {
-      const res = await client.getCitizenTicket(
-        gid,
-        useInvalidToken ? 'invalid-token-probe' : undefined
-      );
-      setTicketView(res.data);
-      pushLog(
-        useInvalidToken ? 'Invalid Token Rejection' : 'Ticket Retrieval',
-        useInvalidToken ? 'FAIL' : 'PASS',
-        `HTTP ${res.status} id=${res.data.grievance_id} status=${res.data.status}`
-      );
-    } catch (err) {
-      pushLog(
-        useInvalidToken ? 'Invalid Token Rejection' : 'Ticket Retrieval',
-        useInvalidToken && err instanceof ApiError && (err.status === 401 || err.status === 403)
-          ? 'PASS'
-          : 'FAIL',
-        formatError(err)
-      );
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleAudioPick = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy('audio');
-    try {
-      const res = await client.uploadIntakeAudio(file, file.name, file.type || 'audio/wav');
-      pushLog('Audio Upload (POST /api/intake)', 'PASS', `HTTP ${res.status} model=${res.data.model}`);
-    } catch (err) {
-      pushLog('Audio Upload (POST /api/intake)', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  if (import.meta.env.MODE !== 'production' && fullScreenPreview !== null) {
-    return (
-      <FullScreenPreview
-        preview={fullScreenPreview}
-        onNavigate={setFullScreenPreview}
-        onExit={() => setFullScreenPreview(null)}
-      />
-    );
-  }
-
   // Production citizen shell (default route `'home'`).
   if (currentRoute === 'home' || import.meta.env.MODE === 'production') {
     return (
@@ -322,7 +143,7 @@ export function App() {
         savedTicketIds={savedTicketIds}
         onTicketsChanged={() => void refreshStored(baseUrl)}
         {...(import.meta.env.MODE !== 'production'
-          ? { onOpenDevTool: (tool: 'diagnostics' | 'showcase' | 'settings') => navigate(tool) }
+          ? { onOpenDevTool: () => navigate('settings') }
           : {})}
       />
     );
@@ -362,182 +183,6 @@ export function App() {
           >
             <strong className="font-semibold">Storage Notice:</strong> {storageWarning}
           </div>
-        )}
-
-        {import.meta.env.MODE !== 'production' && currentRoute === 'showcase' && (
-          <ComponentShowcase onOpenFullScreen={setFullScreenPreview} />
-        )}
-
-        {import.meta.env.MODE !== 'production' && currentRoute === 'diagnostics' && (
-          <section className="space-y-4">
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">1. Backend Connectivity &amp; Reference</h2>
-                <span className="text-[11px] font-mono text-[#5f7185]">{baseUrl || 'vite-proxy'}</span>
-              </div>
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void runHealthCheck()}
-                className="w-full min-h-[44px] rounded-xl bg-[#0f1f30] text-white text-sm font-semibold disabled:opacity-60"
-              >
-                {busy === 'health' ? 'Checking...' : 'Test /api/meta, /categories, /departments'}
-              </button>
-              {meta && counts && (
-                <div className="text-xs bg-[#f4f7fa] rounded-lg p-3 space-y-1">
-                  <div>Backend: <strong>{meta.decision_backend}</strong></div>
-                  <div>Embeddings: <strong>{meta.embedding_backend}</strong></div>
-                  <div className="tabular">
-                    Categories: <strong>{counts.categories}</strong> · Departments:{' '}
-                    <strong>{counts.departments}</strong> · Seeded:{' '}
-                    <strong>{meta.seeded.history}</strong>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
-              <h2 className="text-sm font-bold">2. Submit Complaint, Replay &amp; E05 Recovery</h2>
-              <textarea
-                aria-label="Synthetic complaint text"
-                value={complaintText}
-                onChange={(e) => setComplaintText(e.target.value)}
-                rows={2}
-                className="w-full rounded-xl border border-[#dce5ee] px-3 py-2 text-sm"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  aria-label="Taluka"
-                  value={taluka}
-                  onChange={(e) => setTaluka(e.target.value)}
-                  className="rounded-xl border border-[#dce5ee] px-3 py-2 text-xs"
-                  placeholder="Taluka"
-                />
-                <input
-                  aria-label="Locality"
-                  value={locality}
-                  onChange={(e) => setLocality(e.target.value)}
-                  className="rounded-xl border border-[#dce5ee] px-3 py-2 text-xs"
-                  placeholder="Locality"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => void runSubmitTest()}
-                  className="min-h-[44px] rounded-xl bg-[#1f6b56] text-white text-xs font-semibold disabled:opacity-60"
-                >
-                  Submit Test Ticket
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => void runSubmitTest({ forceTriageText: true })}
-                  className="min-h-[44px] rounded-xl border border-[#c26d09]/40 bg-[#fef3dc] text-[#7c4605] text-xs font-semibold disabled:opacity-60"
-                >
-                  Test Triage Hold
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null || !lastIdemKey}
-                  onClick={() => void runSubmitTest({ forceRetry: true })}
-                  className="min-h-[44px] rounded-xl border border-[#dce5ee] text-xs font-semibold disabled:opacity-50"
-                >
-                  Replay Same Key
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null || !lastIdemKey}
-                  onClick={() => void runRecoverTest()}
-                  className="min-h-[44px] rounded-xl border border-[#dce5ee] text-xs font-semibold disabled:opacity-50"
-                >
-                  Recover Token (E05)
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
-              <h2 className="text-sm font-bold">3. Retrieve Saved Ticket &amp; Reject Invalid Token</h2>
-              <input
-                aria-label="Grievance ID"
-                value={lastGrievanceId}
-                onChange={(e) => setLastGrievanceId(e.target.value)}
-                placeholder="GRV-00801"
-                className="w-full rounded-xl border border-[#dce5ee] px-3 py-2 text-sm font-mono"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => void runFetchTicket(false)}
-                  className="min-h-[44px] rounded-xl bg-[#0f1f30] text-white text-xs font-semibold disabled:opacity-60"
-                >
-                  Fetch Saved Ticket
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => void runFetchTicket(true)}
-                  className="min-h-[44px] rounded-xl border border-[#b42318]/40 bg-[#fde8e8] text-[#b42318] text-xs font-semibold disabled:opacity-60"
-                >
-                  Test Invalid Token
-                </button>
-              </div>
-              {ticketView && (
-                <div className="text-xs bg-[#f4f7fa] rounded-lg p-3 space-y-1">
-                  <div className="font-mono font-bold">{ticketView.grievance_id}</div>
-                  <div>Status: <strong>{ticketView.status}</strong></div>
-                  <div>
-                    Category: <strong>{ticketView.category ?? 'Under manual review'}</strong>
-                  </div>
-                  <div>
-                    Department: <strong>{ticketView.department_name ?? 'Pending triage'}</strong>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
-              <h2 className="text-sm font-bold">4. Citizen Audio Upload Probe</h2>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                <label className="rounded-xl border border-dashed border-[#dce5ee] p-3 block">
-                  <span className="font-semibold block mb-1">Audio Upload Probe (POST /api/intake)</span>
-                  <input
-                    type="file"
-                    accept="audio/*"
-                    onChange={(e) => void handleAudioPick(e.target.files?.[0])}
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-2">
-              <h2 className="text-sm font-bold">Diagnostic Log (Redacted)</h2>
-              {logs.length === 0 ? (
-                <p className="text-xs text-[#5f7185]">No checks run yet.</p>
-              ) : (
-                <ul className="space-y-1.5 text-xs">
-                  {logs.map((entry) => (
-                    <li key={entry.id} className="rounded-lg bg-[#f4f7fa] p-2">
-                      <span
-                        className={`inline-block font-bold mr-1.5 ${
-                          entry.status === 'PASS'
-                            ? 'text-[#1f6b56]'
-                            : entry.status === 'FAIL'
-                              ? 'text-[#b42318]'
-                              : 'text-[#0f1f30]'
-                        }`}
-                      >
-                        [{entry.status}]
-                      </span>
-                      <strong>{entry.label}:</strong> {entry.detail}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
         )}
 
         {import.meta.env.MODE !== 'production' && currentRoute === 'settings' && (
@@ -614,24 +259,6 @@ export function App() {
           </button>
           {import.meta.env.MODE !== 'production' && (
             <>
-              <button
-                type="button"
-                onClick={() => navigate('showcase')}
-                className={`flex-1 min-h-[56px] text-xs font-semibold ${
-                  currentRoute === 'showcase' ? 'text-[#1f6b56]' : 'text-[#526579]'
-                }`}
-              >
-                Showcase
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('diagnostics')}
-                className={`flex-1 min-h-[56px] text-xs font-semibold ${
-                  currentRoute === 'diagnostics' ? 'text-[#1f6b56]' : 'text-[#526579]'
-                }`}
-              >
-                Diagnostics
-              </button>
               <button
                 type="button"
                 onClick={() => navigate('settings')}

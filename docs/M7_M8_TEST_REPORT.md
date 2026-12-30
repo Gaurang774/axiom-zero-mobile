@@ -60,7 +60,7 @@ Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `505
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 118 tests (12 new), 0 vulnerabilities |
+| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 120 tests (14 new), 0 vulnerabilities |
 | API lifecycle (submit, replay, `409`, recover, confirm, dispute, media, wrong token, size limit) | `PASS` | 21/21 checks |
 | Photo + video flow in desktop Chrome (compose, review, submit, ticket detail) | `PASS` | 6.7 MB photo sent as 1.6 MB; GPS EXIF confirmed removed; orientation correct |
 | Production bundle leak scan and unsigned R8 `assembleRelease` | `PASS` | 1.85 MB with Media3 (1.23 MB before) |
@@ -75,6 +75,8 @@ Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `505
 | Lost reply after the server saved the complaint, then force-stop | `PASS` | Fault-injecting proxy over USB; retry and access recovery worked, 1 row on server |
 | Force-stop while the reply is pending | `PASS` | Same method, 1 row on server |
 | Server unreachable during submit | `PASS` | Failed at first (ADR-022), passed after the fix: 0 rows while down, 1 after retry |
+| Ticket list: latest update, and tickets kept when a refresh fails | `PASS` | Fixed: the list showed the oldest update, and dropped tickets that failed to refresh |
+| Latest website code (`extensions` `ea5fdbb`) with a fresh local database | `PASS` | 21/21 API checks. With `gemini-embedding-001` on the free tier the history cannot be indexed and every complaint is held for manual triage; the local index works |
 | Pending complaints and tickets survive an app update | `PASS` | Debug build over debug build |
 | First-time microphone permission, allowed | `PASS` | |
 | Microphone permanently denied, then Settings | `NOT TESTED` | |

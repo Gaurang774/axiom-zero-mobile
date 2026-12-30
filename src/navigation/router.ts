@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { dismissTopOverlay } from './overlayStack';
 
-export type FoundationRoute = 'home' | 'showcase' | 'diagnostics' | 'settings';
+export type FoundationRoute = 'home' | 'settings';
 
 export function pushRoute(stack: FoundationRoute[], next: FoundationRoute): FoundationRoute[] {
   if (stack[stack.length - 1] === next) return stack;

@@ -120,7 +120,7 @@ export interface CitizenAppProps {
   /** Called after a confirmed submission so saved tickets reload immediately. */
   onTicketsChanged?: () => void;
   /** Optional dev-only callback slots (never passed in production builds). */
-  onOpenDevTool?: (tool: 'diagnostics' | 'showcase' | 'settings') => void;
+  onOpenDevTool?: () => void;
 }
 
 export function CitizenApp({
@@ -361,7 +361,13 @@ export function CitizenApp({
         }
       }
       if (loaded.length > 0) {
-        setTickets(loaded);
+        // Keep the last known copy of any ticket that failed to refresh, so it does not vanish from the list.
+        const loadedIds = new Set(loaded.map((t) => t.grievance_id));
+        setTickets((prev) =>
+          [...loaded, ...prev.filter((t) => ids.includes(t.grievance_id) && !loadedIds.has(t.grievance_id))].sort(
+            (a, b) => ids.indexOf(a.grievance_id) - ids.indexOf(b.grievance_id)
+          )
+        );
         if (failedCount > 0) {
           setTicketsPartialWarning(s.partialTicketLoadMsg);
         }
@@ -1872,13 +1878,7 @@ export function CitizenApp({
                   Developer Tools (Debug Build Only)
                 </h2>
                 <div className="grid grid-cols-1 gap-2">
-                  <Button variant="outline" onClick={() => onOpenDevTool('diagnostics')}>
-                    M1 Diagnostics
-                  </Button>
-                  <Button variant="outline" onClick={() => onOpenDevTool('showcase')}>
-                    M2 Component Showcase
-                  </Button>
-                  <Button variant="outline" onClick={() => onOpenDevTool('settings')}>
+                  <Button variant="outline" onClick={() => onOpenDevTool()}>
                     Dev Server Settings
                   </Button>
                 </div>

@@ -15,6 +15,7 @@ import {
   buildCitizenTimeline,
   filterCitizenTickets,
   getCitizenAllowedActions,
+  getLatestCitizenUpdate,
   sortTicketIdsNewestFirst,
 } from '../ticketHelpers';
 
@@ -126,6 +127,49 @@ describe('M3.4 ticketHelpers', () => {
     ]);
   });
 
+  it('shows the newest update when the backend lists notifications newest first', () => {
+    const s = getCitizenStrings('en');
+    const note = (id: number, message: string, created_at: string) => ({
+      notification_id: id,
+      channel: 'APP',
+      message,
+      created_at,
+    });
+    const notifications = [
+      note(2, '[GRV-00804] Transferred to Water Supply.', '2026-12-30T12:00:00+00:00'),
+      note(1, '[GRV-00804] Assigned to Public Works Department.', '2026-12-30T11:00:00+00:00'),
+    ];
+    const open = makeTicket({ status: 'In Progress', resolution_text: null, notifications });
+    expect(getLatestCitizenUpdate(open, s)).toBe('Transferred to Water Supply.');
+    expect(getLatestCitizenUpdate(makeTicket({ status: 'Closed', notifications }), s)).toBe(
+      'Leak repaired by field crew.'
+    );
+  });
+
+  it('keeps a ticket in the list when a later refresh of it fails', async () => {
+    const client = new AxiomApiClient({ baseUrl: 'http://127.0.0.1:5050', devMode: true });
+    const seen = new Set<string>();
+    vi.spyOn(client, 'getCitizenTicket').mockImplementation(async (id: string) => {
+      if (id === 'GRV-00901' && seen.has(id)) throw new ApiError({ kind: 'network', message: 'down' });
+      seen.add(id);
+      return { status: 200, headers: {}, data: makeTicket({ grievance_id: id }) };
+    });
+    render(
+      <CitizenApp
+        client={client}
+        connected
+        storageMode="android-keystore"
+        savedTicketIds={['GRV-00901', 'GRV-00902']}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /My Tickets/ }));
+    expect(await screen.findByText('GRV-00901')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText(/could not be refreshed/i)).toBeInTheDocument();
+    expect(screen.getByText('GRV-00901')).toBeInTheDocument();
+    expect(screen.getByText('GRV-00902')).toBeInTheDocument();
+  });
+
   it('filters tickets by search query and lifecycle status', () => {
     const list = [
       makeTicket({ grievance_id: 'GRV-001', status: 'In Progress', masked_text: 'Road pothole', ai_summary: 'Road pothole' }),
@@ -223,7 +267,7 @@ describe('M3.4 CitizenApp My Tickets & Ticket Detail lifecycle', () => {
     fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /My Tickets/ }));
     fireEvent.click(await screen.findByRole('tab', { name: /Action needed/ }));
     const card = (await screen.findByText('GRV-00804')).closest('button')!;
-    expect(card).toHaveTextContent('Assigned to Public Works Department.');
+    expect(card).toHaveTextContent('Leak repaired by field crew.');
     expect(card).not.toHaveTextContent('[GRV-00804]');
     fireEvent.click(card);
 

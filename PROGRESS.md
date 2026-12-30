@@ -7,7 +7,7 @@
 - **Completed Phases:** M0–M6.4 consolidated into `main` (`087be5b` via PR #7 & PR #8; all merged branches deleted). **M7/M8 Release-Readiness prep** on `feat/release-readiness`: GitHub Actions CI, env-var release signing config, `.env.production.example`, updated `README.md`, unsigned R8 APK (`1,228,629` B, SHA-256 `25C37CF0...C90A88`), and [docs/M7_M8_TEST_REPORT.md](docs/M7_M8_TEST_REPORT.md).
 - **Next Step:** Review & merge `feat/release-readiness` PR; complete human-only M7 checks (MR/HI/mixed speech STT, 30s+ handset mic soak, fresh-install permissions, browser `/console`, cellular soak) and supply production HTTPS origin + signing keystore for final signed M8 APK.
 
-- **Camera evidence (`ADR-021`, `feat/camera-media`):** photo, video and file attachments implemented; automated, API, desktop-browser and handset photo/video checks `PASS`. Also stops unprotected first submissions when the server is unreachable (`ADR-022`). See section 4 of [M7_M8_TEST_REPORT.md](docs/M7_M8_TEST_REPORT.md).
+- **Camera evidence (`ADR-021`, `feat/camera-media`):** photo, video and file attachments implemented; automated, API, desktop-browser and handset photo/video checks `PASS`. Also stops unprotected first submissions when the server is unreachable (`ADR-022`). Removed the M1 diagnostics and M2 showcase screens with their sample data; only the dev server setting remains in debug builds. See section 4 of [M7_M8_TEST_REPORT.md](docs/M7_M8_TEST_REPORT.md).
 
 ## Phase Summary (M0–M8)
 
