@@ -110,6 +110,7 @@ export interface CitizenStrings {
   reviewSubmitBtn: string;
   reviewSubmittingBtn: string;
   reviewSubmitOfflineErr: string;
+  reviewSubmitUnreachableErr: string;
   reviewSubmitTimeoutErr: string;
   reviewSubmitValidationErr: string;
   reviewSubmitConflictErr: string;
@@ -352,6 +353,7 @@ export interface CitizenStrings {
   mediaErrTooLarge: string;
   mediaErrUnsupported: string;
   mediaErrCamera: string;
+  mediaErrProcessing: string;
   mediaErrLimit: string;
   mediaOfflineNote: string;
   mediaAddLaterNote: string;
@@ -476,6 +478,7 @@ const EN: CitizenStrings = {
   reviewSubmitBtn: 'Submit complaint',
   reviewSubmittingBtn: 'Submitting complaint...',
   reviewSubmitOfflineErr: 'You are offline. Your complaint was not sent and your draft is saved.',
+  reviewSubmitUnreachableErr: 'We could not reach the service. Your complaint was not sent and your draft is saved. Please try again.',
   reviewSubmitTimeoutErr: 'We did not receive a response in time. Your complaint may already have been received. Please check My Tickets before submitting again.',
   reviewSubmitValidationErr: 'Please check your complaint text and location details, then try again.',
   reviewSubmitConflictErr: 'This submission conflicted with an earlier request. Please review your details before trying again.',
@@ -721,6 +724,7 @@ const EN: CitizenStrings = {
   mediaErrTooLarge: 'This file is larger than 10 MB. Record a shorter video or choose a smaller file.',
   mediaErrUnsupported: 'This file type is not supported. Use a JPG, PNG or WebP photo, or an MP4, MOV or WebM video.',
   mediaErrCamera: 'The camera could not be opened. You can choose a file from your phone instead.',
+  mediaErrProcessing: 'This video could not be prepared. Please record it again.',
   mediaErrLimit: 'You can add up to 5 photos or videos at a time.',
   mediaOfflineNote: 'Photos and videos cannot be saved while you are offline. Add them from My Tickets after your complaint is sent.',
   mediaAddLaterNote: 'Your photos and videos were not sent. Add them from My Tickets once this ticket opens there.',
@@ -845,6 +849,7 @@ const MR: CitizenStrings = {
   reviewSubmitBtn: 'तक्रार सबमिट करा',
   reviewSubmittingBtn: 'तक्रार पाठवत आहे...',
   reviewSubmitOfflineErr: 'इंटरनेट कनेक्शन नाही. तुमची तक्रार पाठवलेली नाही आणि मसुदा सुरक्षित आहे.',
+  reviewSubmitUnreachableErr: 'सेवेशी संपर्क झाला नाही. तुमची तक्रार पाठवलेली नाही आणि मसुदा सुरक्षित आहे. कृपया पुन्हा प्रयत्न करा.',
   reviewSubmitTimeoutErr: 'वेळेत प्रतिसाद मिळाला नाही. कदाचित तुमची तक्रार नोंदवली गेली असेल. पुन्हा पाठवण्यापूर्वी माझ्या तक्रारी तपासा.',
   reviewSubmitValidationErr: 'कृपया मजकूर आणि ठिकाणाचा तपशील तपासून पुन्हा प्रयत्न करा.',
   reviewSubmitConflictErr: 'ही विनंती पूर्वीच्या विनंतीशी जुळली नाही. कृपया तपशील तपासा.',
@@ -1090,6 +1095,7 @@ const MR: CitizenStrings = {
   mediaErrTooLarge: 'ही फाइल 10 MB पेक्षा मोठी आहे. लहान व्हिडिओ रेकॉर्ड करा किंवा लहान फाइल निवडा.',
   mediaErrUnsupported: 'हा फाइल प्रकार चालत नाही. JPG, PNG किंवा WebP फोटो, अथवा MP4, MOV किंवा WebM व्हिडिओ वापरा.',
   mediaErrCamera: 'कॅमेरा उघडता आला नाही. तुम्ही फोनमधून फाइल निवडू शकता.',
+  mediaErrProcessing: 'हा व्हिडिओ तयार करता आला नाही. कृपया पुन्हा रेकॉर्ड करा.',
   mediaErrLimit: 'एका वेळी जास्तीत जास्त 5 फोटो किंवा व्हिडिओ जोडता येतात.',
   mediaOfflineNote: 'ऑफलाइन असताना फोटो आणि व्हिडिओ जतन करता येत नाहीत. तक्रार पाठवल्यानंतर ते माझी तिकिटे मधून जोडा.',
   mediaAddLaterNote: 'तुमचे फोटो आणि व्हिडिओ पाठवले गेले नाहीत. हे तिकीट माझी तिकिटे मध्ये उघडल्यावर ते जोडा.',
@@ -1214,6 +1220,7 @@ const HI: CitizenStrings = {
   reviewSubmitBtn: 'शिकायत जमा करें',
   reviewSubmittingBtn: 'शिकायत भेजी जा रही है...',
   reviewSubmitOfflineErr: 'इंटरनेट कनेक्शन नहीं है। शिकायत भेजी नहीं गई और आपका मसौदा सुरक्षित है।',
+  reviewSubmitUnreachableErr: 'सेवा से संपर्क नहीं हो सका। शिकायत भेजी नहीं गई और आपका मसौदा सुरक्षित है। कृपया फिर से प्रयास करें।',
   reviewSubmitTimeoutErr: 'समय पर जवाब नहीं मिला। हो सकता है आपकी शिकायत दर्ज हो गई हो। दोबारा भेजने से पहले मेरी शिकायतें जांचें।',
   reviewSubmitValidationErr: 'कृपया पाठ और स्थान विवरण जांचें और फिर प्रयास करें।',
   reviewSubmitConflictErr: 'यह अनुरोध पिछले अनुरोध से टकराया। कृपया विवरण जांच लें।',
@@ -1459,6 +1466,7 @@ const HI: CitizenStrings = {
   mediaErrTooLarge: 'यह फ़ाइल 10 MB से बड़ी है। छोटा वीडियो रिकॉर्ड करें या छोटी फ़ाइल चुनें।',
   mediaErrUnsupported: 'यह फ़ाइल प्रकार समर्थित नहीं है। JPG, PNG या WebP फ़ोटो, अथवा MP4, MOV या WebM वीडियो चुनें।',
   mediaErrCamera: 'कैमरा नहीं खुल सका। आप फ़ोन से फ़ाइल चुन सकते हैं।',
+  mediaErrProcessing: 'यह वीडियो तैयार नहीं हो सका। कृपया फिर से रिकॉर्ड करें।',
   mediaErrLimit: 'एक बार में अधिकतम 5 फ़ोटो या वीडियो जोड़े जा सकते हैं।',
   mediaOfflineNote: 'ऑफ़लाइन रहने पर फ़ोटो और वीडियो सहेजे नहीं जा सकते। शिकायत भेजने के बाद उन्हें मेरे टिकट से जोड़ें।',
   mediaAddLaterNote: 'आपके फ़ोटो और वीडियो नहीं भेजे गए। यह टिकट मेरे टिकट में खुलने पर उन्हें जोड़ें।',

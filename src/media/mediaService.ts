@@ -25,7 +25,7 @@ export const PICKER_ACCEPT = 'image/*,video/*';
 const MAX_PHOTO_EDGE = 2048;
 const PHOTO_QUALITY = 0.85;
 
-export type MediaErrorCode = 'too_large' | 'unsupported' | 'camera_unavailable';
+export type MediaErrorCode = 'too_large' | 'unsupported' | 'camera_unavailable' | 'processing_failed';
 
 export class MediaError extends Error {
   readonly code: MediaErrorCode;
@@ -159,7 +159,13 @@ export async function captureWithCamera(kind: MediaKind): Promise<Blob | null> {
     });
   } catch (err) {
     const code = (err as { code?: string } | null)?.code;
-    throw new MediaError(code === 'TOO_LARGE' ? 'too_large' : 'camera_unavailable');
+    throw new MediaError(
+      code === 'TOO_LARGE'
+        ? 'too_large'
+        : code === 'PROCESSING_FAILED'
+          ? 'processing_failed'
+          : 'camera_unavailable'
+    );
   }
   if (res.cancelled || !res.base64) return null;
   const binary = atob(res.base64);

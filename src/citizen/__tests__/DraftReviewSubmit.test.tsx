@@ -331,6 +331,35 @@ describe('M3.3 CitizenApp Review & Submission workflow', () => {
     expect(await screen.findByLabelText('Describe your complaint')).toHaveValue('Road pothole issue');
   });
 
+  it('sends nothing when duplicate protection cannot be checked, and lets the citizen submit again', async () => {
+    vi.spyOn(client, 'parseIntakeText').mockRejectedValue(new ApiError({ kind: 'network', message: 'down' }));
+    const probe = vi
+      .spyOn(client, 'request')
+      .mockRejectedValueOnce(new ApiError({ kind: 'network', message: 'down' }))
+      .mockRejectedValue(
+        new ApiError({ kind: 'validation', status: 400, message: 'idempotency_key and recovery_nonce are required' })
+      );
+    const submitSpy = vi
+      .spyOn(client, 'submitGrievanceSafe')
+      .mockRejectedValue(new ApiError({ kind: 'timeout', message: 'lost reply' }));
+
+    render(<CitizenApp client={client} connected storageMode="android-keystore" savedTicketIds={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Type your complaint' }));
+    fireEvent.change(screen.getByLabelText('Describe your complaint'), { target: { value: 'Pothole' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit complaint' }));
+
+    expect(await screen.findByText(/could not reach the service/i)).toBeInTheDocument();
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    // Once the server answers, the first real send is protected, so a lost reply stays retryable.
+    fireEvent.click(screen.getByRole('button', { name: 'Submit complaint' }));
+    expect(await screen.findByRole('button', { name: 'Retry safely' })).toBeInTheDocument();
+    expect(submitSpy).toHaveBeenCalledTimes(1);
+    expect(submitSpy.mock.calls[0]?.[1]).toMatchObject({ originalAttemptProtected: true });
+  });
+
   it('handles HTTP 200 E05 replay without expecting a new access_token', async () => {
     vi.spyOn(client, 'parseIntakeText').mockResolvedValueOnce({
       status: 200,

@@ -36,6 +36,11 @@ public class AxiomCameraPlugin extends Plugin {
     private static final String MEDIA_DIR_NAME = "axiom_media";
     /** Photos are downscaled in the WebView afterwards, so originals may exceed the upload limit. */
     private static final long MAX_PHOTO_SOURCE_BYTES = 40L * 1024 * 1024;
+    /** Camera apps record at far higher quality than the upload limit allows; videos are compressed here. */
+    private static final long MAX_VIDEO_SOURCE_BYTES = 500L * 1024 * 1024;
+
+    /** Read with getInt: PluginCall.getLong ignores JS numbers that fit in an int and returns its default. */
+    private static final int DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024 - 64 * 1024;
 
     private File activeFile;
 
@@ -80,8 +85,7 @@ public class AxiomCameraPlugin extends Plugin {
             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
             intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (video) {
-                // Camera apps may ignore these hints, so the size is checked again on return.
-                intent.putExtra(MediaStore.EXTRA_SIZE_LIMIT, call.getLong("maxBytes", 0L));
+                // Camera apps may ignore this hint, so compression also trims to the same length.
                 intent.putExtra(MediaStore.EXTRA_DURATION_LIMIT, call.getInt("maxSeconds", 30));
             }
             activeFile = target;
@@ -113,7 +117,8 @@ public class AxiomCameraPlugin extends Plugin {
 
     private void deliver(PluginCall call, File file, Uri returned) {
         boolean video = "video".equals(call.getString("kind"));
-        long limit = video ? call.getLong("maxBytes", 0L) : MAX_PHOTO_SOURCE_BYTES;
+        long limit = video ? MAX_VIDEO_SOURCE_BYTES : MAX_PHOTO_SOURCE_BYTES;
+        boolean handedOff = false;
         try {
             // Some camera apps ignore EXTRA_OUTPUT and only return the location of their own copy.
             if (file.length() == 0L && returned != null) copyBounded(returned, file, limit);
@@ -125,16 +130,51 @@ public class AxiomCameraPlugin extends Plugin {
                 call.reject("The capture is too large.", "TOO_LARGE");
                 return;
             }
-            JSObject out = new JSObject();
-            out.put("cancelled", false);
-            out.put("base64", Base64.encodeToString(Files.readAllBytes(file.toPath()), Base64.NO_WRAP));
-            out.put("mimeType", video ? "video/mp4" : "image/jpeg");
-            call.resolve(out);
+            if (video) {
+                handedOff = true;
+                compress(call, file);
+            } else {
+                resolveWithFile(call, file, "image/jpeg");
+            }
         } catch (IOException | SecurityException | OutOfMemoryError e) {
             call.reject("Could not read the capture.", "CAMERA_UNAVAILABLE");
         } finally {
-            deleteQuietly(file);
+            if (!handedOff) deleteQuietly(file);
         }
+    }
+
+    private void resolveWithFile(PluginCall call, File file, String mimeType) throws IOException {
+        JSObject out = new JSObject();
+        out.put("cancelled", false);
+        out.put("base64", Base64.encodeToString(Files.readAllBytes(file.toPath()), Base64.NO_WRAP));
+        out.put("mimeType", mimeType);
+        call.resolve(out);
+    }
+
+    private void compress(PluginCall call, File source) {
+        File target = new File(getMediaDir(), "video-" + UUID.randomUUID() + ".mp4");
+        VideoCompressor.compress(
+            getContext(),
+            source,
+            target,
+            call.getInt("maxSeconds", 30),
+            (ok) -> getBridge().execute(() -> {
+                deleteQuietly(source);
+                try {
+                    if (!ok || target.length() == 0L) {
+                        call.reject("Could not process the video.", "PROCESSING_FAILED");
+                    } else if (target.length() > call.getInt("maxBytes", DEFAULT_MAX_UPLOAD_BYTES)) {
+                        call.reject("The capture is too large.", "TOO_LARGE");
+                    } else {
+                        resolveWithFile(call, target, "video/mp4");
+                    }
+                } catch (IOException | OutOfMemoryError e) {
+                    call.reject("Could not read the capture.", "PROCESSING_FAILED");
+                } finally {
+                    deleteQuietly(target);
+                }
+            })
+        );
     }
 
     /** Copies one byte past the limit at most, so the caller's size check still rejects it. */

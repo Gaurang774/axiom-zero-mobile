@@ -73,7 +73,9 @@ export function MediaPicker({ items, strings: s, disabled = false, onAdd, onRemo
           ? s.mediaErrTooLarge
           : code === 'camera_unavailable'
             ? s.mediaErrCamera
-            : s.mediaErrUnsupported
+            : code === 'processing_failed'
+              ? s.mediaErrProcessing
+              : s.mediaErrUnsupported
       );
     } finally {
       busyRef.current = false;

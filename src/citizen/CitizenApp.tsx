@@ -1119,6 +1119,15 @@ export function CitizenApp({
             return;
           }
         } else {
+          if (cap === 'unknown') {
+            // Nothing has been sent yet. Sending now would be unprotected, so a lost reply could never be retried.
+            setSubmitError({
+              message: s.reviewSubmitUnreachableErr,
+              isAmbiguous: false,
+              canSafeRetry: false,
+            });
+            return;
+          }
           attemptProtected = cap === 'supported';
         }
         setPendingAttempt({
