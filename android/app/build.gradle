@@ -31,7 +31,8 @@ android {
     defaultConfig {
         applicationId "com.axiomzero.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // The release workflow sets a higher number each run, so a new APK updates the installed one.
+        versionCode((System.getenv('AXIOM_VERSION_CODE') ?: '1').toInteger())
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

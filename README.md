@@ -57,6 +57,23 @@ cd android && ./gradlew assembleRelease
 
 Without those four variables set, `./gradlew assembleRelease` produces an **unsigned** R8-minified APK (`app-release-unsigned.apk`) for CI and verification.
 
+## Downloadable APK (GitHub Releases)
+
+The **Release APK** workflow (`.github/workflows/release-apk.yml`) runs the tests, builds an APK and puts it on the repository's **Releases** page. Start it from **Actions → Release APK → Run workflow**, or push a tag such as `v1.0.0`.
+
+| Server address | Result |
+| --- | --- |
+| `http://` on a private network | Demo APK (debug build), published as a pre-release. Works only on the same network as the server |
+| `https://` | Signed production APK, saved as a **draft** until the owner publishes it |
+
+Settings → Secrets and variables → Actions:
+
+| Name | Kind | Needed for |
+| --- | --- | --- |
+| `APK_SERVER_URL` | Variable | Both. Never commit a LAN address; set it here or type it when starting the workflow |
+| `DEMO_KEYSTORE_BASE64` | Secret | Demo. Base64 of a standard Android `debug.keystore`, so each new APK can update the last one |
+| `AXIOM_RELEASE_KEYSTORE_BASE64`, `AXIOM_RELEASE_STORE_PASSWORD`, `AXIOM_RELEASE_KEY_ALIAS`, `AXIOM_RELEASE_KEY_PASSWORD` | Secrets | Production |
+
 ## Branch Strategy & Milestones
 
 - All historical feature branches were consolidated into `main` at `087be5b` (PR #7 & PR #8).

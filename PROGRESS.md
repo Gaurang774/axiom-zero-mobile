@@ -258,3 +258,4 @@
 - `NOT TESTED`: filing a real complaint by voice on the phone, spoken Marathi and Hindi, loudspeaker echo, removing a photo on the phone. See `docs/M7_M8_TEST_REPORT.md` section 5.
 
 - Call screen redesigned like a phone call, with output switching and call sounds (ADR-026): 138 tests `PASS`; Bluetooth, wired and proximity `NOT TESTED`.
+- Workflow that builds an APK and publishes it to GitHub Releases (ADR-027). Both build paths `PASS` locally; the workflow itself `NOT TESTED` on GitHub yet.

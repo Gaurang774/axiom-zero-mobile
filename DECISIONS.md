@@ -215,3 +215,7 @@
 - **Permissions:** `WAKE_LOCK`, and `BLUETOOTH` on Android 11 and older only. Both are granted automatically.
 - **Sounds:** trimmed copies of Pixabay sound effects 522217 (answered), 374228 (complaint filed) and 270349 (ended), in `src/call/sounds/`.
 - **Status:** Implemented on `feat/vaani-call-glass`.
+
+## ADR-027: APKs Are Published Through GitHub Releases
+- **Decision:** `release-apk.yml` builds and publishes APKs. They are never committed to the repository. The server address decides the build type: a private `http://` address gives a demo (debug) pre-release; an `https://` address gives a signed production build, saved as a draft so the owner gives the final approval. An unsigned production build is refused.
+- **Version:** the workflow passes its run number as `AXIOM_VERSION_CODE`; local builds stay at 1.
