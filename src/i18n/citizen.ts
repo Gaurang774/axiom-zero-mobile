@@ -228,6 +228,56 @@ export interface CitizenStrings {
   langSheetTitle: string;
   expectedResolutionPrefix: string;
   manualReviewLabel: string;
+  pendingTitle: string;
+  pendingMenuDesc: string;
+  pendingBannerTitle: string;
+  pendingBannerDesc: string;
+  pendingBannerOpenBtn: string;
+  pendingInfoSecure: string;
+  pendingInfoMemory: string;
+  pendingEmptyTitle: string;
+  pendingEmptyDesc: string;
+  pendingEmptyAction: string;
+  pendingSavedPrefix: string;
+  pendingStatusWaiting: string;
+  pendingStatusSending: string;
+  pendingStatusUncertain: string;
+  pendingStatusRecovery: string;
+  pendingStatusConflict: string;
+  pendingDescWaiting: string;
+  pendingDescSending: string;
+  pendingDescUncertain: string;
+  pendingDescUncertainNoE05: string;
+  pendingDescRecovery: string;
+  pendingDescConflict: string;
+  pendingQueuedNoticeTitle: string;
+  pendingQueuedNoticeDesc: string;
+  pendingErrInvalidNonce: string;
+  pendingErrE05Disabled: string;
+  pendingErrUnavailable: string;
+  pendingErrInterrupted: string;
+  pendingErrStorageFailed: string;
+  pendingErrVerifyFailed: string;
+  pendingErrOffline: string;
+  pendingErrRateLimit: string;
+  pendingErrValidation: string;
+  pendingRetryBtn: string;
+  pendingRecoverBtn: string;
+  pendingViewTicketBtn: string;
+  pendingCheckTicketsBtn: string;
+  pendingRemoveBtn: string;
+  pendingDiscardSafeTitle: string;
+  pendingDiscardSafeDesc: string;
+  pendingDiscardSafeConfirm: string;
+  pendingDiscardRiskyTitle: string;
+  pendingDiscardRiskyDesc: string;
+  pendingDiscardRiskyConfirm: string;
+  pendingSuccessCreated: string;
+  pendingSuccessExisting: string;
+  pendingSuccessRecovered: string;
+  reviewQueuedOfflineBtn: string;
+  resultNeedsRecoveryNote: string;
+  resultRecoverAccessBtn: string;
 }
 
 const EN: CitizenStrings = {
@@ -460,6 +510,56 @@ const EN: CitizenStrings = {
   langSheetTitle: 'App language',
   expectedResolutionPrefix: 'Expected resolution',
   manualReviewLabel: 'An officer will review your complaint',
+  pendingTitle: 'Pending submissions',
+  pendingMenuDesc: 'Saved complaints waiting to send or restore access',
+  pendingBannerTitle: 'Pending complaints on this device',
+  pendingBannerDesc: 'Tap to send safely or restore ticket access.',
+  pendingBannerOpenBtn: 'Review',
+  pendingInfoSecure: 'Pending complaints are encrypted and kept privately on this device. Nothing is sent automatically.',
+  pendingInfoMemory: 'Temporary mode: pending items clear if the app closes.',
+  pendingEmptyTitle: 'All caught up',
+  pendingEmptyDesc: 'You have no complaints waiting to send or recover.',
+  pendingEmptyAction: 'New Complaint',
+  pendingSavedPrefix: 'Saved',
+  pendingStatusWaiting: 'Waiting for connection',
+  pendingStatusSending: 'Sending now',
+  pendingStatusUncertain: 'Outcome needs check',
+  pendingStatusRecovery: 'Restore access needed',
+  pendingStatusConflict: 'Needs review',
+  pendingDescWaiting: 'Your complaint is ready to send when you are online.',
+  pendingDescSending: 'Sending your complaint now. Please wait.',
+  pendingDescUncertain: 'We did not get a clear reply. Retry safely to check without creating a duplicate.',
+  pendingDescUncertainNoE05: 'We could not confirm whether this complaint was received. Please check My Tickets before submitting again.',
+  pendingDescRecovery: 'Your complaint was received, and access can be restored safely on this device.',
+  pendingDescConflict: 'These details conflicted with an earlier request. Check My Tickets before starting a new complaint.',
+  pendingQueuedNoticeTitle: 'Saved for later sending',
+  pendingQueuedNoticeDesc: 'You are offline, so your complaint is saved safely on this device. Send it when connected.',
+  pendingErrInvalidNonce: 'We could not verify access details for this complaint. It will not be resubmitted automatically.',
+  pendingErrE05Disabled: 'Safe retry and access recovery are currently turned off on this server.',
+  pendingErrUnavailable: 'Recovery service is temporarily unavailable. Please try again later.',
+  pendingErrInterrupted: 'The connection stopped during the request. Your saved details remain safe on this device.',
+  pendingErrStorageFailed: 'Your ticket access could not be saved on this device yet. Do not submit a new complaint.',
+  pendingErrVerifyFailed: 'Could not confirm ticket access yet. Your saved details remain safe so you can try again.',
+  pendingErrOffline: 'You are offline. Try again once connected.',
+  pendingErrRateLimit: 'Too many requests right now. Please wait a moment and try again.',
+  pendingErrValidation: 'Please check your complaint details before trying again.',
+  pendingRetryBtn: 'Retry safely',
+  pendingRecoverBtn: 'Recover access',
+  pendingViewTicketBtn: 'View ticket',
+  pendingCheckTicketsBtn: 'Check My Tickets',
+  pendingRemoveBtn: 'Remove',
+  pendingDiscardSafeTitle: 'Remove unsent complaint?',
+  pendingDiscardSafeDesc: 'This complaint has not been sent yet. Removing it deletes it from this device.',
+  pendingDiscardSafeConfirm: 'Remove complaint',
+  pendingDiscardRiskyTitle: 'Remove saved recovery record?',
+  pendingDiscardRiskyDesc: 'This complaint may already exist on the government server. Removing this record from your device may permanently prevent you from restoring access to it here.',
+  pendingDiscardRiskyConfirm: 'Remove anyway',
+  pendingSuccessCreated: 'Your complaint has been submitted and saved.',
+  pendingSuccessExisting: 'Your existing ticket access is valid and ready to view.',
+  pendingSuccessRecovered: 'Ticket access restored and saved securely on this device.',
+  reviewQueuedOfflineBtn: 'Save to send when online',
+  resultNeedsRecoveryNote: 'This complaint is already recorded. Restore access on this device to view full updates.',
+  resultRecoverAccessBtn: 'Recover access',
 };
 
 const MR: CitizenStrings = {
@@ -692,6 +792,56 @@ const MR: CitizenStrings = {
   langSheetTitle: 'अॅपची भाषा',
   expectedResolutionPrefix: 'अपेक्षित निराकरण',
   manualReviewLabel: 'अधिकारी तुमच्या तक्रारीची तपासणी करतील',
+  pendingTitle: 'प्रलंबित तक्रारी',
+  pendingMenuDesc: 'पाठवण्यासाठी किंवा प्रवेश पुनर्प्राप्त करण्यासाठी जतन तक्रारी',
+  pendingBannerTitle: 'या उपकरणावर प्रलंबित तक्रारी आहेत',
+  pendingBannerDesc: 'सुरक्षितपणे पाठवण्यासाठी किंवा प्रवेश परत मिळवण्यासाठी टॅप करा.',
+  pendingBannerOpenBtn: 'पहा',
+  pendingInfoSecure: 'प्रलंबित तक्रारी या उपकरणावर खाजगी आणि सुरक्षित ठेवल्या आहेत. कोणतीही तक्रार आपोआप पाठवली जात नाही.',
+  pendingInfoMemory: 'तात्पुरती स्थिती: अॅप बंद केल्यावर प्रलंबित नोंदी साफ होतील.',
+  pendingEmptyTitle: 'सर्व अद्ययावत आहे',
+  pendingEmptyDesc: 'पाठवण्यासाठी किंवा पुनर्प्राप्तीसाठी कोणतीही तक्रार प्रलंबित नाही.',
+  pendingEmptyAction: 'नवीन तक्रार',
+  pendingSavedPrefix: 'जतन',
+  pendingStatusWaiting: 'इंटरनेटची प्रतीक्षा',
+  pendingStatusSending: 'पाठवत आहे',
+  pendingStatusUncertain: 'स्थिती तपासावी लागेल',
+  pendingStatusRecovery: 'प्रवेश पुनर्प्राप्ती आवश्यक',
+  pendingStatusConflict: 'तपासणी आवश्यक',
+  pendingDescWaiting: 'इंटरनेट सुरू झाल्यावर तुमची तक्रार पाठवण्यासाठी तयार आहे.',
+  pendingDescSending: 'तुमची तक्रार सध्या पाठवली जात आहे. कृपया थांबा.',
+  pendingDescUncertain: 'स्पष्ट प्रतिसाद मिळाला नाही. दुबार तक्रार न करता सुरक्षितपणे पुन्हा प्रयत्न करा.',
+  pendingDescUncertainNoE05: 'तक्रार नोंदवली गेली की नाही याची खात्री झाली नाही. पुन्हा पाठवण्यापूर्वी माझ्या तक्रारी तपासा.',
+  pendingDescRecovery: 'तुमची तक्रार नोंदवली गेली आहे. या उपकरणावर प्रवेश सुरक्षितपणे परत मिळवता येईल.',
+  pendingDescConflict: 'हा तपशील पूर्वीच्या विनंतीशी जुळला नाही. नवीन तक्रार नोंदवण्यापूर्वी माझ्या तक्रारी तपासा.',
+  pendingQueuedNoticeTitle: 'नंतर पाठवण्यासाठी जतन केले',
+  pendingQueuedNoticeDesc: 'तुम्ही ऑफलाइन आहात, त्यामुळे तक्रार सुरक्षित जतन केली आहे. कनेक्शन आल्यावर ती पाठवा.',
+  pendingErrInvalidNonce: 'या तक्रारीची पडताळणी होऊ शकली नाही. ती आपोआप पुन्हा पाठवली जाणार नाही.',
+  pendingErrE05Disabled: 'या सर्व्हरवर सुरक्षित पुनर्प्रयत्न आणि पुनर्प्राप्ती सध्या बंद आहे.',
+  pendingErrUnavailable: 'पुनर्प्राप्ती सेवा तात्पुरती उपलब्ध नाही. कृपया नंतर पुन्हा प्रयत्न करा.',
+  pendingErrInterrupted: 'विनंती दरम्यान कनेक्शन तुटले. तुमचा जतन तपशील सुरक्षित आहे.',
+  pendingErrStorageFailed: 'या उपकरणावर तिकीट प्रवेश जतन करता आला नाही. नवीन तक्रार पाठवू नका.',
+  pendingErrVerifyFailed: 'तिकीट प्रवेशाची खात्री अद्याप झाली नाही. पुन्हा प्रयत्न करण्यासाठी तपशील सुरक्षित आहे.',
+  pendingErrOffline: 'तुम्ही ऑफलाइन आहात. इंटरनेट सुरू झाल्यावर पुन्हा प्रयत्न करा.',
+  pendingErrRateLimit: 'सध्या खूप विनंत्या आल्या आहेत. थोडा वेळ थांबून पुन्हा प्रयत्न करा.',
+  pendingErrValidation: 'पुन्हा प्रयत्न करण्यापूर्वी तक्रारीचा तपशील तपासा.',
+  pendingRetryBtn: 'सुरक्षितपणे पुन्हा प्रयत्न करा',
+  pendingRecoverBtn: 'प्रवेश पुनर्प्राप्त करा',
+  pendingViewTicketBtn: 'तिकीट पहा',
+  pendingCheckTicketsBtn: 'माझ्या तक्रारी पहा',
+  pendingRemoveBtn: 'काढा',
+  pendingDiscardSafeTitle: 'अपाठवलेली तक्रार काढायची का?',
+  pendingDiscardSafeDesc: 'ही तक्रार अजून पाठवलेली नाही. ती काढल्यास या उपकरणावरून हटवली जाईल.',
+  pendingDiscardSafeConfirm: 'तक्रार काढा',
+  pendingDiscardRiskyTitle: 'पुनर्प्राप्ती नोंद काढायची का?',
+  pendingDiscardRiskyDesc: 'ही तक्रार कदाचित सरकारी सर्व्हरवर आधीच नोंदवली गेली असेल. ही नोंद काढल्यास तुम्हाला येथे प्रवेश पुनर्प्राप्त करता येणार नाही.',
+  pendingDiscardRiskyConfirm: 'तरीही काढा',
+  pendingSuccessCreated: 'तुमची तक्रार यशस्वीरित्या नोंदवली आणि जतन केली गेली.',
+  pendingSuccessExisting: 'तुमचा सध्याचा तिकीट प्रवेश वैध आहे.',
+  pendingSuccessRecovered: 'तिकीट प्रवेश पुनर्प्राप्त झाला आणि सुरक्षितपणे जतन केला.',
+  reviewQueuedOfflineBtn: 'ऑनलाइन आल्यावर पाठवण्यासाठी जतन करा',
+  resultNeedsRecoveryNote: 'ही तक्रार आधीच नोंदवली गेली आहे. संपूर्ण माहिती पाहण्यासाठी प्रवेश पुनर्प्राप्त करा.',
+  resultRecoverAccessBtn: 'प्रवेश पुनर्प्राप्त करा',
 };
 
 const HI: CitizenStrings = {
@@ -924,6 +1074,56 @@ const HI: CitizenStrings = {
   langSheetTitle: 'ऐप की भाषा',
   expectedResolutionPrefix: 'अपेक्षित समाधान',
   manualReviewLabel: 'अधिकारी आपकी शिकायत की समीक्षा करेंगे',
+  pendingTitle: 'लंबित शिकायतें',
+  pendingMenuDesc: 'भेजने या एक्सेस बहाल करने के लिए सहेजी गई शिकायतें',
+  pendingBannerTitle: 'इस डिवाइस पर लंबित शिकायतें हैं',
+  pendingBannerDesc: 'सुरक्षित रूप से भेजने या टिकट एक्सेस बहाल करने के लिए टैप करें।',
+  pendingBannerOpenBtn: 'देखें',
+  pendingInfoSecure: 'लंबित शिकायतें इस डिवाइस पर सुरक्षित रूप से रखी जाती हैं। कोई भी शिकायत अपने आप नहीं भेजी जाती।',
+  pendingInfoMemory: 'अस्थायी मोड: ऐप बंद करने पर लंबित रिकॉर्ड हट जाएंगे।',
+  pendingEmptyTitle: 'सब कुछ अद्यतन है',
+  pendingEmptyDesc: 'भेजने या बहाल करने के लिए कोई शिकायत लंबित नहीं है।',
+  pendingEmptyAction: 'नई शिकायत',
+  pendingSavedPrefix: 'सहेजा गया',
+  pendingStatusWaiting: 'कनेक्शन की प्रतीक्षा',
+  pendingStatusSending: 'भेजा जा रहा है',
+  pendingStatusUncertain: 'स्थिति की जांच आवश्यक',
+  pendingStatusRecovery: 'एक्सेस बहाली आवश्यक',
+  pendingStatusConflict: 'समीक्षा आवश्यक',
+  pendingDescWaiting: 'इंटरनेट आने पर आपकी शिकायत भेजने के लिए तैयार है।',
+  pendingDescSending: 'आपकी शिकायत भेजी जा रही है। कृपया प्रतीक्षा करें।',
+  pendingDescUncertain: 'स्पष्ट जवाब नहीं मिला। डुप्लिकेट बनाए बिना सुरक्षित रूप से पुनः प्रयास करें।',
+  pendingDescUncertainNoE05: 'यह पुष्टि नहीं हो सकी कि शिकायत प्राप्त हुई या नहीं। दोबारा भेजने से पहले मेरी शिकायतें जांचें।',
+  pendingDescRecovery: 'आपकी शिकायत दर्ज हो चुकी है। इस डिवाइस पर एक्सेस सुरक्षित रूप से बहाल किया जा सकता है।',
+  pendingDescConflict: 'यह विवरण पिछले अनुरोध से टकराया। नई शिकायत शुरू करने से पहले मेरी शिकायतें जांचें।',
+  pendingQueuedNoticeTitle: 'बाद में भेजने के लिए सहेजा गया',
+  pendingQueuedNoticeDesc: 'आप ऑफलाइन हैं, इसलिए शिकायत सुरक्षित सहेजी गई है। कनेक्शन आने पर भेजें।',
+  pendingErrInvalidNonce: 'इस शिकायत का सत्यापन नहीं हो सका। यह अपने आप दोबारा नहीं भेजी जाएगी।',
+  pendingErrE05Disabled: 'इस सर्वर पर सुरक्षित पुनः प्रयास और बहाली अभी बंद है।',
+  pendingErrUnavailable: 'बहाली सेवा अस्थायी रूप से उपलब्ध नहीं है। कृपया बाद में प्रयास करें।',
+  pendingErrInterrupted: 'अनुरोध के दौरान कनेक्शन टूट गया। आपका सहेजा विवरण सुरक्षित है।',
+  pendingErrStorageFailed: 'इस डिवाइस पर टिकट एक्सेस सहेजा नहीं जा सका। कृपया नई शिकायत जमा न करें।',
+  pendingErrVerifyFailed: 'टिकट एक्सेस की पुष्टि अभी नहीं हो सकी। दोबारा कोशिश के लिए विवरण सुरक्षित है।',
+  pendingErrOffline: 'आप ऑफलाइन हैं। कनेक्शन आने पर फिर से प्रयास करें।',
+  pendingErrRateLimit: 'अभी बहुत अनुरोध आ रहे हैं। थोड़ी देर बाद प्रयास करें।',
+  pendingErrValidation: 'दोबारा प्रयास से पहले शिकायत का विवरण जांचें।',
+  pendingRetryBtn: 'सुरक्षित रूप से पुनः प्रयास करें',
+  pendingRecoverBtn: 'एक्सेस बहाल करें',
+  pendingViewTicketBtn: 'टिकट देखें',
+  pendingCheckTicketsBtn: 'मेरी शिकायतें देखें',
+  pendingRemoveBtn: 'हटाएं',
+  pendingDiscardSafeTitle: 'अभेजी शिकायत हटाएं?',
+  pendingDiscardSafeDesc: 'यह शिकायत अभी भेजी नहीं गई है। हटाने पर यह इस डिवाइस से मिट जाएगी।',
+  pendingDiscardSafeConfirm: 'शिकायत हटाएं',
+  pendingDiscardRiskyTitle: 'रिकवरी रिकॉर्ड हटाएं?',
+  pendingDiscardRiskyDesc: 'यह शिकायत पहले से सरकारी सर्वर पर दर्ज हो सकती है। यह रिकॉर्ड हटाने से आप यहाँ एक्सेस बहाल नहीं कर पाएंगे।',
+  pendingDiscardRiskyConfirm: 'फिर भी हटाएं',
+  pendingSuccessCreated: 'आपकी शिकायत जमा और सहेजी गई।',
+  pendingSuccessExisting: 'आपका मौजूदा टिकट एक्सेस मान्य है।',
+  pendingSuccessRecovered: 'टिकट एक्सेस बहाल करके सुरक्षित सहेज लिया गया।',
+  reviewQueuedOfflineBtn: 'ऑनलाइन होने पर भेजने के लिए सहेजें',
+  resultNeedsRecoveryNote: 'यह शिकायत पहले ही दर्ज हो चुकी है। पूरा अपडेट देखने के लिए एक्सेस बहाल करें।',
+  resultRecoverAccessBtn: 'एक्सेस बहाल करें',
 };
 
 const DICTS: Record<InterfaceLanguage, CitizenStrings> = {

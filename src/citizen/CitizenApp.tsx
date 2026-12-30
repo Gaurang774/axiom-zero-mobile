@@ -15,6 +15,7 @@ import {
   Button,
   ChevronRightIcon,
   CitizenComplaintCard,
+  ClockIcon,
   ConfirmDialog,
   EmptyState,
   GlobeIcon,
@@ -45,11 +46,13 @@ import { registerOverlay } from '../navigation/overlayStack';
 import {
   getSavedInterfaceLanguage,
   listSensitiveDrafts,
+  removePendingSubmission,
   removeSensitiveDraft,
   removeTicketToken,
   saveInterfaceLanguage,
   saveSensitiveDraft,
   saveTicketToken,
+  type PendingSubmissionRecord,
   type SecureStorageBackendMode,
 } from '../storage/secureStorage';
 import { formatHumanDate } from '../utils/formatDate';
@@ -65,7 +68,15 @@ import { VoiceIntakePanel } from './VoiceIntakePanel';
 import { DraftReviewScreen } from './DraftReviewScreen';
 import { SubmissionResultScreen } from './SubmissionResultScreen';
 import { MyTicketsScreen } from './MyTicketsScreen';
+import { PendingSubmissionsScreen } from './PendingSubmissionsScreen';
 import { TicketDetailScreen } from './TicketDetailScreen';
+import {
+  loadActionablePendingSubmissions,
+  queueOfflinePendingSubmission,
+  recoverPendingTicketAccess,
+  retryPendingSubmission,
+  verifyExistingTicketAccess,
+} from './pendingQueue';
 import {
   buildDraftSubmitPayload,
   createDirectFallbackSnapshot,
@@ -147,6 +158,16 @@ export function CitizenApp({
     outcome: 'CREATED' | 'REPLAYED';
     response: GrievanceSubmitResponse | GrievanceReplayResponse;
     storageSaved: boolean;
+    needsRecovery?: boolean;
+  } | null>(null);
+
+  // M5.1 E05 Pending Submissions & C12 Access Recovery state
+  const [moreView, setMoreView] = useState<'root' | 'pending'>('root');
+  const [pendingRecords, setPendingRecords] = useState<PendingSubmissionRecord[]>([]);
+  const [pendingBusyKey, setPendingBusyKey] = useState<string | null>(null);
+  const [pendingBanner, setPendingBanner] = useState<{
+    tone: 'success' | 'warning' | 'danger' | 'info';
+    message: string;
   } | null>(null);
 
   const [tickets, setTickets] = useState<CitizenTicket[]>([]);
@@ -168,9 +189,12 @@ export function CitizenApp({
   const validation = validateComplaintText(draft.text);
   const isComposeValid = validation === 'ok';
   const origin = client.getBaseUrl();
+  const e05Enabled = Boolean(client.getExtensionFlags().E05);
 
   const tabRef = useRef<CitizenTab>(activeTab);
   tabRef.current = activeTab;
+  const moreViewRef = useRef<'root' | 'pending'>(moreView);
+  moreViewRef.current = moreView;
   const composeStepRef = useRef(composeStep);
   composeStepRef.current = composeStep;
   const draftRef = useRef<CitizenDraftForm>(draft);
@@ -178,6 +202,7 @@ export function CitizenApp({
   const intakeSeqRef = useRef(0);
   const submitInFlightRef = useRef(false);
   const ticketMutationRef = useRef(false);
+  const pendingActionRef = useRef(false);
   const selectedTicketRef = useRef<CitizenTicket | null>(selectedTicket);
   selectedTicketRef.current = selectedTicket;
   const mainRef = useRef<HTMLElement>(null);
@@ -187,7 +212,7 @@ export function CitizenApp({
     if (mainRef.current) {
       mainRef.current.scrollTop = 0;
     }
-  }, [activeTab, composeStep, selectedTicket?.grievance_id]);
+  }, [activeTab, composeStep, moreView, selectedTicket?.grievance_id]);
 
   // Clean up any orphaned temporary audio files left from a prior crash/session.
   useEffect(() => {
@@ -262,6 +287,20 @@ export function CitizenApp({
     }, 200);
     return () => clearTimeout(timer);
   }, [draft, draftHydrated, origin]);
+
+  // Load encrypted origin-isolated pending E05 submissions (normalizing interrupted IN_FLIGHT -> UNCERTAIN).
+  const loadPendingRecords = useCallback(async () => {
+    try {
+      const items = await loadActionablePendingSubmissions(origin);
+      setPendingRecords(items);
+    } catch {
+      // Keep prior in-memory list if secure storage temporarily fails.
+    }
+  }, [origin]);
+
+  useEffect(() => {
+    void loadPendingRecords();
+  }, [loadPendingRecords]);
 
   // Load genuinely saved citizen tickets (zero synthetic records, never officer tokens).
   const loadSavedTickets = useCallback(async () => {
@@ -545,12 +584,161 @@ export function CitizenApp({
     };
   }, []);
 
+  const openPendingSubmissions = useCallback(() => {
+    setPendingBanner(null);
+    setMoreView('pending');
+    setActiveTab('more');
+    void loadPendingRecords();
+  }, [loadPendingRecords]);
+
+  const handleRetryPending = useCallback(
+    async (record: PendingSubmissionRecord) => {
+      if (pendingActionRef.current) return;
+      pendingActionRef.current = true;
+      setPendingBusyKey(record.idempotencyKey);
+      setPendingBanner(null);
+      try {
+        const res = await retryPendingSubmission(client, record);
+        await loadPendingRecords();
+        if (res.outcome === 'CREATED') {
+          onTicketsChanged?.();
+          void loadSavedTickets();
+          setPendingBanner({
+            tone: res.storageSaved ? 'success' : 'warning',
+            message: res.storageSaved ? s.pendingSuccessCreated : s.pendingErrStorageFailed,
+          });
+        } else if (res.outcome === 'REPLAYED_ACCESS_VALID') {
+          upsertTicket(res.ticket);
+          onTicketsChanged?.();
+          setPendingBanner({ tone: 'success', message: s.pendingSuccessExisting });
+        } else if (res.outcome === 'REPLAYED_NEEDS_RECOVERY') {
+          setPendingBanner({ tone: 'info', message: s.pendingDescRecovery });
+        } else if (res.outcome === 'CONFLICT') {
+          setPendingBanner({ tone: 'danger', message: s.pendingDescConflict });
+        } else if (res.outcome === 'E05_DISABLED') {
+          setPendingBanner({ tone: 'warning', message: s.pendingErrE05Disabled });
+        } else if (res.outcome === 'FAILED') {
+          setPendingBanner({
+            tone: 'warning',
+            message:
+              res.errorKind === 'offline'
+                ? s.pendingErrOffline
+                : res.errorKind === 'e05_disabled'
+                  ? s.pendingErrE05Disabled
+                  : res.errorKind === 'rate_limit'
+                    ? s.pendingErrRateLimit
+                    : res.errorKind === 'validation'
+                      ? s.pendingErrValidation
+                      : s.pendingDescUncertain,
+          });
+        }
+      } finally {
+        pendingActionRef.current = false;
+        setPendingBusyKey(null);
+      }
+    },
+    [
+      client,
+      loadPendingRecords,
+      loadSavedTickets,
+      onTicketsChanged,
+      s.pendingDescConflict,
+      s.pendingDescRecovery,
+      s.pendingDescUncertain,
+      s.pendingErrE05Disabled,
+      s.pendingErrOffline,
+      s.pendingErrRateLimit,
+      s.pendingErrStorageFailed,
+      s.pendingErrValidation,
+      s.pendingSuccessCreated,
+      s.pendingSuccessExisting,
+      upsertTicket,
+    ]
+  );
+
+  const handleRecoverPending = useCallback(
+    async (record: PendingSubmissionRecord) => {
+      if (pendingActionRef.current) return;
+      pendingActionRef.current = true;
+      setPendingBusyKey(record.idempotencyKey);
+      setPendingBanner(null);
+      try {
+        const res = await recoverPendingTicketAccess(client, record);
+        await loadPendingRecords();
+        if (res.outcome === 'EXISTING_TOKEN_VALID' || res.outcome === 'RECOVERED') {
+          upsertTicket(res.ticket);
+          onTicketsChanged?.();
+          void loadSavedTickets();
+          setDetailBanner({
+            tone: 'success',
+            message:
+              res.outcome === 'RECOVERED'
+                ? s.pendingSuccessRecovered
+                : s.pendingSuccessExisting,
+          });
+          setSelectedTicket(res.ticket);
+          setMoreView('root');
+          setActiveTab('tickets');
+        } else if (res.outcome === 'FAILED') {
+          const msg =
+            res.errorKind === 'invalid_nonce'
+              ? s.pendingErrInvalidNonce
+              : res.errorKind === 'e05_disabled'
+                ? s.pendingErrE05Disabled
+                : res.errorKind === 'service_unavailable'
+                  ? s.pendingErrUnavailable
+                  : res.errorKind === 'storage_failed'
+                    ? s.pendingErrStorageFailed
+                    : res.errorKind === 'offline'
+                      ? s.pendingErrOffline
+                      : res.errorKind === 'verify_failed' || res.errorKind === 'verify_rejected'
+                        ? s.pendingErrVerifyFailed
+                        : s.pendingErrInterrupted;
+          setPendingBanner({ tone: 'warning', message: msg });
+        }
+      } finally {
+        pendingActionRef.current = false;
+        setPendingBusyKey(null);
+      }
+    },
+    [
+      client,
+      loadPendingRecords,
+      loadSavedTickets,
+      onTicketsChanged,
+      s.pendingErrE05Disabled,
+      s.pendingErrInterrupted,
+      s.pendingErrInvalidNonce,
+      s.pendingErrOffline,
+      s.pendingErrStorageFailed,
+      s.pendingErrUnavailable,
+      s.pendingErrVerifyFailed,
+      s.pendingSuccessExisting,
+      s.pendingSuccessRecovered,
+      upsertTicket,
+    ]
+  );
+
+  const handleDiscardPending = useCallback(
+    async (record: PendingSubmissionRecord) => {
+      if (pendingActionRef.current) return;
+      await removePendingSubmission(origin, record.idempotencyKey).catch(() => {});
+      await loadPendingRecords();
+    },
+    [loadPendingRecords, origin]
+  );
+
   // Register Back button behavior for non-home tabs without silently discarding unsent drafts.
   useEffect(() => {
     if (activeTab === 'home' || discardDialogOpen) return;
     return registerOverlay(
-      `citizen-tab-${activeTab}-${composeStep}-${selectedTicket ? 'detail' : 'list'}`,
+      `citizen-tab-${activeTab}-${composeStep}-${moreView}-${selectedTicket ? 'detail' : 'list'}`,
       () => {
+        if (tabRef.current === 'more' && moreViewRef.current === 'pending') {
+          if (pendingActionRef.current) return;
+          setMoreView('root');
+          return;
+        }
         if (tabRef.current === 'tickets' && selectedTicketRef.current) {
           if (ticketMutationRef.current) return;
           setSelectedTicket(null);
@@ -577,7 +765,7 @@ export function CitizenApp({
         setActiveTab('home');
       }
     );
-  }, [activeTab, composeStep, discardDialogOpen, selectedTicket]);
+  }, [activeTab, composeStep, discardDialogOpen, moreView, selectedTicket]);
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
@@ -739,16 +927,7 @@ export function CitizenApp({
 
   const handleSubmitComplaint = async (retrySameKey = false) => {
     if (!intakeSnapshot || submitInFlightRef.current || submitting) return;
-    if (!connected) {
-      setSubmitError({
-        message: s.reviewSubmitOfflineErr,
-        isAmbiguous: false,
-        canSafeRetry: false,
-      });
-      return;
-    }
-
-    const e05Enabled = Boolean(client.getExtensionFlags().E05);
+    const isE05 = Boolean(client.getExtensionFlags().E05);
     const payload =
       retrySameKey && pendingAttempt
         ? pendingAttempt.payload
@@ -762,7 +941,45 @@ export function CitizenApp({
         ? pendingAttempt.recoveryNonce
         : `nonce-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
 
-    if (e05Enabled) {
+    if (!connected) {
+      if (isE05) {
+        submitInFlightRef.current = true;
+        setSubmitting(true);
+        try {
+          await queueOfflinePendingSubmission(origin, payload, {
+            idempotencyKey,
+            recoveryNonce,
+          });
+          clearDraftState();
+          setComposeStep('edit');
+          await loadPendingRecords();
+          setPendingBanner({
+            tone: 'info',
+            message: `${s.pendingQueuedNoticeTitle}: ${s.pendingQueuedNoticeDesc}`,
+          });
+          setMoreView('pending');
+          setActiveTab('more');
+        } catch {
+          setSubmitError({
+            message: s.reviewSubmitOfflineErr,
+            isAmbiguous: false,
+            canSafeRetry: false,
+          });
+        } finally {
+          submitInFlightRef.current = false;
+          setSubmitting(false);
+        }
+        return;
+      }
+      setSubmitError({
+        message: s.reviewSubmitOfflineErr,
+        isAmbiguous: false,
+        canSafeRetry: false,
+      });
+      return;
+    }
+
+    if (isE05) {
       setPendingAttempt({ idempotencyKey, recoveryNonce, payload });
     }
 
@@ -772,27 +989,45 @@ export function CitizenApp({
 
     try {
       const submitOpts: Parameters<AxiomApiClient['submitGrievanceSafe']>[1] = {
-        e05Enabled,
+        e05Enabled: isE05,
         timeoutMs: 25000,
       };
-      if (e05Enabled) {
+      if (isE05) {
         submitOpts.idempotencyKey = idempotencyKey;
         submitOpts.recoveryNonce = recoveryNonce;
         if (retrySameKey) submitOpts.retry = true;
       }
       const res = await client.submitGrievanceSafe(payload, submitOpts);
 
+      let needsRecovery = false;
+      if (res.outcome === 'REPLAYED') {
+        const access = await verifyExistingTicketAccess(client, res.data.grievance_id);
+        if (access.state === 'valid') {
+          await removePendingSubmission(origin, res.idempotencyKey).catch(() => {});
+          upsertTicket(access.ticket);
+        } else {
+          needsRecovery = true;
+        }
+      } else if (res.storageSaved && isE05) {
+        await removePendingSubmission(origin, res.idempotencyKey).catch(() => {});
+      } else if (!res.storageSaved && isE05) {
+        needsRecovery = true;
+      }
+
       clearDraftState();
       setSubmissionResult({
         outcome: res.outcome,
         response: res.data,
         storageSaved: res.storageSaved,
+        needsRecovery,
       });
       setComposeStep('result');
       onTicketsChanged?.();
       void loadSavedTickets();
+      void loadPendingRecords();
     } catch (err) {
-      setSubmitError(mapSubmitError(err, e05Enabled));
+      setSubmitError(mapSubmitError(err, isE05));
+      if (isE05) void loadPendingRecords();
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);
@@ -881,9 +1116,15 @@ export function CitizenApp({
 
       {activeTab === 'more' && (
         <AppHeader
-          title={s.moreTitle}
+          title={moreView === 'pending' ? s.pendingTitle : s.moreTitle}
           backLabel={s.backLabel}
-          onBack={() => setActiveTab('home')}
+          onBack={() => {
+            if (moreView === 'pending') {
+              if (!pendingBusyKey) setMoreView('root');
+              return;
+            }
+            setActiveTab('home');
+          }}
         />
       )}
 
@@ -938,6 +1179,19 @@ export function CitizenApp({
                 {s.typeCta}
               </Button>
             </section>
+
+            {pendingRecords.length > 0 && (
+              <NotificationBanner
+                tone="warning"
+                title={`${s.pendingBannerTitle} (${pendingRecords.length})`}
+                message={s.pendingBannerDesc}
+                action={
+                  <Button variant="outline" onClick={openPendingSubmissions}>
+                    {s.pendingBannerOpenBtn}
+                  </Button>
+                }
+              />
+            )}
 
             <button
               type="button"
@@ -1045,6 +1299,7 @@ export function CitizenApp({
             outcome={submissionResult.outcome}
             response={submissionResult.response}
             storageSaved={submissionResult.storageSaved}
+            needsRecovery={Boolean(submissionResult.needsRecovery)}
             interfaceLang={interfaceLang}
             strings={s}
             onViewTicket={() => {
@@ -1054,6 +1309,13 @@ export function CitizenApp({
               onTicketsChanged?.();
               void loadSavedTickets();
               void openTicketById(gid);
+            }}
+            onRecoverAccess={() => {
+              setSubmissionResult(null);
+              setComposeStep('edit');
+              onTicketsChanged?.();
+              void loadSavedTickets();
+              openPendingSubmissions();
             }}
             onReturnHome={() => {
               setSubmissionResult(null);
@@ -1071,6 +1333,7 @@ export function CitizenApp({
             edits={reviewEdits}
             strings={s}
             connected={connected}
+            e05Enabled={e05Enabled}
             submitting={submitting}
             submitError={submitError}
             intakeWarning={intakeWarning}
@@ -1261,6 +1524,9 @@ export function CitizenApp({
             interfaceLang={interfaceLang}
             strings={s}
             hiddenOlderCount={Math.max(0, savedTicketIds.length - ticketFetchLimit)}
+            {...(pendingRecords.length > 0
+              ? { pendingBanner: { count: pendingRecords.length, onOpen: openPendingSubmissions } }
+              : {})}
             onLoadOlder={() => setTicketFetchLimit((prev) => prev + 25)}
             onRefresh={() => void loadSavedTickets()}
             onSelectTicket={(t) => {
@@ -1274,8 +1540,65 @@ export function CitizenApp({
         )}
 
         {/* MORE */}
-        {activeTab === 'more' && (
+        {activeTab === 'more' && moreView === 'pending' && (
+          <PendingSubmissionsScreen
+            records={pendingRecords}
+            e05Enabled={e05Enabled}
+            connected={connected}
+            storageMode={storageMode}
+            busyKey={pendingBusyKey}
+            feedbackBanner={pendingBanner}
+            interfaceLang={interfaceLang}
+            strings={s}
+            onRetry={(rec) => void handleRetryPending(rec)}
+            onRecover={(rec) => void handleRecoverPending(rec)}
+            onDiscard={(rec) => void handleDiscardPending(rec)}
+            onViewTicket={(gid) => {
+              setMoreView('root');
+              void openTicketById(gid);
+            }}
+            onCheckMyTickets={() => {
+              setMoreView('root');
+              setSelectedTicket(null);
+              setActiveTab('tickets');
+            }}
+            onNewComplaint={() => {
+              setMoreView('root');
+              handleOpenCompose('text');
+            }}
+          />
+        )}
+
+        {activeTab === 'more' && moreView === 'root' && (
           <div className="space-y-4">
+            {(e05Enabled || pendingRecords.length > 0) && (
+              <button
+                type="button"
+                onClick={openPendingSubmissions}
+                className="ax-focus ax-press w-full rounded-[16px] bg-white border border-[#dce5ee] p-4 flex items-center justify-between gap-3 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-full bg-[#fef3dc] text-[#924f04] flex items-center justify-center shrink-0">
+                    <ClockIcon className="w-5 h-5" />
+                  </span>
+                  <span className="text-left min-w-0">
+                    <span className="flex items-center gap-2 text-[15px] font-bold text-[#0f1f30] leading-[1.35]">
+                      {s.pendingTitle}
+                      {pendingRecords.length > 0 && (
+                        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#924f04] text-white text-[11px] font-bold tabular">
+                          {pendingRecords.length}
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-[13px] text-[#526579] leading-[1.4]">
+                      {s.pendingMenuDesc}
+                    </span>
+                  </span>
+                </span>
+                <ChevronRightIcon className="w-5 h-5 text-[#526579] shrink-0" />
+              </button>
+            )}
+
             <section className="rounded-[16px] bg-white border border-[#dce5ee] p-4 space-y-3">
               <h2 className="text-[15px] font-bold text-[#0f1f30] inline-flex items-center gap-2">
                 <GlobeIcon className="w-4 h-4 text-[#526579]" />
@@ -1353,6 +1676,7 @@ export function CitizenApp({
           items={navItems}
           activeId={activeTab}
           onSelect={(id) => {
+            if (id === 'more') setMoreView('root');
             setActiveTab(id as CitizenTab);
           }}
         />
