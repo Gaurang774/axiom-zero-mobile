@@ -24,6 +24,8 @@ export interface LanguageSelectorProps {
   options?: LanguageOption[];
   label?: string;
   helperText?: string;
+  /** Compact single-row pill layout without repeated explanatory helper text. */
+  compact?: boolean;
 }
 
 export function LanguageSelector({
@@ -33,6 +35,7 @@ export function LanguageSelector({
   options = DEFAULT_COMPLAINT_LANGUAGES,
   label,
   helperText,
+  compact = false,
 }: LanguageSelectorProps) {
   const defaultLabel =
     purpose === 'interface' ? 'App language' : 'Complaint language';
@@ -40,6 +43,44 @@ export function LanguageSelector({
     purpose === 'interface'
       ? 'Full Marathi and Hindi interface translations will be added progressively.'
       : 'You may speak or type in English, Marathi, Hindi, or mixed language.';
+
+  if (compact) {
+    return (
+      <div className="space-y-1.5">
+        <span className="text-[13px] font-semibold text-[#526579] inline-flex items-center gap-1.5">
+          <GlobeIcon className="w-4 h-4" />
+          {label ?? defaultLabel}
+        </span>
+        <div
+          role="radiogroup"
+          aria-label={label ?? defaultLabel}
+          className="grid grid-cols-4 gap-1.5"
+        >
+          {options.map((opt) => {
+            const selected = opt.code === value;
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={opt.available === false}
+                onClick={() => onChange(opt.code)}
+                className={[
+                  'ax-focus ax-press min-h-[44px] px-1.5 py-1.5 rounded-[10px] border text-[13px] leading-[1.35] cursor-pointer text-center',
+                  selected
+                    ? 'bg-[#e6f4ee] border-[#1f6b56] text-[#175242] font-bold'
+                    : 'bg-white border-[#c1cedc] text-[#0f1f30] font-medium hover:bg-[#f4f7fa]',
+                ].join(' ')}
+              >
+                {opt.nativeLabel}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <fieldset className="space-y-2">

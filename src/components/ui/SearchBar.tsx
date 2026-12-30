@@ -12,7 +12,7 @@ export interface SearchBarProps {
 export function SearchBar({
   value,
   onChange,
-  placeholder = 'Search ticket, issue, or area',
+  placeholder = 'Search complaints',
   ariaLabel = 'Search complaints',
   onFilterClick,
   activeFilterCount = 0,

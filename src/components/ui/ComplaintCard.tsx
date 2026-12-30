@@ -69,7 +69,7 @@ export function CitizenComplaintCard({
           {expectedResolutionDate && (
             <span className="inline-flex items-center gap-1 tabular">
               <ClockIcon className="w-3.5 h-3.5 shrink-0" />
-              Expected resolution: {expectedResolutionDate}
+              Expected resolution · {expectedResolutionDate}
             </span>
           )}
         </div>
