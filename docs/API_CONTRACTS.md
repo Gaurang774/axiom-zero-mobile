@@ -52,6 +52,15 @@
 | `POST` | `/api/grievances/<id>/confirm` | **Citizen token only** | `200` updated ticket, `409` invalid transition or E03/E04 completion gate (`"An officer still needs to finish work on this ticket."`). |
 | `POST` | `/api/grievances/<id>/dispute` | **Citizen token only** | Body `{ reason }`. `200` updated ticket, `409` invalid transition. |
 
+### Citizen Photos & Videos (`src/demo_zero/video_uploads.py`, verified at backend `ea5fdbb`)
+| Method | Path | Auth | Status Codes & Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/grievances/<id>/videos` | `X-Ticket-Token` or officer | Multipart field `file` (or `video`). JPG/PNG/WebP photos and MP4/WebM/MOV videos; extension, MIME and magic bytes must agree. `201` item, `400` invalid file, `401`, `413` over `10 MB` for the **whole request**. No idempotency key. |
+| `GET` | `/api/grievances/<id>/videos` | `X-Ticket-Token` or officer | `{ grievance_id, items: [{ video_id, original_filename, mime_type, format, size_bytes, sha256, uploaded_by, created_at, url }] }` |
+| `GET` / `DELETE` | `/api/grievances/<id>/videos/<video_id>` | `X-Ticket-Token` or officer | Stream or delete one file. Not used by mobile. |
+
+> The route name says `videos`, but it stores photos too (photo support arrived with backend PR #70).
+
 ### Officer Console & Operations (`X-Officer-Token`)
 | Method | Path | Notes |
 | --- | --- | --- |
@@ -118,3 +127,4 @@
 3. `POST /api/grievances` idempotent replay (`200`) omits `access_token`; recovery requires `POST /api/governance/recover` with `recovery_nonce` (E05 only).
 4. `web.py` binds `127.0.0.1` without CORS headers.
 5. Voice STT requires `GEMINI_API_KEY` or `SARVAM_API_KEY` on backend; no local offline STT fallback exists.
+6. The officer `/console` page has no UI for citizen photos and videos (checked at `ea5fdbb`). Officers can only reach them through the API.

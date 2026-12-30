@@ -165,5 +165,13 @@
   - **R8 release verification:** Confirmed Capacitor's consumer ProGuard rules keep `com.axiomzero.mobile.AxiomAudioPlugin` and all `@PluginMethod` entries intact in `seeds.txt` (`app-release-unsigned.apk`, `1,228,581` bytes, `lintVitalRelease` clean).
 - **Status:** Implemented & verified (`15/15` test files, `106/106` tests PASS, `npm audit` = `0`).
 
-
-
+## ADR-021: Citizen Photo & Video Evidence via System Camera (Zero New Dependencies)
+- **Decision:**
+  - Citizens can take a photo, record a video, or choose files (up to 5) while composing by voice or text, on Draft Review, and later from Ticket Detail.
+  - Capture uses a local plugin (`AxiomCameraPlugin.java`) that opens the phone's own camera app. The app does **not** declare the `CAMERA` permission. Captures are written to app-private `cache/axiom_media/` and deleted as soon as they are read; leftovers are deleted on next launch.
+  - Photos are always re-encoded in the WebView to JPEG (longest edge `2048px`), which keeps uploads small and removes EXIF data including GPS. Videos are checked against the backend's container list and the `10 MB` request cap and are **not** re-encoded, so a location embedded by the camera app would remain in the video.
+  - Uploads start only after `POST /api/grievances` succeeds and this phone holds a working ticket token. They never delay or change complaint submission.
+  - The upload route has no idempotency key. Every attachment gets a unique file name, and after an ambiguous failure or before a manual retry the client looks for that name in `GET /api/grievances/{id}/videos` before sending again.
+  - Attachments are held in memory only. They are too large for Keystore storage and must not be written in plaintext, so an offline-queued complaint does not include them and the UI says so.
+- **Backend requirement:** photos need backend `extensions` at or after PR #70 (`feat/inline-media-autosave`). Older versions accept video only and reject photos with `400`; versions without the route return `404`. Both are shown per file.
+- **Status:** Implemented on `feat/camera-media`.

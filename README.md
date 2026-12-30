@@ -9,8 +9,9 @@ Official **citizen-only** Android application for the AXIOM ZERO grievance redre
 - **UI & Build:** Vite 8, React 19, TypeScript 5.8 (strict), Tailwind CSS 4 (bundled locally)
 - **Native Runtime:** Capacitor 9 Android (`CapacitorHttp` native transport, zero backend CORS changes)
 - **Voice Capture:** Zero-dependency local Capacitor plugin (`AxiomAudioPlugin.java`, Android `MediaRecorder` `audio/mp4` + `MediaPlayer`, app-private cache cleanup)
+- **Photo & Video Evidence:** Local Capacitor plugin (`AxiomCameraPlugin.java`) that opens the phone's camera app; no `CAMERA` permission, photos re-encoded to remove location data
 - **Secure Storage:** Android Keystore-backed encrypted storage (`@aparajita/capacitor-secure-storage`) for ticket access tokens, pending E05 submission credentials, and unsent drafts (memory-only fallback if unavailable; never plaintext)
-- **CI & Quality:** GitHub Actions (`.github/workflows/ci.yml`), Vitest + React Testing Library (`15` suites, `106` tests), `npm audit` = `0` vulnerabilities
+- **CI & Quality:** GitHub Actions (`.github/workflows/ci.yml`), Vitest + React Testing Library (`16` suites, `117` tests), `npm audit` = `0` vulnerabilities
 
 ## Development Connectivity
 
@@ -23,7 +24,7 @@ Official **citizen-only** Android application for the AXIOM ZERO grievance redre
 ```bash
 npm ci
 npm run typecheck      # Strict TypeScript check
-npm test               # Vitest unit & component suite (106 tests)
+npm test               # Vitest unit & component suite (117 tests)
 npm audit              # Dependency security audit (0 vulnerabilities)
 npm run build          # Production web bundle (tree-shakes dev tools)
 npm run cap:debug      # Debug web build + Capacitor Android sync

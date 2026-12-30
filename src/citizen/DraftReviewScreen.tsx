@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Button,
   Input,
@@ -27,6 +27,8 @@ export interface DraftReviewScreenProps {
     canSafeRetry: boolean;
   } | null;
   intakeWarning: string | null;
+  /** Photo & video attachments, editable until the complaint is sent. */
+  mediaSlot?: ReactNode;
   onChangeEdits: (next: ReviewEditState) => void;
   onBackToEdit: () => void;
   onSubmit: (retrySameKey?: boolean) => void;
@@ -54,6 +56,7 @@ export function DraftReviewScreen({
   submitting,
   submitError,
   intakeWarning,
+  mediaSlot,
   onChangeEdits,
   onBackToEdit,
   onSubmit,
@@ -178,6 +181,8 @@ export function DraftReviewScreen({
           placeholder={s.reviewLocalityPlaceholder}
         />
       </section>
+
+      {mediaSlot}
 
       {submitError && (
         <NotificationBanner

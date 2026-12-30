@@ -66,6 +66,8 @@ import {
   type CitizenTab,
 } from './types';
 import { VoiceIntakePanel } from './VoiceIntakePanel';
+import { MediaPicker } from './MediaPicker';
+import { MediaUploadStatus, TicketMediaPanel } from './TicketMediaPanel';
 import { DraftReviewScreen } from './DraftReviewScreen';
 import { SubmissionResultScreen } from './SubmissionResultScreen';
 import { MyTicketsScreen } from './MyTicketsScreen';
@@ -91,6 +93,8 @@ import {
 } from './draftReview';
 import { getCitizenAllowedActions, sortTicketIdsNewestFirst } from './ticketHelpers';
 import { cleanupOrphanRecordings } from '../audio/voiceService';
+import { releaseAttachment, type MediaAttachment } from '../media/mediaService';
+import { useMediaUploads } from '../media/useMediaUploads';
 
 const ACTIVE_DRAFT_ID = 'citizen_active_draft';
 
@@ -163,7 +167,15 @@ export function CitizenApp({
     response: GrievanceSubmitResponse | GrievanceReplayResponse;
     storageSaved: boolean;
     needsRecovery?: boolean;
+    /** Attachments could not be sent because this phone has no working access to the ticket yet. */
+    mediaNotSent?: boolean;
   } | null>(null);
+
+  // Photos & videos stay in memory only: they are too large for encrypted Keystore storage.
+  const [stagedMedia, setStagedMedia] = useState<MediaAttachment[]>([]);
+  const stagedMediaRef = useRef<MediaAttachment[]>(stagedMedia);
+  stagedMediaRef.current = stagedMedia;
+  const mediaUploads = useMediaUploads(client);
 
   // M5.1 E05 Pending Submissions & C12 Access Recovery state
   const [moreView, setMoreView] = useState<'root' | 'pending'>('root');
@@ -781,7 +793,7 @@ export function CitizenApp({
             setComposeStep('edit');
             return;
           }
-          if (hasUnsentDraft(draftRef.current)) {
+          if (hasUnsentDraft(draftRef.current) || stagedMediaRef.current.length > 0) {
             setDiscardDialogOpen(true);
             return;
           }
@@ -822,15 +834,17 @@ export function CitizenApp({
       setComposeStep('edit');
       return;
     }
-    if (hasUnsentDraft(draft)) {
+    if (hasUnsentDraft(draft) || stagedMedia.length > 0) {
       setDiscardDialogOpen(true);
       return;
     }
     setActiveTab('home');
   };
 
-  const clearDraftState = () => {
+  const clearDraftState = (keepMedia = false) => {
     intakeSeqRef.current += 1;
+    if (!keepMedia) stagedMedia.forEach(releaseAttachment);
+    setStagedMedia([]);
     setDraft((prev) => ({
       ...INITIAL_CITIZEN_DRAFT,
       complaintLanguage: prev.complaintLanguage,
@@ -1142,12 +1156,18 @@ export function CitizenApp({
         needsRecovery = true;
       }
 
-      clearDraftState();
+      // Send attachments only when this phone holds a working token for the ticket.
+      const canSendMedia = !needsRecovery && (res.outcome === 'REPLAYED' || res.storageSaved);
+      if (canSendMedia && stagedMedia.length > 0) {
+        mediaUploads.enqueue(res.data.grievance_id, stagedMedia);
+      }
+      clearDraftState(canSendMedia);
       setSubmissionResult({
         outcome: res.outcome,
         response: res.data,
         storageSaved: res.storageSaved,
         needsRecovery,
+        mediaNotSent: stagedMedia.length > 0 && !canSendMedia,
       });
       setComposeStep('result');
       onTicketsChanged?.();
@@ -1161,6 +1181,18 @@ export function CitizenApp({
       setSubmitting(false);
     }
   };
+
+  const mediaPicker = (
+    <MediaPicker
+      items={stagedMedia}
+      strings={s}
+      disabled={submitting || preparingReview || Boolean(submitError?.isAmbiguous)}
+      onAdd={(item) => setStagedMedia((prev) => [...prev, item])}
+      onRemove={(item) => setStagedMedia((prev) => prev.filter((x) => x.id !== item.id))}
+    />
+  );
+  const uploadsFor = (grievanceId: string) =>
+    mediaUploads.entries.filter((e) => e.grievanceId === grievanceId);
 
   const navItems: BottomNavItem[] = [
     { id: 'home', label: s.navHome, icon: <HomeIcon className="w-5 h-5" /> },
@@ -1433,6 +1465,18 @@ export function CitizenApp({
             needsRecovery={Boolean(submissionResult.needsRecovery)}
             interfaceLang={interfaceLang}
             strings={s}
+            mediaSlot={
+              submissionResult.mediaNotSent ? (
+                <NotificationBanner tone="warning" message={s.mediaAddLaterNote} />
+              ) : (
+                <MediaUploadStatus
+                  entries={uploadsFor(submissionResult.response.grievance_id)}
+                  strings={s}
+                  connected={connected}
+                  onRetry={mediaUploads.retry}
+                />
+              )
+            }
             onViewTicket={() => {
               const gid = submissionResult.response.grievance_id;
               setSubmissionResult(null);
@@ -1468,6 +1512,14 @@ export function CitizenApp({
             submitting={submitting}
             submitError={submitError}
             intakeWarning={intakeWarning}
+            mediaSlot={
+              <>
+                {mediaPicker}
+                {!connected && stagedMedia.length > 0 && (
+                  <NotificationBanner tone="warning" message={s.mediaOfflineNote} />
+                )}
+              </>
+            }
             onChangeEdits={(next) => {
               setReviewEdits(next);
               if (submitError && !submitError.isAmbiguous) setSubmitError(null);
@@ -1535,6 +1587,7 @@ export function CitizenApp({
             </div>
 
             {draft.inputMode === 'voice' ? (
+              <>
               <VoiceIntakePanel
                 client={client}
                 connected={connected}
@@ -1559,6 +1612,8 @@ export function CitizenApp({
                   void handleProceedFromVoiceToReview(text, locality, intake);
                 }}
               />
+              {mediaPicker}
+              </>
             ) : (
               <section className="space-y-4">
                 {transcriptAppliedNotice && (
@@ -1596,6 +1651,8 @@ export function CitizenApp({
                   placeholder={s.areaPlaceholder}
                   maxLength={80}
                 />
+
+                {mediaPicker}
 
                 {hasUnsentDraft(draft) && (
                   <p className="text-[12.5px] text-[#526579] leading-[1.45]">
@@ -1644,6 +1701,18 @@ export function CitizenApp({
             refreshing={detailRefreshing}
             mutating={detailMutating}
             feedbackBanner={detailBanner}
+            mediaSlot={
+              <TicketMediaPanel
+                key={selectedTicket.grievance_id}
+                client={client}
+                grievanceId={selectedTicket.grievance_id}
+                uploads={uploadsFor(selectedTicket.grievance_id)}
+                connected={connected}
+                strings={s}
+                onSend={(items) => mediaUploads.enqueue(selectedTicket.grievance_id, items)}
+                onRetry={mediaUploads.retry}
+              />
+            }
             onRefresh={() => void refreshSingleTicket(selectedTicket.grievance_id)}
             onSupplementSaved={() => {
               void refreshSingleTicket(selectedTicket.grievance_id);

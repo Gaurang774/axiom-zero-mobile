@@ -340,6 +340,32 @@ export interface CitizenStrings {
   e01DiscardTitle: string;
   e01DiscardDesc: string;
   e01DiscardConfirm: string;
+  mediaTitle: string;
+  mediaHelper: string;
+  mediaTakePhoto: string;
+  mediaRecordVideo: string;
+  mediaChooseFile: string;
+  mediaRemove: string;
+  mediaPhotoLabel: string;
+  mediaVideoLabel: string;
+  mediaPreparing: string;
+  mediaErrTooLarge: string;
+  mediaErrUnsupported: string;
+  mediaErrCamera: string;
+  mediaErrLimit: string;
+  mediaOfflineNote: string;
+  mediaAddLaterNote: string;
+  mediaSendBtn: string;
+  mediaWaiting: string;
+  mediaUploading: string;
+  mediaSent: string;
+  mediaRetryBtn: string;
+  mediaFailNetwork: string;
+  mediaFailServer: string;
+  mediaFailRejected: string;
+  mediaFailUnauthorized: string;
+  mediaFailNotSupported: string;
+  mediaSavedTitle: string;
 }
 
 const EN: CitizenStrings = {
@@ -683,6 +709,32 @@ const EN: CitizenStrings = {
   e01DiscardTitle: 'Discard unsaved details?',
   e01DiscardDesc: 'You entered details that have not been saved yet. Do you want to keep editing or discard them?',
   e01DiscardConfirm: 'Discard details',
+  mediaTitle: 'Photos and videos (optional)',
+  mediaHelper: 'Show the problem. Up to 5 files, 10 MB each. Keep videos under 30 seconds.',
+  mediaTakePhoto: 'Take photo',
+  mediaRecordVideo: 'Record video',
+  mediaChooseFile: 'Choose from phone',
+  mediaRemove: 'Remove',
+  mediaPhotoLabel: 'Photo',
+  mediaVideoLabel: 'Video',
+  mediaPreparing: 'Preparing your file…',
+  mediaErrTooLarge: 'This file is larger than 10 MB. Record a shorter video or choose a smaller file.',
+  mediaErrUnsupported: 'This file type is not supported. Use a JPG, PNG or WebP photo, or an MP4, MOV or WebM video.',
+  mediaErrCamera: 'The camera could not be opened. You can choose a file from your phone instead.',
+  mediaErrLimit: 'You can add up to 5 photos or videos at a time.',
+  mediaOfflineNote: 'Photos and videos cannot be saved while you are offline. Add them from My Tickets after your complaint is sent.',
+  mediaAddLaterNote: 'Your photos and videos were not sent. Add them from My Tickets once this ticket opens there.',
+  mediaSendBtn: 'Send photos and videos',
+  mediaWaiting: 'Waiting to send',
+  mediaUploading: 'Sending…',
+  mediaSent: 'Sent',
+  mediaRetryBtn: 'Try again',
+  mediaFailNetwork: 'Not sent. Check your connection and try again.',
+  mediaFailServer: 'Not sent because of a server problem. Please try again.',
+  mediaFailRejected: 'The server did not accept this file.',
+  mediaFailUnauthorized: 'Not sent. This ticket could not be verified on this phone.',
+  mediaFailNotSupported: 'This server does not accept photos or videos yet.',
+  mediaSavedTitle: 'Photos and videos on this ticket',
 };
 
 const MR: CitizenStrings = {
@@ -1026,6 +1078,32 @@ const MR: CitizenStrings = {
   e01DiscardTitle: 'अजतन माहिती काढायची का?',
   e01DiscardDesc: 'तुम्ही भरलेली माहिती अजून जतन झालेली नाही. संपादन सुरू ठेवायचे की काढून टाकायची?',
   e01DiscardConfirm: 'माहिती काढा',
+  mediaTitle: 'फोटो आणि व्हिडिओ (ऐच्छिक)',
+  mediaHelper: 'समस्या दाखवा. जास्तीत जास्त 5 फाइल्स, प्रत्येकी 10 MB. व्हिडिओ 30 सेकंदांपेक्षा कमी ठेवा.',
+  mediaTakePhoto: 'फोटो काढा',
+  mediaRecordVideo: 'व्हिडिओ रेकॉर्ड करा',
+  mediaChooseFile: 'फोनमधून निवडा',
+  mediaRemove: 'काढून टाका',
+  mediaPhotoLabel: 'फोटो',
+  mediaVideoLabel: 'व्हिडिओ',
+  mediaPreparing: 'तुमची फाइल तयार होत आहे…',
+  mediaErrTooLarge: 'ही फाइल 10 MB पेक्षा मोठी आहे. लहान व्हिडिओ रेकॉर्ड करा किंवा लहान फाइल निवडा.',
+  mediaErrUnsupported: 'हा फाइल प्रकार चालत नाही. JPG, PNG किंवा WebP फोटो, अथवा MP4, MOV किंवा WebM व्हिडिओ वापरा.',
+  mediaErrCamera: 'कॅमेरा उघडता आला नाही. तुम्ही फोनमधून फाइल निवडू शकता.',
+  mediaErrLimit: 'एका वेळी जास्तीत जास्त 5 फोटो किंवा व्हिडिओ जोडता येतात.',
+  mediaOfflineNote: 'ऑफलाइन असताना फोटो आणि व्हिडिओ जतन करता येत नाहीत. तक्रार पाठवल्यानंतर ते माझी तिकिटे मधून जोडा.',
+  mediaAddLaterNote: 'तुमचे फोटो आणि व्हिडिओ पाठवले गेले नाहीत. हे तिकीट माझी तिकिटे मध्ये उघडल्यावर ते जोडा.',
+  mediaSendBtn: 'फोटो आणि व्हिडिओ पाठवा',
+  mediaWaiting: 'पाठवण्याची प्रतीक्षा',
+  mediaUploading: 'पाठवत आहे…',
+  mediaSent: 'पाठवले',
+  mediaRetryBtn: 'पुन्हा प्रयत्न करा',
+  mediaFailNetwork: 'पाठवले गेले नाही. इंटरनेट कनेक्शन तपासून पुन्हा प्रयत्न करा.',
+  mediaFailServer: 'सर्व्हरमधील अडचणीमुळे पाठवले गेले नाही. पुन्हा प्रयत्न करा.',
+  mediaFailRejected: 'सर्व्हरने ही फाइल स्वीकारली नाही.',
+  mediaFailUnauthorized: 'पाठवले गेले नाही. या फोनवर हे तिकीट पडताळता आले नाही.',
+  mediaFailNotSupported: 'हा सर्व्हर अजून फोटो किंवा व्हिडिओ स्वीकारत नाही.',
+  mediaSavedTitle: 'या तिकिटावरील फोटो आणि व्हिडिओ',
 };
 
 const HI: CitizenStrings = {
@@ -1369,6 +1447,32 @@ const HI: CitizenStrings = {
   e01DiscardTitle: 'असहेजे विवरण हटाएं?',
   e01DiscardDesc: 'आपने कुछ विवरण भरे हैं जो अभी सहेजे नहीं गए हैं। संपादन जारी रखें या हटाएं?',
   e01DiscardConfirm: 'विवरण हटाएं',
+  mediaTitle: 'फ़ोटो और वीडियो (वैकल्पिक)',
+  mediaHelper: 'समस्या दिखाएं। अधिकतम 5 फ़ाइलें, हर एक 10 MB तक। वीडियो 30 सेकंड से छोटा रखें।',
+  mediaTakePhoto: 'फ़ोटो लें',
+  mediaRecordVideo: 'वीडियो रिकॉर्ड करें',
+  mediaChooseFile: 'फ़ोन से चुनें',
+  mediaRemove: 'हटाएं',
+  mediaPhotoLabel: 'फ़ोटो',
+  mediaVideoLabel: 'वीडियो',
+  mediaPreparing: 'आपकी फ़ाइल तैयार हो रही है…',
+  mediaErrTooLarge: 'यह फ़ाइल 10 MB से बड़ी है। छोटा वीडियो रिकॉर्ड करें या छोटी फ़ाइल चुनें।',
+  mediaErrUnsupported: 'यह फ़ाइल प्रकार समर्थित नहीं है। JPG, PNG या WebP फ़ोटो, अथवा MP4, MOV या WebM वीडियो चुनें।',
+  mediaErrCamera: 'कैमरा नहीं खुल सका। आप फ़ोन से फ़ाइल चुन सकते हैं।',
+  mediaErrLimit: 'एक बार में अधिकतम 5 फ़ोटो या वीडियो जोड़े जा सकते हैं।',
+  mediaOfflineNote: 'ऑफ़लाइन रहने पर फ़ोटो और वीडियो सहेजे नहीं जा सकते। शिकायत भेजने के बाद उन्हें मेरे टिकट से जोड़ें।',
+  mediaAddLaterNote: 'आपके फ़ोटो और वीडियो नहीं भेजे गए। यह टिकट मेरे टिकट में खुलने पर उन्हें जोड़ें।',
+  mediaSendBtn: 'फ़ोटो और वीडियो भेजें',
+  mediaWaiting: 'भेजने की प्रतीक्षा',
+  mediaUploading: 'भेजा जा रहा है…',
+  mediaSent: 'भेज दिया गया',
+  mediaRetryBtn: 'फिर से प्रयास करें',
+  mediaFailNetwork: 'नहीं भेजा गया। कनेक्शन जांचकर फिर से प्रयास करें।',
+  mediaFailServer: 'सर्वर की समस्या के कारण नहीं भेजा गया। फिर से प्रयास करें।',
+  mediaFailRejected: 'सर्वर ने यह फ़ाइल स्वीकार नहीं की।',
+  mediaFailUnauthorized: 'नहीं भेजा गया। इस फ़ोन पर इस टिकट की पुष्टि नहीं हो सकी।',
+  mediaFailNotSupported: 'यह सर्वर अभी फ़ोटो या वीडियो स्वीकार नहीं करता।',
+  mediaSavedTitle: 'इस टिकट के फ़ोटो और वीडियो',
 };
 
 const DICTS: Record<InterfaceLanguage, CitizenStrings> = {

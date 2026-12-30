@@ -51,3 +51,23 @@
 - **Existing server (`127.0.0.1:5050`, PID `33704`):** untouched.
 - **Connected device (`CPH2661` / `f709a472`):** existing draft and pending record preserved untouched.
 - **Public release:** **NOT published** (awaiting final owner approval, production HTTPS domain, keystore signing, and human M7 checks).
+
+---
+
+## 4. Camera Feature & E2E Pass (2026-12-31, `feat/camera-media`)
+
+Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `5056`: SQLite, local embeddings, `E01`/`E05` on, no Langfuse, Qdrant, or shared Postgres. All data synthetic.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 117 tests (11 new), 0 vulnerabilities |
+| API lifecycle (submit, replay, `409`, recover, confirm, dispute, media, wrong token, size limit) | `PASS` | 21/21 checks |
+| Photo + video flow in desktop Chrome (compose, review, submit, ticket detail) | `PASS` | 6.7 MB photo sent as 1.6 MB; GPS EXIF confirmed removed; orientation correct |
+| Production bundle leak scan and unsigned R8 `assembleRelease` | `PASS` | 1,234,725 bytes; `AxiomCameraPlugin` kept |
+| Officer `/console` renders a citizen ticket | `PASS` | Headless Chrome, API-created ticket |
+| Officer `/console` shows citizen photos and videos | `FAIL` | No UI for them on the website; API access works |
+| PR #9 Android CI job | `FAIL` | `setup-android@v3` requests the removed `tools` package; fix committed, not yet run in CI |
+| Shared backend on `127.0.0.1:5050` | `FAIL` | Its Postgres and Qdrant hosts are unreachable from this PC; `/api/meta` returns `500` |
+| Camera capture on `CPH2661` | `NOT TESTED` | Waiting for the install to be approved on the phone |
+| Human MR/HI/mixed speech, 30s mic soak, permission denial, real cellular | `NOT TESTED` | Needs a person with the phone |
+| HTTPS origin, signing keystore, signed install and upgrade | `BLOCKED` | Owner inputs |
