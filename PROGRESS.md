@@ -3,9 +3,9 @@
 ## Current State
 
 - **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
-- **Active Branch:** `feat/mobile-polish` (M6.2 complete — awaiting visual review; **do not merge yet**)
+- **Active Branch:** `feat/mobile-polish` (M6.3 implemented, awaiting device review)
 - **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5 (`09ba927`), **M6.1 UX Audit** (`e5b60b6`), **M6.2 Critical Usability, Localization, Branding & E05 `OFF→ON` Guard** (`1d99086`, `f9ca499`, `10da60e`)
-- **Next Step:** Visual review of M6.2 (`docs/screenshots/m6.2/` & updated `docs/M6_UX_AUDIT.md`) before proceeding to **M6.3** (`P2` copy/interaction polish). Do **not** merge `feat/mobile-polish` or touch `main`.
+- **Next Step:** Verify the updated citizen flows on Android and review M6.3 before optional M6.4. Keep the branch unmerged.
 
 ## Phase Summary (M0–M8)
 
@@ -23,7 +23,16 @@
 | M5.2 | `develop` (`09ba927`) | `DONE` | PR #5 merged into `develop` (`09ba927`, incl. `7f07ed9` backend E05 capability-probe safety fix; 83/83 tests PASS, isolated `E05=OFF` drop-after-commit verified `grievances=801, work_orders=1`) |
 | M6.1 | `feat/mobile-polish` (`e5b60b6`) | `DONE` | Comprehensive citizen UX audit ONLY (`docs/M6_UX_AUDIT.md`): 30-state `CPH2661` screenshot inventory (incl. `font_scale 1.3×`), 7 personas, measured taps, 20 P1–P3 findings |
 | M6.2 | `feat/mobile-polish` (`1d99086`, `f9ca499`, `10da60e`) | `DONE_FOR_REVIEW` | All 8 `P1` findings (`UX-01`–`UX-08`) fixed + Part 8 E05 `OFF→ON` `originalAttemptProtected` duplicate guard (`91/91` tests PASS, prod leak scan clean, `CPH2661` before/after screenshots captured; `UX-06` device shot blocked by ColorOS `pm revoke`, unit test PASS) |
-| M6.3–M8 | — | `TODO` | P2 polish, optional P3 polish, Complete testing, Signed release APK |
+| M6.3 | `feat/mobile-polish` | `IN_REVIEW` | UX-09 through UX-17 and pending submission safeguards. 103 tests passed. Physical verification pending. |
+| M6.4–M8 | — | `TODO` | Optional P3 polish, complete testing, signed release APK |
+
+## M6.3 citizen usability and pending submissions
+
+- Retain proof of retry protection when a queued complaint is first sent after reconnecting. A failed capability check can be repeated without sending a complaint. Sending still requires a separate tap and a fresh check. Unprotected uncertain submissions remain blocked. After an ambiguous submission the review screen prevents a fresh submit.
+- Simplified ticket updates, privacy copy and the action filter in English, Marathi and Hindi. Kept AI estimates labeled. Improved sheet focus, resolution choices, recording guidance, transcript language display, location examples and badge spacing. Omitted redundant summaries without changing the submitted data.
+- **PASS** TypeScript, 103 automated tests, production build, scan for debug and officer-only strings, Android debug build with E01 and E05 enabled, APK signature and packaged web asset comparison.
+- **PASS (browser, synthetic)** Chromium at 360 × 800, three compose languages at normal and simulated 130% text size, location placeholder fit, sheet focus wrap, microphone rationale, 31-second synthetic audio recording, stubbed English transcription and draft review. Automated tests simulate permanent permission denial and Settings navigation.
+- **NOT TESTED in this run** Android handset installation, hardware microphone, real Settings redirect, live multilingual speech recognition, physical offline replay and live backend. No backend changes or merge.
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
 
