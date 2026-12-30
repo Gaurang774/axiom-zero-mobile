@@ -45,3 +45,21 @@
   4. `POST /api/intake` returns `422` on `IntakeIncompleteError` (long/unclear audio) and `400` when STT API keys (`GEMINI_API_KEY` / `SARVAM_API_KEY`) are absent.
   5. `extensions/http.py` registers blueprint flag groups as: `intelligence` (`E02`, `E06`), `governance` (`E01`, `E07`), `operations` (`E03`, `E04`, `E05`), while E05 draft/recover routes sit under `/api/governance/*` and E05 reminders / E07 escalations sit under `/api/intelligence/*`.
 - **Status:** Recorded (no backend changes authorized).
+
+## ADR-009: Capacitor 9 Multipart & Build-Mode Diagnostics Gating
+- **Decision:**
+  - Verified directly from installed Capacitor 9.2.1 Android source (`CapacitorHttpUrlConnection.java`): native Android multipart requests must use `dataType: 'formData'`, `headers: { 'Content-Type': 'multipart/form-data' }`, and an array of `{ type: 'string', key, value }` / `{ type: 'base64File', key, value, fileName, contentType }` entries rather than raw browser `FormData`.
+  - Gate dev Diagnostics & Settings UI directly on `import.meta.env.MODE !== 'production'` so `npm run build` (production) tree-shakes them out while `npm run cap:debug` (`vite build --mode development`) includes them in `app-debug.apk`.
+  - Verified Gradle `9.8.2` + AGP `9.4.1` + `compileSdkVersion 37` build cleanly on global JDK `26.0.1` without installing JDK 21 or modifying system-wide Java settings.
+  - Debug-only `android/app/src/debug/res/xml/network_security_config.xml` permits cleartext HTTP strictly for `127.0.0.1`, `localhost`, and `10.0.2.2`; main/release config strictly enforces HTTPS (`cleartextTrafficPermitted="false"`) and `android:allowBackup="false"`.
+- **Status:** Implemented in M1.
+
+## ADR-010: Physical-Device Defect Fixes & Logging Policy (M1.1)
+- **Decision:**
+  - Set `loggingBehavior: 'none'` in `capacitor.config.ts` after observing Capacitor's default debug bridge logger dumping `CapacitorHttp` request/response payloads to Android `logcat`.
+  - Match exact backend `GET /api/meta` contract (`seeded: { cached?, categories, departments, history }`) and E04 `EvidenceSubmission` fields (`before_mime`, `after_mime`, `review_status`).
+  - Explicitly pass `evidence_mode: 'before_after'` with both `before_photo` and `after_photo` when testing photo evidence uploads; `e04.py` silently stores `officer_note` without saving photos when `evidence_mode` is omitted and policy does not require photos.
+  - Note: USB `adb reverse` + `@capacitor/network` check showed transient `OFFLINE` rejection when cellular/Wi-Fi briefly fluctuated on the test device; keep `ensureOnline()` fail-safe for remote origins (consider loopback exemption only if approved in M6).
+  - Keep `jsdom`/`parse5` dev-only audit remediation deferred to a dedicated dependency-hygiene commit (`npm audit --omit=dev` has `0` vulnerabilities).
+- **Status:** Implemented in M1.1.
+
