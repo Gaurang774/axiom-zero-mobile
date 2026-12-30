@@ -254,6 +254,7 @@ export interface CitizenStrings {
   pendingQueuedNoticeDesc: string;
   pendingErrInvalidNonce: string;
   pendingErrE05Disabled: string;
+  pendingErrUnverified: string;
   pendingErrUnavailable: string;
   pendingErrInterrupted: string;
   pendingErrStorageFailed: string;
@@ -574,7 +575,8 @@ const EN: CitizenStrings = {
   pendingQueuedNoticeTitle: 'Saved for later sending',
   pendingQueuedNoticeDesc: 'You are offline, so your complaint is saved safely on this device. Send it when connected.',
   pendingErrInvalidNonce: 'We could not verify access details for this complaint. It will not be resubmitted automatically.',
-  pendingErrE05Disabled: 'Safe retry and access recovery are currently turned off on this server.',
+  pendingErrE05Disabled: 'Safe retry and access recovery are currently turned off on this server. Check My Tickets before submitting again.',
+  pendingErrUnverified: 'Could not confirm whether this server protects against duplicate complaints. Check My Tickets before trying again.',
   pendingErrUnavailable: 'Recovery service is temporarily unavailable. Please try again later.',
   pendingErrInterrupted: 'The connection stopped during the request. Your saved details remain safe on this device.',
   pendingErrStorageFailed: 'Your ticket access could not be saved on this device yet. Do not submit a new complaint.',
@@ -895,7 +897,8 @@ const MR: CitizenStrings = {
   pendingQueuedNoticeTitle: 'नंतर पाठवण्यासाठी जतन केले',
   pendingQueuedNoticeDesc: 'तुम्ही ऑफलाइन आहात, त्यामुळे तक्रार सुरक्षित जतन केली आहे. कनेक्शन आल्यावर ती पाठवा.',
   pendingErrInvalidNonce: 'या तक्रारीची पडताळणी होऊ शकली नाही. ती आपोआप पुन्हा पाठवली जाणार नाही.',
-  pendingErrE05Disabled: 'या सर्व्हरवर सुरक्षित पुनर्प्रयत्न आणि पुनर्प्राप्ती सध्या बंद आहे.',
+  pendingErrE05Disabled: 'या सर्व्हरवर सुरक्षित पुनर्प्रयत्न आणि पुनर्प्राप्ती सध्या बंद आहे. पुन्हा पाठवण्यापूर्वी माझ्या तक्रारी तपासा.',
+  pendingErrUnverified: 'हा सर्व्हर दुबार तक्रारी टाळतो की नाही याची खात्री करता आली नाही. पुन्हा प्रयत्न करण्यापूर्वी माझ्या तक्रारी तपासा.',
   pendingErrUnavailable: 'पुनर्प्राप्ती सेवा तात्पुरती उपलब्ध नाही. कृपया नंतर पुन्हा प्रयत्न करा.',
   pendingErrInterrupted: 'विनंती दरम्यान कनेक्शन तुटले. तुमचा जतन तपशील सुरक्षित आहे.',
   pendingErrStorageFailed: 'या उपकरणावर तिकीट प्रवेश जतन करता आला नाही. नवीन तक्रार पाठवू नका.',
@@ -1216,7 +1219,8 @@ const HI: CitizenStrings = {
   pendingQueuedNoticeTitle: 'बाद में भेजने के लिए सहेजा गया',
   pendingQueuedNoticeDesc: 'आप ऑफलाइन हैं, इसलिए शिकायत सुरक्षित सहेजी गई है। कनेक्शन आने पर भेजें।',
   pendingErrInvalidNonce: 'इस शिकायत का सत्यापन नहीं हो सका। यह अपने आप दोबारा नहीं भेजी जाएगी।',
-  pendingErrE05Disabled: 'इस सर्वर पर सुरक्षित पुनः प्रयास और बहाली अभी बंद है।',
+  pendingErrE05Disabled: 'इस सर्वर पर सुरक्षित पुनः प्रयास और बहाली अभी बंद है। दोबारा भेजने से पहले मेरी शिकायतें जांचें।',
+  pendingErrUnverified: 'यह पुष्टि नहीं हो सकी कि यह सर्वर डुप्लिकेट शिकायतें रोकता है या नहीं। फिर से प्रयास करने से पहले मेरी शिकायतें जांचें।',
   pendingErrUnavailable: 'बहाली सेवा अस्थायी रूप से उपलब्ध नहीं है। कृपया बाद में प्रयास करें।',
   pendingErrInterrupted: 'अनुरोध के दौरान कनेक्शन टूट गया। आपका सहेजा विवरण सुरक्षित है।',
   pendingErrStorageFailed: 'इस डिवाइस पर टिकट एक्सेस सहेजा नहीं जा सका। कृपया नई शिकायत जमा न करें।',

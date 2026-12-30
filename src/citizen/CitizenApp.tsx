@@ -72,6 +72,7 @@ import { PendingSubmissionsScreen } from './PendingSubmissionsScreen';
 import { TicketDetailScreen } from './TicketDetailScreen';
 import {
   loadActionablePendingSubmissions,
+  probeBackendE05Support,
   queueOfflinePendingSubmission,
   recoverPendingTicketAccess,
   retryPendingSubmission,
@@ -619,6 +620,8 @@ export function CitizenApp({
           setPendingBanner({ tone: 'danger', message: s.pendingDescConflict });
         } else if (res.outcome === 'E05_DISABLED') {
           setPendingBanner({ tone: 'warning', message: s.pendingErrE05Disabled });
+        } else if (res.outcome === 'E05_UNVERIFIED') {
+          setPendingBanner({ tone: 'warning', message: s.pendingErrUnverified });
         } else if (res.outcome === 'FAILED') {
           setPendingBanner({
             tone: 'warning',
@@ -648,6 +651,7 @@ export function CitizenApp({
       s.pendingDescRecovery,
       s.pendingDescUncertain,
       s.pendingErrE05Disabled,
+      s.pendingErrUnverified,
       s.pendingErrOffline,
       s.pendingErrRateLimit,
       s.pendingErrStorageFailed,
@@ -990,6 +994,27 @@ export function CitizenApp({
     setSubmitError(null);
 
     try {
+      // Never blindly retry an ambiguous complaint if backend E05 support is disabled or unknown.
+      if (retrySameKey && isE05) {
+        const cap = await probeBackendE05Support(client);
+        if (cap === 'disabled') {
+          setSubmitError({
+            message: s.pendingErrE05Disabled,
+            isAmbiguous: true,
+            canSafeRetry: false,
+          });
+          return;
+        }
+        if (cap === 'unknown') {
+          setSubmitError({
+            message: s.pendingErrUnverified,
+            isAmbiguous: true,
+            canSafeRetry: false,
+          });
+          return;
+        }
+      }
+
       const submitOpts: Parameters<AxiomApiClient['submitGrievanceSafe']>[1] = {
         e05Enabled: isE05,
         timeoutMs: 25000,

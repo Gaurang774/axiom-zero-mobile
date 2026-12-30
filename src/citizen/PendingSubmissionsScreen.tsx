@@ -98,6 +98,8 @@ function errorHintForKind(kind: string | undefined, s: CitizenStrings): string |
       return s.pendingErrInvalidNonce;
     case 'e05_disabled':
       return s.pendingErrE05Disabled;
+    case 'e05_unverified':
+      return s.pendingErrUnverified;
     case 'service_unavailable':
       return s.pendingErrUnavailable;
     case 'interrupted':
@@ -245,6 +247,7 @@ export function PendingSubmissionsScreen({
                     )}
 
                   {(rec.status === 'CONFLICT' ||
+                    rec.lastErrorKind === 'e05_unverified' ||
                     (rec.status === 'UNCERTAIN' &&
                       (!e05Enabled || rec.lastErrorKind === 'e05_disabled'))) && (
                     <Button variant="outline" disabled={anyBusy} onClick={onCheckMyTickets}>

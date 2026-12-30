@@ -147,6 +147,46 @@ export async function verifyExistingTicketAccess(
   }
 }
 
+export type BackendE05Capability = 'supported' | 'disabled' | 'unknown';
+
+/**
+ * Zero-side-effect probe verifying whether the active backend genuinely supports
+ * and has initialized E05 idempotency/recovery before any retry is attempted.
+ * - `POST /api/governance/recover` with `{}` NEVER touches the DB or rotates tokens.
+ *   - Backend E05 ON  -> HTTP 400 mentioning `idempotency_key` / `recovery_nonce`.
+ *   - Backend E05 OFF -> HTTP 404 (`extensionDisabled=true`) or HTTP 503.
+ *   - Anything else   -> `'unknown'` (fail closed: never assume retries are safe).
+ */
+export async function probeBackendE05Support(
+  client: AxiomApiClient
+): Promise<BackendE05Capability> {
+  try {
+    await client.request({
+      method: 'POST',
+      path: '/api/governance/recover',
+      auth: 'public',
+      extensionCode: 'E05',
+      body: {},
+      timeoutMs: 8000,
+    });
+    // Unexpected 2xx on empty body cannot be trusted as proof of E05 idempotency.
+    return 'unknown';
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (
+        err.status === 400 &&
+        /idempotency_key|recovery_nonce/i.test(err.message)
+      ) {
+        return 'supported';
+      }
+      if ((err.status === 404 && err.extensionDisabled) || err.status === 503) {
+        return 'disabled';
+      }
+    }
+    return 'unknown';
+  }
+}
+
 export type RetrySubmissionOutcome =
   | {
       outcome: 'CREATED';
@@ -167,7 +207,8 @@ export type RetrySubmissionOutcome =
       verifyErrorKind?: string;
     }
   | { outcome: 'LOCKED' }
-  | { outcome: 'E05_DISABLED' }
+  | { outcome: 'E05_DISABLED'; capability: 'disabled' }
+  | { outcome: 'E05_UNVERIFIED'; capability: 'unknown' }
   | { outcome: 'CONFLICT'; errorKind: 'conflict' }
   | { outcome: 'FAILED'; status: PendingSubmissionStatus; errorKind: string };
 
@@ -180,11 +221,11 @@ export async function retryPendingSubmission(
     return { outcome: 'LOCKED' };
   }
   if (!client.getExtensionFlags().E05) {
-    return { outcome: 'E05_DISABLED' };
+    return { outcome: 'E05_DISABLED', capability: 'disabled' };
   }
-  // Never retry blindly when backend E05 support is already known to be disabled/unverified.
+  // Never retry blindly when backend E05 support is already known to be disabled.
   if (record.lastErrorKind === 'e05_disabled') {
-    return { outcome: 'E05_DISABLED' };
+    return { outcome: 'E05_DISABLED', capability: 'disabled' };
   }
 
   const origin = client.getBaseUrl();
@@ -195,6 +236,32 @@ export async function retryPendingSubmission(
 
   activeKeys.add(key);
   try {
+    // Always verify live backend E05 capability before re-sending POST /api/grievances.
+    // Sending an Idempotency-Key alone does NOT guarantee backend deduplication when E05 is off.
+    const capability = await probeBackendE05Support(client);
+    if (capability === 'disabled') {
+      await savePendingSubmission(origin, {
+        ...record,
+        origin,
+        status: prevStatus,
+        lastErrorKind: 'e05_disabled',
+        updatedAt: new Date().toISOString(),
+        lastAttemptAt: new Date().toISOString(),
+      }).catch(() => {});
+      return { outcome: 'E05_DISABLED', capability: 'disabled' };
+    }
+    if (capability === 'unknown') {
+      await savePendingSubmission(origin, {
+        ...record,
+        origin,
+        status: prevStatus,
+        lastErrorKind: 'e05_unverified',
+        updatedAt: new Date().toISOString(),
+        lastAttemptAt: new Date().toISOString(),
+      }).catch(() => {});
+      return { outcome: 'E05_UNVERIFIED', capability: 'unknown' };
+    }
+
     const res = await client.submitGrievanceSafe(record.payload, {
       idempotencyKey: record.idempotencyKey,
       recoveryNonce: record.recoveryNonce,

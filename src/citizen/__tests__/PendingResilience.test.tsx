@@ -14,6 +14,7 @@ import * as storage from '../../storage/secureStorage';
 import {
   loadActionablePendingSubmissions,
   normalizePendingAfterRestart,
+  probeBackendE05Support,
   queueOfflinePendingSubmission,
   recoverPendingTicketAccess,
   retryPendingSubmission,
@@ -122,6 +123,16 @@ function makeClient(e05 = true, baseUrl = ORIGIN_A): AxiomApiClient {
   });
 }
 
+function mockProbeSupported(client: AxiomApiClient) {
+  return vi.spyOn(client, 'request').mockRejectedValue(
+    new ApiError({
+      kind: 'http',
+      status: 400,
+      message: 'idempotency_key and recovery_nonce are required.',
+    })
+  );
+}
+
 beforeEach(() => {
   vi.restoreAllMocks();
   storage.__resetStorageForTests();
@@ -181,8 +192,79 @@ describe('M5.1 E05 pending queue & restart normalization', () => {
 });
 
 describe('M5.1 E05 idempotent retry & conflict handling', () => {
+  it('separates supported, disabled, and unknown backend E05 capability and blocks unsafe retries', async () => {
+    const client = makeClient(true);
+    const reqSpy = vi.spyOn(client, 'request');
+    const submitSpy = vi.spyOn(client, 'submitGrievanceSafe');
+
+    // Supported: backend validates empty body with 400 mentioning idempotency_key/recovery_nonce.
+    reqSpy.mockRejectedValueOnce(
+      new ApiError({
+        kind: 'http',
+        status: 400,
+        message: 'idempotency_key and recovery_nonce are required.',
+      })
+    );
+    expect(await probeBackendE05Support(client)).toBe('supported');
+
+    // Known-disabled: 404 with extensionDisabled=true OR 503.
+    reqSpy.mockRejectedValueOnce(
+      new ApiError({
+        kind: 'http',
+        status: 404,
+        message: 'E05 offline resilience extension is disabled.',
+        extensionDisabled: true,
+      })
+    );
+    expect(await probeBackendE05Support(client)).toBe('disabled');
+
+    // Unknown: generic 404, 500, or timeout fails closed.
+    reqSpy.mockRejectedValueOnce(new ApiError({ kind: 'http', status: 500, message: 'Boom' }));
+    expect(await probeBackendE05Support(client)).toBe('unknown');
+
+    // Drop-after-commit scenario with mobile E05=true & backend E05=false:
+    // MUST preserve UNCERTAIN record and NEVER re-send POST /api/grievances!
+    const rec = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD, {
+      idempotencyKey: 'idem-be-off',
+      recoveryNonce: 'nonce-be-off',
+    });
+    await storage.savePendingSubmission(ORIGIN_A, { ...rec, status: 'IN_FLIGHT' });
+    const restarted = (await loadActionablePendingSubmissions(ORIGIN_A))[0]!;
+    expect(restarted.status).toBe('UNCERTAIN');
+
+    reqSpy.mockRejectedValueOnce(
+      new ApiError({
+        kind: 'http',
+        status: 404,
+        message: 'E05 offline resilience extension is disabled.',
+        extensionDisabled: true,
+      })
+    );
+    const disabledOut = await retryPendingSubmission(client, restarted);
+    expect(disabledOut).toEqual({ outcome: 'E05_DISABLED', capability: 'disabled' });
+    expect(submitSpy).not.toHaveBeenCalled();
+    const afterDisabled = await storage.getPendingSubmission(ORIGIN_A, 'idem-be-off');
+    expect(afterDisabled?.status).toBe('UNCERTAIN');
+    expect(afterDisabled?.lastErrorKind).toBe('e05_disabled');
+
+    // Unknown backend state also blocks retry & keeps record intact with distinct lastErrorKind.
+    const recUnk = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD, {
+      idempotencyKey: 'idem-be-unk',
+      recoveryNonce: 'nonce-be-unk',
+    });
+    await storage.savePendingSubmission(ORIGIN_A, { ...recUnk, status: 'UNCERTAIN' });
+    reqSpy.mockRejectedValueOnce(new ApiError({ kind: 'timeout', message: 'Probe timed out' }));
+    const unkOut = await retryPendingSubmission(client, { ...recUnk, status: 'UNCERTAIN' });
+    expect(unkOut).toEqual({ outcome: 'E05_UNVERIFIED', capability: 'unknown' });
+    expect(submitSpy).not.toHaveBeenCalled();
+    const afterUnk = await storage.getPendingSubmission(ORIGIN_A, 'idem-be-unk');
+    expect(afterUnk?.status).toBe('UNCERTAIN');
+    expect(afterUnk?.lastErrorKind).toBe('e05_unverified');
+  });
+
   it('reuses exact immutable key/nonce/payload on retry and clears record after 201 + token save', async () => {
     const client = makeClient(true);
+    mockProbeSupported(client);
     const rec = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD, {
       idempotencyKey: 'idem-retry-1',
       recoveryNonce: 'nonce-retry-1',
@@ -214,6 +296,7 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
 
   it('keeps record as NEEDS_RECOVERY on 201 if local token persistence fails (no duplicate resubmit)', async () => {
     const client = makeClient(true);
+    mockProbeSupported(client);
     const rec = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD, {
       idempotencyKey: 'idem-store-fail',
       recoveryNonce: 'nonce-store-fail',
@@ -239,6 +322,7 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
 
   it('marks HTTP 409 CONFLICT without generating a new idempotency key', async () => {
     const client = makeClient(true);
+    mockProbeSupported(client);
     const rec = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD, {
       idempotencyKey: 'idem-conflict-1',
       recoveryNonce: 'nonce-conflict-1',
@@ -258,6 +342,7 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
 
   it('never downgrades UNCERTAIN back to WAITING_CONNECTIVITY on offline retry', async () => {
     const client = makeClient(true);
+    mockProbeSupported(client);
     const rec: storage.PendingSubmissionRecord = {
       idempotencyKey: 'idem-uncertain-1',
       recoveryNonce: 'nonce-uncertain-1',
@@ -289,6 +374,7 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
     expect((await retryPendingSubmission(makeClient(false), rec)).outcome).toBe('E05_DISABLED');
 
     const client = makeClient(true);
+    mockProbeSupported(client);
     let resolveSubmit!: () => void;
     vi.spyOn(client, 'submitGrievanceSafe').mockImplementation(
       () =>
@@ -308,12 +394,16 @@ describe('M5.1 E05 idempotent retry & conflict handling', () => {
     const first = retryPendingSubmission(client, rec);
     const second = await retryPendingSubmission(client, rec);
     expect(second.outcome).toBe('LOCKED');
+    await waitFor(() => {
+      expect(typeof resolveSubmit).toBe('function');
+    });
     resolveSubmit();
     expect((await first).outcome).toBe('CREATED');
   });
 
   it('preserves existing valid token on HTTP 200 replay with ZERO /recover rotation', async () => {
     const client = makeClient(true);
+    mockProbeSupported(client);
     await storage.saveTicketToken(ORIGIN_A, 'GRV-00904', 'tok-existing-valid');
     const rec = await queueOfflinePendingSubmission(ORIGIN_A, SAMPLE_PAYLOAD, {
       idempotencyKey: 'idem-replay-valid',
