@@ -60,7 +60,7 @@ Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `505
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 120 tests (14 new), 0 vulnerabilities |
+| `npm run typecheck`, `npm test`, `npm audit` | `PASS` | 16 files, 121 tests (15 new), 0 vulnerabilities |
 | API lifecycle (submit, replay, `409`, recover, confirm, dispute, media, wrong token, size limit) | `PASS` | 21/21 checks |
 | Photo + video flow in desktop Chrome (compose, review, submit, ticket detail) | `PASS` | 6.7 MB photo sent as 1.6 MB; GPS EXIF confirmed removed; orientation correct |
 | Production bundle leak scan and unsigned R8 `assembleRelease` | `PASS` | 1.85 MB with Media3 (1.23 MB before) |

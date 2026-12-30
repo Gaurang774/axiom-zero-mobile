@@ -13,6 +13,18 @@ def releaseKeyAlias = System.getenv('AXIOM_RELEASE_KEY_ALIAS')
 def releaseKeyPassword = System.getenv('AXIOM_RELEASE_KEY_PASSWORD')
 def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseStoreFile).exists()
 
+// Debug builds only: allow plain HTTP to one private-network backend, e.g. VITE_DEV_HTTP_HOST=192.168.1.20.
+def devHttpHost = System.getenv('VITE_DEV_HTTP_HOST')
+if (devHttpHost) {
+    if (!(devHttpHost ==~ /(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})/)) {
+        throw new GradleException('VITE_DEV_HTTP_HOST must be a private IPv4 address.')
+    }
+    def xmlDir = layout.buildDirectory.dir('generated/devNetwork/xml').get().asFile
+    xmlDir.mkdirs()
+    new File(xmlDir, 'network_security_config_lan.xml').text = file('src/debug/res/xml/network_security_config.xml').text
+        .replace('</domain-config>', "  <domain includeSubdomains=\"false\">${devHttpHost}</domain>\n  </domain-config>")
+}
+
 android {
     namespace = "com.axiomzero.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -28,6 +40,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (devHttpHost) {
+        sourceSets.debug.res.srcDir(layout.buildDirectory.dir('generated/devNetwork').get().asFile)
+    }
     signingConfigs {
         if (hasReleaseSigning) {
             release {
@@ -39,6 +54,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            manifestPlaceholders = [networkSecurityConfig: devHttpHost ? '@xml/network_security_config_lan' : '@xml/network_security_config']
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

@@ -11,11 +11,12 @@ Official **citizen-only** Android application for the AXIOM ZERO grievance redre
 - **Voice Capture:** Zero-dependency local Capacitor plugin (`AxiomAudioPlugin.java`, Android `MediaRecorder` `audio/mp4` + `MediaPlayer`, app-private cache cleanup)
 - **Photo & Video Evidence:** Local Capacitor plugin (`AxiomCameraPlugin.java`) that opens the phone's camera app; no `CAMERA` permission, photos and recorded videos are re-encoded to fit the upload limit and remove location data (videos with AndroidX Media3)
 - **Secure Storage:** Android Keystore-backed encrypted storage (`@aparajita/capacitor-secure-storage`) for ticket access tokens, pending E05 submission credentials, and unsent drafts (memory-only fallback if unavailable; never plaintext)
-- **CI & Quality:** GitHub Actions (`.github/workflows/ci.yml`), Vitest + React Testing Library (`16` suites, `120` tests), `npm audit` = `0` vulnerabilities
+- **CI & Quality:** GitHub Actions (`.github/workflows/ci.yml`), Vitest + React Testing Library (`16` suites, `121` tests), `npm audit` = `0` vulnerabilities
 
 ## Development Connectivity
 
 - **Physical Android device (primary):** USB with `adb reverse tcp:5050 tcp:5050` → `http://127.0.0.1:5050`
+- **Physical device over Wi-Fi (debug builds only):** set `VITE_DEV_HTTP_HOST=<private IPv4>` and `VITE_API_BASE_URL=http://<same IP>:5050` in the shell for both `npm run cap:debug` and `gradlew assembleDebug`. Traffic is unencrypted, so use a trusted network and never commit the address
 - **Android emulator:** `http://10.0.2.2:5050`
 - **Release builds:** HTTPS only (`cleartextTrafficPermitted="false"`), `android:allowBackup="false"`, zero debug diagnostics or dev endpoint controls
 
@@ -24,7 +25,7 @@ Official **citizen-only** Android application for the AXIOM ZERO grievance redre
 ```bash
 npm ci
 npm run typecheck      # Strict TypeScript check
-npm test               # Vitest unit & component suite (120 tests)
+npm test               # Vitest unit & component suite (121 tests)
 npm audit              # Dependency security audit (0 vulnerabilities)
 npm run build          # Production web bundle (tree-shakes dev tools)
 npm run cap:debug      # Debug web build + Capacitor Android sync
