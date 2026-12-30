@@ -86,6 +86,52 @@ export interface CitizenStrings {
   voiceDraftAppliedNote: string;
   voiceNoAutoSubmitNote: string;
   switchToText: string;
+  preparingReviewLabel: string;
+  intakeFallbackNote: string;
+  reviewTitle: string;
+  reviewOriginalLabel: string;
+  reviewNormalizedLabel: string;
+  reviewNormalizedHint: string;
+  reviewSummaryLabel: string;
+  reviewSummaryEditedNote: string;
+  reviewTalukaLabel: string;
+  reviewTalukaPlaceholder: string;
+  reviewLocalityLabel: string;
+  reviewLocalityPlaceholder: string;
+  reviewMissingTitle: string;
+  reviewMissingLocation: string;
+  reviewMissingTranslation: string;
+  reviewMissingGeneric: string;
+  reviewEditComplaintBtn: string;
+  reviewSubmitBtn: string;
+  reviewSubmittingBtn: string;
+  reviewSubmitOfflineErr: string;
+  reviewSubmitTimeoutErr: string;
+  reviewSubmitValidationErr: string;
+  reviewSubmitConflictErr: string;
+  reviewSubmitRateLimitErr: string;
+  reviewSubmitServerErr: string;
+  reviewSubmitRetrySameBtn: string;
+  reviewDirectFallbackNote: string;
+  reviewBackDialogTitle: string;
+  reviewBackDialogDesc: string;
+  reviewKeepReviewingBtn: string;
+  reviewDiscardEditsBtn: string;
+  resultTitle: string;
+  resultReplayedTitle: string;
+  resultSubtitle: string;
+  resultReplayedSubtitle: string;
+  resultTicketIdLabel: string;
+  resultStatusLabel: string;
+  resultCategoryLabel: string;
+  resultDepartmentLabel: string;
+  resultExpectedLabel: string;
+  resultResponseLabel: string;
+  resultManualReviewNote: string;
+  resultStorageWarningTitle: string;
+  resultStorageWarningDesc: string;
+  resultViewTicketBtn: string;
+  resultReturnHomeBtn: string;
   descriptionLabel: string;
   descriptionPlaceholder: string;
   descriptionEmptyError: string;
@@ -211,6 +257,52 @@ const EN: CitizenStrings = {
   voiceDraftAppliedNote: 'Transcript copied to your complaint text. You can edit it anytime before continuing.',
   voiceNoAutoSubmitNote: 'Nothing is submitted automatically. You review your text before sending.',
   switchToText: 'Type your complaint',
+  preparingReviewLabel: 'Preparing your complaint for review...',
+  intakeFallbackNote: 'Automatic summary is unavailable right now. You can review and edit your complaint directly below.',
+  reviewTitle: 'Review complaint',
+  reviewOriginalLabel: 'Original complaint',
+  reviewNormalizedLabel: 'Complaint text to submit',
+  reviewNormalizedHint: 'Please check and correct any details before submitting.',
+  reviewSummaryLabel: 'Summary',
+  reviewSummaryEditedNote: 'Your edits will be used to update the summary when you submit.',
+  reviewTalukaLabel: 'Taluka (optional)',
+  reviewTalukaPlaceholder: 'e.g. Haveli, Pune',
+  reviewLocalityLabel: 'Area or landmark (optional)',
+  reviewLocalityPlaceholder: 'e.g. Station Road, near Bus Stand',
+  reviewMissingTitle: 'Helpful details missing',
+  reviewMissingLocation: 'Adding an area or landmark helps the department locate the issue faster.',
+  reviewMissingTranslation: 'Automatic translation was unavailable. Please review your complaint text before submitting.',
+  reviewMissingGeneric: 'Please check your complaint details to make sure nothing important is missing.',
+  reviewEditComplaintBtn: 'Edit complaint',
+  reviewSubmitBtn: 'Submit complaint',
+  reviewSubmittingBtn: 'Submitting complaint...',
+  reviewSubmitOfflineErr: 'You are offline. Your complaint was not sent and your draft is saved.',
+  reviewSubmitTimeoutErr: 'We did not receive a response in time. Your complaint may already have been received. Please check My Tickets before submitting again.',
+  reviewSubmitValidationErr: 'Please check your complaint text and location details, then try again.',
+  reviewSubmitConflictErr: 'This submission conflicted with an earlier request. Please review your details before trying again.',
+  reviewSubmitRateLimitErr: 'Too many requests right now. Please wait a moment and try again.',
+  reviewSubmitServerErr: 'The service could not complete your request right now. Your draft is safe.',
+  reviewSubmitRetrySameBtn: 'Retry safely',
+  reviewDirectFallbackNote: 'Your original text is ready to review below.',
+  reviewBackDialogTitle: 'Keep your review changes?',
+  reviewBackDialogDesc: 'Going back will keep your complaint text. Do you want to stay on review or return to edit?',
+  reviewKeepReviewingBtn: 'Stay on review',
+  reviewDiscardEditsBtn: 'Return to edit',
+  resultTitle: 'Complaint submitted',
+  resultReplayedTitle: 'Complaint already received',
+  resultSubtitle: 'Your complaint has been recorded successfully.',
+  resultReplayedSubtitle: 'This complaint was already received earlier. No duplicate was created.',
+  resultTicketIdLabel: 'Ticket ID',
+  resultStatusLabel: 'Current status',
+  resultCategoryLabel: 'Category',
+  resultDepartmentLabel: 'Department',
+  resultExpectedLabel: 'Expected resolution',
+  resultResponseLabel: 'Update',
+  resultManualReviewNote: 'An officer will review your complaint and assign the right department.',
+  resultStorageWarningTitle: 'Please save your Ticket ID',
+  resultStorageWarningDesc: 'Your complaint was submitted successfully, but this device could not save ticket access automatically. Do not submit it again.',
+  resultViewTicketBtn: 'View ticket',
+  resultReturnHomeBtn: 'Return home',
   descriptionLabel: 'Describe your complaint',
   descriptionPlaceholder: 'Write what happened and where it is located.',
   descriptionEmptyError: 'Please enter a description of your complaint.',
@@ -340,6 +432,52 @@ const MR: CitizenStrings = {
   voiceDraftAppliedNote: 'हा मजकूर तक्रारीत जोडला आहे. पुढे जाण्यापूर्वी तुम्ही तो बदलू शकता.',
   voiceNoAutoSubmitNote: 'कोणतीही तक्रार आपोआप पाठवली जात नाही. तुम्ही तपासूनच पुढे जाल.',
   switchToText: 'मजकूर लिहा',
+  preparingReviewLabel: 'तक्रार तपासणीसाठी तयार होत आहे...',
+  intakeFallbackNote: 'स्वयंचलित सारांश सध्या उपलब्ध नाही. तुम्ही खाली तुमची तक्रार थेट तपासून सुधारू शकता.',
+  reviewTitle: 'तक्रार तपासा',
+  reviewOriginalLabel: 'मूळ तक्रार',
+  reviewNormalizedLabel: 'पाठवायचा तक्रार मजकूर',
+  reviewNormalizedHint: 'कृपया सबमिट करण्यापूर्वी तपशील तपासून घ्या.',
+  reviewSummaryLabel: 'सारांश',
+  reviewSummaryEditedNote: 'तुम्ही केलेल्या बदलांनुसार सबमिट करताना सारांश अद्ययावत होईल.',
+  reviewTalukaLabel: 'तालुका (ऐच्छिक)',
+  reviewTalukaPlaceholder: 'उदा. हवेली, पुणे',
+  reviewLocalityLabel: 'परिसर किंवा खूण (ऐच्छिक)',
+  reviewLocalityPlaceholder: 'उदा. स्टेशन रोड, बस स्थानकाजवळ',
+  reviewMissingTitle: 'काही उपयुक्त माहिती अपूर्ण आहे',
+  reviewMissingLocation: 'परिसर किंवा खूण जोडल्यास विभागाला समस्या लवकर सापडेल.',
+  reviewMissingTranslation: 'स्वयंचलित भाषांतर उपलब्ध नव्हते. कृपया सबमिट करण्यापूर्वी मजकूर तपासा.',
+  reviewMissingGeneric: 'कृपया तक्रारीतील महत्त्वाची माहिती तपासून घ्या.',
+  reviewEditComplaintBtn: 'तक्रार बदला',
+  reviewSubmitBtn: 'तक्रार सबमिट करा',
+  reviewSubmittingBtn: 'तक्रार पाठवत आहे...',
+  reviewSubmitOfflineErr: 'इंटरनेट कनेक्शन नाही. तुमची तक्रार पाठवलेली नाही आणि मसुदा सुरक्षित आहे.',
+  reviewSubmitTimeoutErr: 'वेळेत प्रतिसाद मिळाला नाही. कदाचित तुमची तक्रार नोंदवली गेली असेल. पुन्हा पाठवण्यापूर्वी माझ्या तक्रारी तपासा.',
+  reviewSubmitValidationErr: 'कृपया मजकूर आणि ठिकाणाचा तपशील तपासून पुन्हा प्रयत्न करा.',
+  reviewSubmitConflictErr: 'ही विनंती पूर्वीच्या विनंतीशी जुळली नाही. कृपया तपशील तपासा.',
+  reviewSubmitRateLimitErr: 'सध्या खूप विनंत्या आल्या आहेत. थोडा वेळ थांबून पुन्हा प्रयत्न करा.',
+  reviewSubmitServerErr: 'सध्या सेवा उपलब्ध नाही. तुमचा मसुदा सुरक्षित आहे.',
+  reviewSubmitRetrySameBtn: 'सुरक्षितपणे पुन्हा प्रयत्न करा',
+  reviewDirectFallbackNote: 'तुमचा मूळ मजकूर खाली तपासणीसाठी तयार आहे.',
+  reviewBackDialogTitle: 'बदल ठेवायचे का?',
+  reviewBackDialogDesc: 'मागे गेल्यास तुमचा तक्रार मजकूर सुरक्षित राहील. तपासणीवर राहायचे की संपादनावर जायचे?',
+  reviewKeepReviewingBtn: 'तपासणीवर राहा',
+  reviewDiscardEditsBtn: 'संपादनावर परत जा',
+  resultTitle: 'तक्रार नोंदवली गेली',
+  resultReplayedTitle: 'तक्रार आधीच नोंदवली आहे',
+  resultSubtitle: 'तुमची तक्रार यशस्वीरित्या नोंदवली गेली आहे.',
+  resultReplayedSubtitle: 'ही तक्रार आधीच मिळाली आहे. दुबार तक्रार तयार केलेली नाही.',
+  resultTicketIdLabel: 'तिकीट क्रमांक',
+  resultStatusLabel: 'सध्याची स्थिती',
+  resultCategoryLabel: 'प्रकार',
+  resultDepartmentLabel: 'विभाग',
+  resultExpectedLabel: 'अपेक्षित निराकरण',
+  resultResponseLabel: 'अद्यतन',
+  resultManualReviewNote: 'अधिकारी तुमच्या तक्रारीची तपासणी करून योग्य विभाग नेमतील.',
+  resultStorageWarningTitle: 'कृपया तिकीट क्रमांक लिहून ठेवा',
+  resultStorageWarningDesc: 'तुमची तक्रार यशस्वीरित्या नोंदवली गेली आहे, परंतु या उपकरणावर प्रवेश जतन करता आला नाही. तक्रार पुन्हा पाठवू नका.',
+  resultViewTicketBtn: 'तिकीट पहा',
+  resultReturnHomeBtn: 'मुख्यपृष्ठावर जा',
   descriptionLabel: 'तुमची तक्रार लिहा',
   descriptionPlaceholder: 'काय समस्या आहे आणि ती कुठे आहे ते लिहा.',
   descriptionEmptyError: 'कृपया तक्रारीचा तपशील लिहा.',
@@ -469,6 +607,52 @@ const HI: CitizenStrings = {
   voiceDraftAppliedNote: 'पाठ आपकी शिकायत में जोड़ दिया गया है। आगे बढ़ने से पहले आप इसे बदल सकते हैं।',
   voiceNoAutoSubmitNote: 'कोई भी शिकायत अपने आप भेजी नहीं जाती। आप जांचकर ही आगे बढ़ेंगे।',
   switchToText: 'शिकायत लिखें',
+  preparingReviewLabel: 'समीक्षा के लिए शिकायत तैयार हो रही है...',
+  intakeFallbackNote: 'स्वचालित सारांश अभी उपलब्ध नहीं है। आप नीचे अपनी शिकायत सीधे जांचकर सुधार सकते हैं।',
+  reviewTitle: 'शिकायत जांचें',
+  reviewOriginalLabel: 'मूल शिकायत',
+  reviewNormalizedLabel: 'जमा किया जाने वाला पाठ',
+  reviewNormalizedHint: 'कृपया जमा करने से पहले विवरण जांचकर सुधार लें।',
+  reviewSummaryLabel: 'सारांश',
+  reviewSummaryEditedNote: 'जमा करते समय आपके सुधारों के अनुसार सारांश अपडेट हो जाएगा।',
+  reviewTalukaLabel: 'तालुका (वैकल्पिक)',
+  reviewTalukaPlaceholder: 'उदा. हवेली, पुणे',
+  reviewLocalityLabel: 'क्षेत्र या पहचान (वैकल्पिक)',
+  reviewLocalityPlaceholder: 'उदा. स्टेशन रोड, बस स्टैंड के पास',
+  reviewMissingTitle: 'कुछ उपयोगी जानकारी अधूरी है',
+  reviewMissingLocation: 'क्षेत्र या पहचान जोड़ने से विभाग को समस्या जल्दी मिलती है।',
+  reviewMissingTranslation: 'स्वचालित अनुवाद उपलब्ध नहीं था। कृपया जमा करने से पहले पाठ जांच लें।',
+  reviewMissingGeneric: 'कृपया जांच लें कि शिकायत में कोई ज़रूरी विवरण छूटा तो नहीं है।',
+  reviewEditComplaintBtn: 'शिकायत बदलें',
+  reviewSubmitBtn: 'शिकायत जमा करें',
+  reviewSubmittingBtn: 'शिकायत भेजी जा रही है...',
+  reviewSubmitOfflineErr: 'इंटरनेट कनेक्शन नहीं है। शिकायत भेजी नहीं गई और आपका मसौदा सुरक्षित है।',
+  reviewSubmitTimeoutErr: 'समय पर जवाब नहीं मिला। हो सकता है आपकी शिकायत दर्ज हो गई हो। दोबारा भेजने से पहले मेरी शिकायतें जांचें।',
+  reviewSubmitValidationErr: 'कृपया पाठ और स्थान विवरण जांचें और फिर प्रयास करें।',
+  reviewSubmitConflictErr: 'यह अनुरोध पिछले अनुरोध से टकराया। कृपया विवरण जांच लें।',
+  reviewSubmitRateLimitErr: 'अभी बहुत अनुरोध आ रहे हैं। कृपया थोड़ी देर बाद प्रयास करें।',
+  reviewSubmitServerErr: 'सेवा अभी उपलब्ध नहीं है। आपका मसौदा सुरक्षित है।',
+  reviewSubmitRetrySameBtn: 'सुरक्षित रूप से पुनः प्रयास करें',
+  reviewDirectFallbackNote: 'आपका मूल पाठ नीचे समीक्षा के लिए तैयार है।',
+  reviewBackDialogTitle: 'क्या आप बदलाव रखना चाहते हैं?',
+  reviewBackDialogDesc: 'पीछे जाने पर आपका शिकायत पाठ सुरक्षित रहेगा। समीक्षा पर रहें या संपादन पर जाएं?',
+  reviewKeepReviewingBtn: 'समीक्षा पर रहें',
+  reviewDiscardEditsBtn: 'संपादन पर जाएं',
+  resultTitle: 'शिकायत दर्ज हो गई',
+  resultReplayedTitle: 'शिकायत पहले ही प्राप्त हुई थी',
+  resultSubtitle: 'आपकी शिकायत सफलतापूर्वक दर्ज हो गई है।',
+  resultReplayedSubtitle: 'यह शिकायत पहले ही प्राप्त हो चुकी है। कोई डुप्लिकेट नहीं बनाया गया।',
+  resultTicketIdLabel: 'टिकट नंबर',
+  resultStatusLabel: 'वर्तमान स्थिति',
+  resultCategoryLabel: 'श्रेणी',
+  resultDepartmentLabel: 'विभाग',
+  resultExpectedLabel: 'अपेक्षित समाधान',
+  resultResponseLabel: 'अपडेट',
+  resultManualReviewNote: 'अधिकारी आपकी शिकायत की समीक्षा करके सही विभाग को सौंपेंगे।',
+  resultStorageWarningTitle: 'कृपया टिकट नंबर सहेजकर रखें',
+  resultStorageWarningDesc: 'आपकी शिकायत दर्ज हो गई है, लेकिन इस डिवाइस पर एक्सेस सहेजा नहीं जा सका। कृपया इसे दोबारा जमा न करें।',
+  resultViewTicketBtn: 'टिकट देखें',
+  resultReturnHomeBtn: 'होम पर लौटें',
   descriptionLabel: 'अपनी शिकायत लिखें',
   descriptionPlaceholder: 'क्या समस्या है और कहाँ है, यहाँ लिखें।',
   descriptionEmptyError: 'कृपया अपनी शिकायत का विवरण लिखें।',

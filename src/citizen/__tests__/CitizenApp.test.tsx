@@ -88,7 +88,22 @@ describe('M3.1 CitizenApp', () => {
     expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'मुख्यपृष्ठ' })).toBeInTheDocument();
   });
 
-  it('preserves typed complaint across Voice/Text switching and tab navigation, and blocks submit until M3.3', () => {
+  it('preserves typed complaint across Voice/Text switching and tab navigation, and blocks submit until M3.3', async () => {
+    vi.spyOn(client, 'parseIntakeText').mockResolvedValueOnce({
+      status: 200,
+      headers: {},
+      data: {
+        raw_text: 'पाणी पुरवठा दोन दिवसांपासून बंद आहे.',
+        normalized_english: 'Water supply has been off for two days.',
+        language: 'mr',
+        broad_location_taluka: '',
+        broad_location_locality: 'Station Road',
+        ai_summary: 'Water supply outage.',
+        missing_details: [],
+        model: 'test-intake',
+        latency_ms: 15,
+      },
+    });
     const fetchSpy = vi.spyOn(client, 'submitGrievanceSafe');
     render(
       <CitizenApp
@@ -131,9 +146,9 @@ describe('M3.1 CitizenApp', () => {
     );
     expect(screen.getByLabelText(/Area or landmark/i)).toHaveValue('Station Road');
 
-    // Continue validates only — zero POST /api/grievances calls yet!
+    // Continue opens Draft Review — zero POST /api/grievances calls until explicit Submit!
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText(/Draft checked/i)).toBeInTheDocument();
+    expect(await screen.findByText('Review complaint')).toBeInTheDocument();
     expect(screen.queryByText(/M3\.3/)).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });

@@ -574,6 +574,8 @@ export class AxiomApiClient {
       recoveryNonce?: string;
       retry?: boolean;
       e05Enabled?: boolean;
+      timeoutMs?: number;
+      signal?: AbortSignal;
     }
   ): Promise<{
     status: number;
@@ -581,6 +583,7 @@ export class AxiomApiClient {
     data: GrievanceSubmitResponse | GrievanceReplayResponse;
     idempotencyKey: string;
     recoveryNonce: string;
+    storageSaved: boolean;
   }> {
     const idempotencyKey = options?.idempotencyKey ?? payload.idempotency_key ?? generateId('idem');
     const recoveryNonce = options?.recoveryNonce ?? payload.recovery_nonce ?? generateId('nonce');
@@ -593,84 +596,116 @@ export class AxiomApiClient {
       });
     }
 
-    const requestBody: GrievanceSubmitRequest = {
-      ...payload,
-      idempotency_key: idempotencyKey,
-      recovery_nonce: recoveryNonce,
-    };
+    const requestBody: GrievanceSubmitRequest = e05Enabled
+      ? {
+          ...payload,
+          idempotency_key: idempotencyKey,
+          recovery_nonce: recoveryNonce,
+        }
+      : { ...payload };
 
-    // Persist submission credentials BEFORE sending so lost replies can be recovered.
-    await savePendingSubmission(this.baseUrl, {
-      idempotencyKey,
-      recoveryNonce,
-      payload: requestBody,
-      createdAt: new Date().toISOString(),
-      status: 'PENDING_SEND',
-    });
+    // Persist submission credentials BEFORE sending when E05 is enabled so lost replies can be recovered.
+    if (e05Enabled) {
+      await savePendingSubmission(this.baseUrl, {
+        idempotencyKey,
+        recoveryNonce,
+        payload: requestBody,
+        createdAt: new Date().toISOString(),
+        status: 'PENDING_SEND',
+      });
+    }
 
     try {
-      const res = await this.request<GrievanceSubmitResponse | GrievanceReplayResponse>({
+      const reqOpts: RequestOptions = {
         method: 'POST',
         path: '/api/grievances',
         auth: 'public',
-        headers: { 'Idempotency-Key': idempotencyKey },
+        headers: e05Enabled ? { 'Idempotency-Key': idempotencyKey } : {},
         body: requestBody,
-      });
+      };
+      if (options?.timeoutMs !== undefined) reqOpts.timeoutMs = options.timeoutMs;
+      if (options?.signal !== undefined) reqOpts.signal = options.signal;
+
+      const res = await this.request<GrievanceSubmitResponse | GrievanceReplayResponse>(reqOpts);
 
       if (isReplayResponse(res.data)) {
-        await savePendingSubmission(this.baseUrl, {
-          idempotencyKey,
-          recoveryNonce,
-          payload: requestBody,
-          createdAt: new Date().toISOString(),
-          status: 'CONFIRMED',
-          grievanceId: res.data.grievance_id,
-        });
+        let storageSaved = true;
+        if (e05Enabled) {
+          try {
+            await savePendingSubmission(this.baseUrl, {
+              idempotencyKey,
+              recoveryNonce,
+              payload: requestBody,
+              createdAt: new Date().toISOString(),
+              status: 'CONFIRMED',
+              grievanceId: res.data.grievance_id,
+            });
+          } catch {
+            storageSaved = false;
+          }
+        }
         return {
           status: res.status,
           outcome: 'REPLAYED',
           data: res.data,
           idempotencyKey,
           recoveryNonce,
+          storageSaved,
         };
       }
 
-      if (res.data.access_token) {
-        await saveTicketToken(this.baseUrl, res.data.grievance_id, res.data.access_token);
+      // Server ALREADY created the ticket — never fail/trigger resubmit if local secure storage throws.
+      let storageSaved = true;
+      try {
+        if (res.data.access_token) {
+          await saveTicketToken(this.baseUrl, res.data.grievance_id, res.data.access_token);
+        }
+        if (e05Enabled) {
+          await savePendingSubmission(this.baseUrl, {
+            idempotencyKey,
+            recoveryNonce,
+            payload: requestBody,
+            createdAt: new Date().toISOString(),
+            status: 'CONFIRMED',
+            grievanceId: res.data.grievance_id,
+          });
+        }
+      } catch {
+        storageSaved = false;
+        safeLog('warn', 'storage', { event: 'post_create_token_persist_failed' });
       }
-      await savePendingSubmission(this.baseUrl, {
-        idempotencyKey,
-        recoveryNonce,
-        payload: requestBody,
-        createdAt: new Date().toISOString(),
-        status: 'CONFIRMED',
-        grievanceId: res.data.grievance_id,
-      });
       return {
         status: res.status,
         outcome: 'CREATED',
         data: res.data,
         idempotencyKey,
         recoveryNonce,
+        storageSaved,
       };
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        await savePendingSubmission(this.baseUrl, {
-          idempotencyKey,
-          recoveryNonce,
-          payload: requestBody,
-          createdAt: new Date().toISOString(),
-          status: 'CONFLICT',
-        });
-      } else {
-        // Uncertain outcome (network drop / timeout / 5xx) — preserve key & nonce honestly.
-        await savePendingSubmission(this.baseUrl, {
-          idempotencyKey,
-          recoveryNonce,
-          payload: requestBody,
-          createdAt: new Date().toISOString(),
-          status: 'UNCERTAIN',
-        });
+      if (e05Enabled) {
+        try {
+          if (err instanceof ApiError && err.status === 409) {
+            await savePendingSubmission(this.baseUrl, {
+              idempotencyKey,
+              recoveryNonce,
+              payload: requestBody,
+              createdAt: new Date().toISOString(),
+              status: 'CONFLICT',
+            });
+          } else {
+            // Uncertain outcome (network drop / timeout / 5xx) — preserve key & nonce honestly.
+            await savePendingSubmission(this.baseUrl, {
+              idempotencyKey,
+              recoveryNonce,
+              payload: requestBody,
+              createdAt: new Date().toISOString(),
+              status: 'UNCERTAIN',
+            });
+          }
+        } catch {
+          // Do not mask original HTTP/network error
+        }
       }
       throw err;
     }
@@ -702,6 +737,24 @@ export class AxiomApiClient {
     };
     if (ticketTokenOverride !== undefined) opts.ticketTokenOverride = ticketTokenOverride;
     return this.request<CitizenTicket>(opts);
+  }
+
+  parseIntakeText(
+    text: string,
+    options?: { useIntake?: boolean; signal?: AbortSignal; timeoutMs?: number }
+  ) {
+    const req: RequestOptions = {
+      method: 'POST',
+      path: '/api/intake/draft',
+      auth: 'public',
+      body: {
+        text,
+        use_intake: options?.useIntake ?? true,
+      },
+      timeoutMs: options?.timeoutMs ?? 20000,
+    };
+    if (options?.signal !== undefined) req.signal = options.signal;
+    return this.request<IntakeResponse>(req);
   }
 
   uploadIntakeAudio(

@@ -64,9 +64,12 @@ export interface IntakeResponse {
 export interface GrievanceSubmitRequest {
   raw_text: string;
   normalized_english: string;
+  original_normalized_english?: string;
   language?: string;
   broad_location_taluka?: string;
+  original_broad_location_taluka?: string;
   broad_location_locality?: string;
+  original_broad_location_locality?: string;
   ai_summary?: string;
   intake_model?: string;
   intake_ms?: number;

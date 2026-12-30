@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AxiomApiClient } from '../api/client';
-import type { CitizenTicket } from '../api/types';
+import { ApiError } from '../api/errors';
+import type {
+  CitizenTicket,
+  GrievanceReplayResponse,
+  GrievanceSubmitRequest,
+  GrievanceSubmitResponse,
+  IntakeResponse,
+} from '../api/types';
 import {
   AppHeader,
   BottomNav,
@@ -53,6 +60,17 @@ import {
   type CitizenTab,
 } from './types';
 import { VoiceIntakePanel } from './VoiceIntakePanel';
+import { DraftReviewScreen } from './DraftReviewScreen';
+import { SubmissionResultScreen } from './SubmissionResultScreen';
+import {
+  buildDraftSubmitPayload,
+  createDirectFallbackSnapshot,
+  isSnapshotFresh,
+  mergeInitialReviewLocation,
+  snapshotFromIntake,
+  type IntakeSnapshot,
+  type ReviewEditState,
+} from './draftReview';
 import { cleanupOrphanRecordings } from '../audio/voiceService';
 
 const ACTIVE_DRAFT_ID = 'citizen_active_draft';
@@ -76,6 +94,8 @@ export interface CitizenAppProps {
   connected: boolean;
   storageMode: SecureStorageBackendMode;
   savedTicketIds: string[];
+  /** Called after a confirmed submission so saved tickets reload immediately. */
+  onTicketsChanged?: () => void;
   /** Optional dev-only callback slots (never passed in production builds). */
   onOpenDevTool?: (tool: 'diagnostics' | 'showcase' | 'settings') => void;
 }
@@ -85,17 +105,44 @@ export function CitizenApp({
   connected,
   storageMode,
   savedTicketIds,
+  onTicketsChanged,
   onOpenDevTool,
 }: CitizenAppProps) {
   const [interfaceLang, setInterfaceLang] = useState<InterfaceLanguage>('en');
   const [activeTab, setActiveTab] = useState<CitizenTab>('home');
+  const [composeStep, setComposeStep] = useState<'edit' | 'review' | 'result'>('edit');
   const [draft, setDraft] = useState<CitizenDraftForm>(INITIAL_CITIZEN_DRAFT);
   const [touchedText, setTouchedText] = useState(false);
-  const [draftValidatedNotice, setDraftValidatedNotice] = useState(false);
   const [transcriptAppliedNotice, setTranscriptAppliedNotice] = useState(false);
   const [langSheetOpen, setLangSheetOpen] = useState(false);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  // M3.3 Draft Review & Explicit Submission state
+  const [preparingReview, setPreparingReview] = useState(false);
+  const [intakeSnapshot, setIntakeSnapshot] = useState<IntakeSnapshot | null>(null);
+  const [intakeWarning, setIntakeWarning] = useState<string | null>(null);
+  const [reviewEdits, setReviewEdits] = useState<ReviewEditState>({
+    normalizedText: '',
+    taluka: '',
+    locality: '',
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<{
+    message: string;
+    isAmbiguous: boolean;
+    canSafeRetry: boolean;
+  } | null>(null);
+  const [pendingAttempt, setPendingAttempt] = useState<{
+    idempotencyKey: string;
+    recoveryNonce: string;
+    payload: GrievanceSubmitRequest;
+  } | null>(null);
+  const [submissionResult, setSubmissionResult] = useState<{
+    outcome: 'CREATED' | 'REPLAYED';
+    response: GrievanceSubmitResponse | GrievanceReplayResponse;
+    storageSaved: boolean;
+  } | null>(null);
 
   const [tickets, setTickets] = useState<CitizenTicket[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
@@ -111,8 +158,12 @@ export function CitizenApp({
 
   const tabRef = useRef<CitizenTab>(activeTab);
   tabRef.current = activeTab;
+  const composeStepRef = useRef(composeStep);
+  composeStepRef.current = composeStep;
   const draftRef = useRef<CitizenDraftForm>(draft);
   draftRef.current = draft;
+  const intakeSeqRef = useRef(0);
+  const submitInFlightRef = useRef(false);
 
   // Clean up any orphaned temporary audio files left from a prior crash/session.
   useEffect(() => {
@@ -283,14 +334,27 @@ export function CitizenApp({
   // Register Back button behavior for non-home tabs without silently discarding unsent drafts.
   useEffect(() => {
     if (activeTab === 'home' || discardDialogOpen) return;
-    return registerOverlay(`citizen-tab-${activeTab}`, () => {
-      if (tabRef.current === 'compose' && hasUnsentDraft(draftRef.current)) {
-        setDiscardDialogOpen(true);
-        return;
+    return registerOverlay(`citizen-tab-${activeTab}-${composeStep}`, () => {
+      if (tabRef.current === 'compose') {
+        if (composeStepRef.current === 'result') {
+          setComposeStep('edit');
+          setSubmissionResult(null);
+          setActiveTab('home');
+          return;
+        }
+        if (composeStepRef.current === 'review') {
+          if (submitting) return;
+          setComposeStep('edit');
+          return;
+        }
+        if (hasUnsentDraft(draftRef.current)) {
+          setDiscardDialogOpen(true);
+          return;
+        }
       }
       setActiveTab('home');
     });
-  }, [activeTab, discardDialogOpen]);
+  }, [activeTab, composeStep, discardDialogOpen, submitting]);
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
@@ -299,12 +363,26 @@ export function CitizenApp({
   };
 
   const handleOpenCompose = (mode: 'voice' | 'text') => {
+    if (composeStep === 'result') {
+      setSubmissionResult(null);
+      setComposeStep('edit');
+    }
     setDraft((prev) => ({ ...prev, inputMode: mode }));
-    setDraftValidatedNotice(false);
     setActiveTab('compose');
   };
 
   const handleComposeBack = () => {
+    if (composeStep === 'result') {
+      setSubmissionResult(null);
+      setComposeStep('edit');
+      setActiveTab('home');
+      return;
+    }
+    if (composeStep === 'review') {
+      if (submitting) return;
+      setComposeStep('edit');
+      return;
+    }
     if (hasUnsentDraft(draft)) {
       setDiscardDialogOpen(true);
       return;
@@ -312,25 +390,190 @@ export function CitizenApp({
     setActiveTab('home');
   };
 
-  const handleDiscardDraft = () => {
+  const clearDraftState = () => {
+    intakeSeqRef.current += 1;
     setDraft((prev) => ({
       ...INITIAL_CITIZEN_DRAFT,
       complaintLanguage: prev.complaintLanguage,
       inputMode: prev.inputMode,
     }));
     void removeSensitiveDraft(origin, ACTIVE_DRAFT_ID).catch(() => {});
+    void cleanupOrphanRecordings();
     setTouchedText(false);
-    setDraftValidatedNotice(false);
     setTranscriptAppliedNotice(false);
+    setIntakeSnapshot(null);
+    setIntakeWarning(null);
+    setReviewEdits({ normalizedText: '', taluka: '', locality: '' });
+    setSubmitError(null);
+    setPendingAttempt(null);
+  };
+
+  const handleDiscardDraft = () => {
+    clearDraftState();
+    setComposeStep('edit');
     setDiscardDialogOpen(false);
     setActiveTab('home');
   };
 
-  const handleContinueDraft = () => {
+  const openReviewWithSnapshot = (snap: IntakeSnapshot, warning: string | null) => {
+    const mergedLoc = mergeInitialReviewLocation({
+      userTaluka: '',
+      userLocality: draft.areaLandmark,
+      aiTaluka: snap.originalTaluka,
+      aiLocality: snap.originalLocality,
+    });
+    setIntakeSnapshot(snap);
+    setIntakeWarning(warning);
+    setReviewEdits({
+      normalizedText: snap.originalNormalizedEnglish,
+      taluka: mergedLoc.taluka,
+      locality: mergedLoc.locality,
+    });
+    setSubmitError(null);
+    setComposeStep('review');
+  };
+
+  const handleContinueDraft = async () => {
     setTouchedText(true);
-    if (!isComposeValid) return;
-    // M3.1 boundary: do NOT submit to POST /api/grievances until draft confirmation in M3.3.
-    setDraftValidatedNotice(true);
+    if (!isComposeValid || preparingReview) return;
+
+    // Avoid redundant AI intake call when a fresh snapshot already matches current text.
+    if (isSnapshotFresh(intakeSnapshot, draft.text) && intakeSnapshot) {
+      openReviewWithSnapshot(intakeSnapshot, intakeSnapshot.isDirectFallback ? s.intakeFallbackNote : null);
+      return;
+    }
+
+    if (!connected) {
+      const fallback = createDirectFallbackSnapshot(
+        draft.text,
+        draft.complaintLanguage,
+        draft.areaLandmark
+      );
+      openReviewWithSnapshot(fallback, s.intakeFallbackNote);
+      return;
+    }
+
+    const seq = ++intakeSeqRef.current;
+    setPreparingReview(true);
+    try {
+      const res = await client.parseIntakeText(draft.text.trim(), { useIntake: true });
+      if (seq !== intakeSeqRef.current) return;
+      const snap = snapshotFromIntake(draft.text, res.data);
+      openReviewWithSnapshot(snap, null);
+    } catch {
+      if (seq !== intakeSeqRef.current) return;
+      // Do not fabricate normalization or fake summary; proceed honestly with citizen's original text.
+      const fallback = createDirectFallbackSnapshot(
+        draft.text,
+        draft.complaintLanguage,
+        draft.areaLandmark
+      );
+      openReviewWithSnapshot(fallback, s.intakeFallbackNote);
+    } finally {
+      if (seq === intakeSeqRef.current) {
+        setPreparingReview(false);
+      }
+    }
+  };
+
+  const mapSubmitError = (
+    err: unknown,
+    hasPendingKey: boolean
+  ): { message: string; isAmbiguous: boolean; canSafeRetry: boolean } => {
+    const e05Enabled = Boolean(client.getExtensionFlags().E05);
+    if (err instanceof ApiError) {
+      if (err.kind === 'offline') {
+        return { message: s.reviewSubmitOfflineErr, isAmbiguous: false, canSafeRetry: false };
+      }
+      if (err.kind === 'timeout' || err.kind === 'network') {
+        return {
+          message: s.reviewSubmitTimeoutErr,
+          isAmbiguous: true,
+          canSafeRetry: e05Enabled && hasPendingKey,
+        };
+      }
+      if (err.status === 400) {
+        return { message: s.reviewSubmitValidationErr, isAmbiguous: false, canSafeRetry: false };
+      }
+      if (err.status === 409) {
+        return { message: s.reviewSubmitConflictErr, isAmbiguous: false, canSafeRetry: false };
+      }
+      if (err.status === 429) {
+        return { message: s.reviewSubmitRateLimitErr, isAmbiguous: false, canSafeRetry: false };
+      }
+      return {
+        message: s.reviewSubmitServerErr,
+        isAmbiguous: (err.status ?? 0) >= 500,
+        canSafeRetry: e05Enabled && hasPendingKey && (err.status ?? 0) >= 500,
+      };
+    }
+    return {
+      message: s.reviewSubmitServerErr,
+      isAmbiguous: true,
+      canSafeRetry: e05Enabled && hasPendingKey,
+    };
+  };
+
+  const handleSubmitComplaint = async (retrySameKey = false) => {
+    if (!intakeSnapshot || submitInFlightRef.current || submitting) return;
+    if (!connected) {
+      setSubmitError({
+        message: s.reviewSubmitOfflineErr,
+        isAmbiguous: false,
+        canSafeRetry: false,
+      });
+      return;
+    }
+
+    const e05Enabled = Boolean(client.getExtensionFlags().E05);
+    const payload =
+      retrySameKey && pendingAttempt
+        ? pendingAttempt.payload
+        : buildDraftSubmitPayload(intakeSnapshot, reviewEdits);
+    const idempotencyKey =
+      retrySameKey && pendingAttempt
+        ? pendingAttempt.idempotencyKey
+        : `idem-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
+    const recoveryNonce =
+      retrySameKey && pendingAttempt
+        ? pendingAttempt.recoveryNonce
+        : `nonce-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
+
+    if (e05Enabled) {
+      setPendingAttempt({ idempotencyKey, recoveryNonce, payload });
+    }
+
+    submitInFlightRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const submitOpts: Parameters<AxiomApiClient['submitGrievanceSafe']>[1] = {
+        e05Enabled,
+        timeoutMs: 25000,
+      };
+      if (e05Enabled) {
+        submitOpts.idempotencyKey = idempotencyKey;
+        submitOpts.recoveryNonce = recoveryNonce;
+        if (retrySameKey) submitOpts.retry = true;
+      }
+      const res = await client.submitGrievanceSafe(payload, submitOpts);
+
+      clearDraftState();
+      setSubmissionResult({
+        outcome: res.outcome,
+        response: res.data,
+        storageSaved: res.storageSaved,
+      });
+      setComposeStep('result');
+      onTicketsChanged?.();
+      void loadSavedTickets();
+    } catch (err) {
+      setSubmitError(mapSubmitError(err, e05Enabled));
+    } finally {
+      submitInFlightRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const navItems: BottomNavItem[] = [
@@ -382,7 +625,15 @@ export function CitizenApp({
 
       {activeTab === 'compose' && (
         <AppHeader
-          title={s.composeTitle}
+          title={
+            composeStep === 'review'
+              ? s.reviewTitle
+              : composeStep === 'result'
+                ? submissionResult?.outcome === 'REPLAYED'
+                  ? s.resultReplayedTitle
+                  : s.resultTitle
+                : s.composeTitle
+          }
           backLabel={s.backLabel}
           onBack={handleComposeBack}
         />
@@ -548,8 +799,52 @@ export function CitizenApp({
           </>
         )}
 
-        {/* COMPOSE (M3.1: Voice honest placeholder + full Text intake validation) */}
-        {activeTab === 'compose' && (
+        {/* COMPOSE (edit -> review -> result) */}
+        {activeTab === 'compose' && composeStep === 'result' && submissionResult && (
+          <SubmissionResultScreen
+            outcome={submissionResult.outcome}
+            response={submissionResult.response}
+            storageSaved={submissionResult.storageSaved}
+            interfaceLang={interfaceLang}
+            strings={s}
+            onViewTicket={() => {
+              setSubmissionResult(null);
+              setComposeStep('edit');
+              onTicketsChanged?.();
+              void loadSavedTickets();
+              setActiveTab('tickets');
+            }}
+            onReturnHome={() => {
+              setSubmissionResult(null);
+              setComposeStep('edit');
+              onTicketsChanged?.();
+              void loadSavedTickets();
+              setActiveTab('home');
+            }}
+          />
+        )}
+
+        {activeTab === 'compose' && composeStep === 'review' && intakeSnapshot && (
+          <DraftReviewScreen
+            snapshot={intakeSnapshot}
+            edits={reviewEdits}
+            strings={s}
+            connected={connected}
+            submitting={submitting}
+            submitError={submitError}
+            intakeWarning={intakeWarning}
+            onChangeEdits={(next) => {
+              setReviewEdits(next);
+              if (submitError && !submitError.isAmbiguous) setSubmitError(null);
+            }}
+            onBackToEdit={() => {
+              if (!submitting) setComposeStep('edit');
+            }}
+            onSubmit={(retrySameKey) => void handleSubmitComplaint(Boolean(retrySameKey))}
+          />
+        )}
+
+        {activeTab === 'compose' && composeStep === 'edit' && (
           <div className="space-y-5">
             <LanguageSelector
               compact
@@ -612,15 +907,16 @@ export function CitizenApp({
                 onSwitchToText={() =>
                   setDraft((prev) => ({ ...prev, inputMode: 'text' }))
                 }
-                onApplyTranscript={(text, locality) => {
+                onApplyTranscript={(text, locality, intake: IntakeResponse | null | undefined) => {
                   setDraft((prev) => ({
                     ...prev,
                     text,
                     areaLandmark: prev.areaLandmark.trim() ? prev.areaLandmark : (locality ?? ''),
                     inputMode: 'text',
                   }));
+                  // Preserve unedited voice intake snapshot to avoid redundant AI call; invalidate if edited.
+                  setIntakeSnapshot(intake ? snapshotFromIntake(text, intake) : null);
                   setTouchedText(false);
-                  setDraftValidatedNotice(false);
                   setTranscriptAppliedNotice(true);
                 }}
               />
@@ -637,8 +933,12 @@ export function CitizenApp({
                   label={s.descriptionLabel}
                   value={draft.text}
                   onChange={(e) => {
-                    setDraftValidatedNotice(false);
-                    setDraft((prev) => ({ ...prev, text: e.target.value }));
+                    const nextText = e.target.value;
+                    setDraft((prev) => ({ ...prev, text: nextText }));
+                    // Invalidate stale snapshot if citizen edits source text.
+                    if (intakeSnapshot && !isSnapshotFresh(intakeSnapshot, nextText)) {
+                      setIntakeSnapshot(null);
+                    }
                   }}
                   onBlur={() => setTouchedText(true)}
                   rows={6}
@@ -655,16 +955,8 @@ export function CitizenApp({
                     setDraft((prev) => ({ ...prev, areaLandmark: e.target.value }))
                   }
                   placeholder={s.areaPlaceholder}
-                  maxLength={120}
+                  maxLength={80}
                 />
-
-                {draftValidatedNotice && (
-                  <NotificationBanner
-                    tone="info"
-                    title={s.draftReadyTitle}
-                    message={s.draftReadyMessage}
-                  />
-                )}
 
                 {hasUnsentDraft(draft) && (
                   <p className="text-[12.5px] text-[#526579] leading-[1.45]">
@@ -679,15 +971,17 @@ export function CitizenApp({
                     variant="primary"
                     size="lg"
                     fullWidth
-                    disabled={!isComposeValid}
-                    onClick={handleContinueDraft}
+                    loading={preparingReview}
+                    disabled={!isComposeValid || preparingReview}
+                    onClick={() => void handleContinueDraft()}
                   >
-                    {s.continueBtn}
+                    {preparingReview ? s.preparingReviewLabel : s.continueBtn}
                   </Button>
                   {hasUnsentDraft(draft) && (
                     <Button
                       variant="ghost"
                       fullWidth
+                      disabled={preparingReview}
                       onClick={() => setDiscardDialogOpen(true)}
                     >
                       {s.clearDraftBtn}

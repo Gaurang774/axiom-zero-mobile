@@ -432,6 +432,7 @@ export function App() {
         connected={network.connected}
         storageMode={storageMode}
         savedTicketIds={savedTicketIds}
+        onTicketsChanged={() => void refreshStored(baseUrl)}
         {...(import.meta.env.MODE !== 'production'
           ? { onOpenDevTool: (tool: 'diagnostics' | 'showcase' | 'settings') => navigate(tool) }
           : {})}
