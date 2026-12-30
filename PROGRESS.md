@@ -2,9 +2,10 @@
 
 ## Current State
 
-- **Active Branch:** `feat/citizen` (branched from verified `develop` `708539c`, PR open into `develop`)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3.1 (`aceec83`), M3.2 (`37d5c04`, `e8a2225`), M3.3 (`e42d528`, `ba08c5f`), **M3.4 + Final Stabilization Audit** (`feat/citizen`)
-- **Next Step:** Merge PR (`feat/citizen` → `develop`) after review, then branch `feat/officer` for **M4 — Officer Application**. Do **not** merge or start M4 yet.
+- **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
+- **Active Branch:** `feat/citizen` (branched from verified `develop` `708539c`, PR #3 open into `develop`)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3.1 (`aceec83`), M3.2 (`37d5c04`, `e8a2225`), M3.3 (`e42d528`, `ba08c5f`), M3.4 (`e79b10e`), Stabilization (`9a47231`), **Citizen-Only Scope Cleanup** (`feat/citizen`)
+- **Next Step:** Review & merge PR #3 (`feat/citizen` → `develop`), then proceed directly to **M5 — Citizen-Side Extensions (`E01` supplement + `E05` offline sync & `C12` recovery)**. Do **not** merge or start M5 yet.
 
 ## Phase Summary (M0–M8)
 
@@ -16,8 +17,10 @@
 | M3.1 | `feat/citizen` (`aceec83`) | `DONE` | Citizen shell, EN/MR/HI localization, independent complaint language, Keystore draft persistence, `initSecureStorage()` race fix, `Continue editing` dialog, compact refresh warning, stripped phase labels |
 | M3.2 | `feat/citizen` (`37d5c04`, `e8a2225`) | `DONE` | Zero-dep `AxiomAudioPlugin`, centered M2.1 idle mic, action ordering, stale-response sequence guard, edited-transcript retranscription confirm, pinned header, live `gemini-3.1-flash-lite` E2E verified |
 | M3.3 | `feat/citizen` (`e42d528`, `ba08c5f`) | `DONE` | Draft Review + Location + Explicit Submission, D-08 immutable snapshot & correction protection, double-tap lock, E05 conditional retry/replay/409, post-create storage-failure resilience, citizen-safe Result screen, 9 `CPH2661` screenshots verified |
-| M3.4 | `feat/citizen` (`e79b10e` + stabilization) | `DONE_IN_PR` | My Tickets (search, filter chips, newest-first 25 + `Load older tickets`, all 30+ tokens retained, manual authenticated lookup), Ticket Detail (copy ID, backend-only Timeline, null-safe manual triage), Confirm & Dispute/Reopen strictly via `allowed_citizen_transitions`, 409 & timeout GET reconciliation, Back overlay ref fix, local-only removal, EN/MR/HI copy, 10 `CPH2661` screenshots verified |
-| M4–M8 | — | `TODO` | Officer O01–O13, Extensions E01–E07, Mobile polish, Complete testing, Signed release APK |
+| M3.4 | `feat/citizen` (`e79b10e`, `9a47231`) | `DONE_IN_PR` | My Tickets (search, filter chips, newest-first 25 + `Load older tickets`, all 30+ tokens retained, manual authenticated lookup), Ticket Detail (copy ID, backend-only Timeline, null-safe manual triage), Confirm & Dispute/Reopen strictly via `allowed_citizen_transitions`, 409 & timeout GET reconciliation, Back overlay ref fix, local-only removal, EN/MR/HI copy, 10 `CPH2661` screenshots verified |
+| M4 | — | `OUT_OF_SCOPE` | Officer console (`O01–O13`) remains exclusively on the existing website (`ADR-016`). No `feat/officer` branch. |
+| M5 | `feat/citizen-extensions` (after PR #3) | `TODO` | Citizen-side extensions: **E01** dynamic schema/supplement + **E05** offline queue/sync/`C12` recovery (`E02`/`E03`/`E04`/`E06`/`E07` officer-only or backend-only; see `docs/FEATURE_PARITY.md`) |
+| M6–M8 | — | `TODO` | Mobile polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
 

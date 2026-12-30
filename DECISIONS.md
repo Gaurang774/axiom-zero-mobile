@@ -111,3 +111,15 @@
   - Load up to 25 saved citizen tickets in parallel via `Promise.allSettled` (never using officer-only `/api/grievances/history`).
 - **Status:** Implemented & verified on `CPH2661` in M3.4.
 
+## ADR-016: Citizen-Only Mobile Scope Revision (Supersedes M4 Officer Scope)
+- **Decision:** **AXIOM ZERO Mobile is officially a CITIZEN-ONLY application.** The officer console (`O01–O13` and all officer-only extension administration UIs) remains exclusively on the existing website (`agentic-ai-grievance-demo`).
+  - **Preserved numbering:** Existing `M0–M8` numbering stays intact; **M4 (Officer Application)** is marked `OUT_OF_SCOPE (Website Only)`. Do **not** create `feat/officer`.
+  - **Next phase:** After PR #3 (`feat/citizen` → `develop`) merges, proceed directly to **M5 (Citizen-Side Extensions)** focusing on `E01` citizen follow-up supplement intake and `E05` offline drafts, sync & `C12` lost-response token recovery (plus preserving backend-driven `E02`/`E03`/`E04`/`E07` citizen-safe behaviors).
+  - **Superseded clauses (historical records preserved above):**
+    - `ADR-004` officer session-scoped auth clause → removed from mobile runtime (`OfficerSession` helpers deleted).
+    - `ADR-006` officer `/status` & `/panel` call clause → removed from mobile runtime (`verifyOfficerToken`, `getModuleStatus`, `uploadEvidencePhotos`, `fetchEvidencePhoto`, `fetchBinary`, and `X-Officer-Token` header branch deleted from `AxiomApiClient`). Defensive `x-officer-token` redaction in `src/security/redact.ts` is intentionally **retained**.
+    - `ADR-011` officer bottom-navigation specification (`Overview / Queue / Operations / More`) → superseded (website only).
+  - **Retained citizen-facing text:** Plain-language status copy explaining that an officer reviews, assigns, or resolves a citizen's complaint remains untouched.
+- **Reason:** Eliminates privileged-credential attack surface from mobile builds, reduces maintenance/testing duplication with the existing web officer console, and focuses Android engineering on citizen accessibility, multilingual voice/text intake, and offline resilience.
+- **Status:** Approved & implemented on `feat/citizen`.
+

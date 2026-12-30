@@ -50,42 +50,35 @@ Status legend: `TODO` | `IN_PROGRESS` | `DONE` | `BLOCKED`
 
 ---
 
-## M4 — Officer Application (`feat/officer`)
+## M4 — Officer Application (`OUT_OF_SCOPE` — Website Only)
 
-| Task ID | Feature | Web Source | API(s) | Status |
-| --- | --- | --- | --- | --- |
-| O01 | Officer authentication | `console.html` | `GET /api/officer/me` | TODO |
-| O02 | Dashboard | `console.html` | `GET /api/console/summary` | TODO |
-| O03 | Complaint queue (preserving existing filtering & ordering: newest live tickets first, status, queue, SLA alert, group, priority, origin) | `console.html` | `GET /api/queue`, `GET /api/grievances/history` | TODO |
-| O04 | Search and filters (exact web parity) | `console.html` | `GET /api/queue?...` | TODO |
-| O05 | Complaint details | `console.html` | `GET /api/grievances/{id}` | TODO |
-| O06 | Manual triage | `console.html` | `PATCH /api/grievances/{id}/assign` (`category_id`) | TODO |
-| O07 | Assignment | `console.html` | `PATCH /api/grievances/{id}/assign` | TODO |
-| O08 | Resolution and reopening | `console.html` | `PATCH /api/grievances/{id}/status` | TODO |
-| O09 | Duplicate incident groups | `console.html` | `GET /api/console/groups` | TODO |
-| O10 | Group approval and splitting | `console.html` | `PATCH /api/groups/{id}` | TODO |
-| O11 | SLA monitoring | `console.html` | `GET /api/console/overdue` | TODO |
-| O12 | Work orders | `console.html` | `GET /api/console/work-orders`, `POST /api/work-orders` | TODO |
-| O13 | Audit records | `console.html` | `GET /api/audit-logs` | TODO |
+> **Scope Revision (`ADR-016`):** AXIOM ZERO Mobile is officially **citizen-only**. All `O01–O13` officer capabilities remain exclusively on the existing website (`console.html` in `agentic-ai-grievance-demo`). Do **not** create `feat/officer` or implement these screens on Android. Milestone numbering `M0–M8` is preserved for history.
+
+| Task ID | Feature | Mobile Status | Location |
+| --- | --- | --- | --- |
+| O01–O13 | Officer auth, dashboard, queue, filters, detail, manual triage, assignment, resolve/reopen, duplicate groups, group approval/split, SLA monitoring, work orders, audit logs | `OUT_OF_SCOPE` | Existing website only |
 
 ---
 
-## M5 — Seven Extensions (Independent Modules)
+## M5 — Seven Extensions (`E01–E07` Citizen-Only Parity Audit)
 
-| Extension | Functionality | Web Source | Primary API Prefix | Status |
-| --- | --- | --- | --- | --- |
-| E01 | Dynamic policy engine: **four-CSV policy activation**, **advanced raw JSON policy activation**, policy validation & activation feedback, version listing, dynamic intake schema & follow-up supplement answers | `governance.js` | `/api/governance/*` | TODO |
-| E02 | Prompt injection protection & safety indicators (metadata only; never raw attack text) | `intelligence.js` | `/api/intelligence/grievances/{id}/security-events` | TODO |
-| E03 | Interdepartmental task management (CRUD, dependencies, transfers, unfreeze rules) | `operations.js` | `/api/operations/*` | TODO |
-| E04 | Photo evidence and verification (all existing modes: `officer_note` and paired `before_after`, photo GET, second-person review rule) | `operations.js` | `/api/operations/*` | TODO |
-| E05 | Offline drafts and synchronization (drafts save/load, safe retry with `Idempotency-Key`, secure `recovery_nonce` lost-reply recovery, reminders) | `governance.js`, `intelligence.js` | `/api/governance/drafts*`, `/recover`, `/reminders` | TODO |
-| E06 | Recurring grievance hotspots (detect, list, approve/dismiss review) | `intelligence.js` | `/api/intelligence/hotspots*` | TODO |
-| E07 | Escalation intelligence (timeline, reminders, **authorized simulation clock controls** in appropriate demo environments via `POST /api/governance/clock/advance`) | `intelligence.js`, `governance.js` | `/api/intelligence/grievances/{id}/escalations`, `/api/governance/clock/advance` | TODO |
+Every backend extension was audited directly against `src/demo_zero/extensions/` in `agentic-ai-grievance-demo` (`53585aa` local / `9af41e5` `origin/extensions`).
+
+| Ext | Citizen-Facing Capability | Officer-Only (Website) | Backend-Only Behavior | Existing Citizen API Contract(s) | Mobile Requirement (M5) | Dependencies | Required Tests | Compatibility Gaps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **E01** | Dynamic intake schema & follow-up supplement answers | Policy listing & activation (4-CSV + raw JSON) | Schema validation & versioning | `GET /api/governance/intake/schema?category_id=&taluka=` (public); `POST /api/governance/grievances/{id}/supplement` (`X-Ticket-Token`, `{ answers }`) | Render dynamic follow-up questions when provided; submit citizen answers with ticket token | M3.4 Ticket Detail, `X-Ticket-Token` | Schema load, answer validation, `401`/`404`/`409`/`503` handling, no fabricated questions | `serialize_citizen_ticket()` **omits `missing_fields` / `missing_fields_json`** — cannot determine unanswered questions after reload without backend change |
+| **E02** | None directly (privacy/safety notice only) | `GET /api/intelligence/grievances/{id}/security-events` | Automatic input screening inside `POST /api/intake*` & `POST /api/grievances` | Handled transparently by core intake/submit endpoints | Keep citizen privacy notice & safe error copy; never expose detection details or attack text | M3.1–M3.3 | Confirm error copy leaks zero rule internals | None for citizens |
+| **E03** | Indirect updates via ticket `notifications` | All `/api/operations/.../tasks*` routes (`require_officer()`) | Task dependency/transfer orchestration & citizen notification emission | `GET /api/grievances/{id}` (`notifications[]`) | Display citizen-safe updates already in M3.4 Timeline; no task UI | M3.4 | Verify `notifications` render cleanly without internal task IDs | No public citizen task status endpoint (by design) |
+| **E04** | Indirect closure gating (`409` if policy blocks) | All `/api/operations/.../evidence*` & `/photo/<side>` (`require_officer()`) | `can_close(..., actor="CITIZEN")` closure gate; paired photo storage & review | `POST /api/grievances/{id}/confirm` (`409` when gated) | Handle `409` cleanly via M3.4 GET reconciliation; no officer photo UI | M3.4 | `409` closure-gate reconciliation | No citizen-facing photo upload/view endpoint in backend |
+| **E05** | Offline drafts, safe idempotent retry, **C12 lost-reply token recovery** | `GET /api/intelligence/grievances/{id}/reminders` (`require_officer()`) | Idempotency ledger, conflict (`409`), nonce-verified token rotation | `POST /api/governance/drafts` (public); `GET /api/governance/drafts/{draft_id}` (public); `POST /api/governance/recover` (public); `POST /api/grievances` (`Idempotency-Key` + `recovery_nonce`) | **Primary M5 module:** offline pending queue, manual/auto safe sync, **C12 citizen recovery UI**, on-device run with `VITE_EXT_E05=true` | M1 Keystore, M3.3 submission | Pending persistence, replay `200` (no token), `409` conflict, `POST /recover` rotation, restart survival | Replay `200` omits `access_token` (requires `/recover`); E05 draft GET/POST are unauthenticated by design — avoid storing PII in public draft IDs |
+| **E06** | None | All `/api/intelligence/hotspots*` (`require_officer()`) | Spatial clustering & hotspot proposals | None | **Out of scope for mobile** (website only) | — | Confirm zero hotspot calls in mobile prod bundle | None |
+| **E07** | Indirect status/escalation updates via `notifications` | `GET /api/intelligence/grievances/{id}/escalations` & `POST /api/governance/clock/advance` (`require_officer()`) | SLA escalation ladder & reminder generation | `GET /api/grievances/{id}` (`notifications[]`) | Display escalation/reminder updates if emitted into citizen `notifications`; no clock/escalation UI | M3.4 | Verify escalation notification rendering without officer metadata | No public citizen escalation-timeline endpoint (by design) |
 
 ### Known Backend Compatibility Gaps (Document Only — No Backend Edit)
 - **Citizen `missing_fields` omission:** `serialize_citizen_ticket()` omits `missing_fields` and `missing_fields_json`. Mobile UI **must not** fabricate missing questions or assume the category schema alone identifies which follow-up questions remain unanswered after reopening a ticket.
-- **No public extension discovery endpoint:** `/api/{module}/status` and `/api/{module}/panel` require officer authentication.
+- **No public extension discovery endpoint:** `/api/{module}/status` and `/api/{module}/panel` require officer authentication; mobile uses non-secret build-time feature flags and distinguishes `404` disabled vs `404` missing route vs `503` uninitialized.
 - **E05 replay omits `access_token`:** Token recovery requires `POST /api/governance/recover` with `{ idempotency_key, recovery_nonce }`.
+- **E05 reminders are officer-only:** `GET /api/intelligence/grievances/{id}/reminders` calls `require_officer()`.
 
 ---
 

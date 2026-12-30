@@ -2,11 +2,13 @@
 
 Permanent engineering rules for all agents and contributors working in `axiom-zero-mobile`.
 
-## 1. Sequential Modular Development Cycle
+## 1. Project Scope & Sequential Modular Development Cycle
 
-Phases execute strictly in order:
+**Official Scope (Revised — ADR-016):** **AXIOM ZERO Mobile is a CITIZEN-ONLY Android application.** The officer console remains exclusively on the existing website (`agentic-ai-grievance-demo`). Do **not** create `feat/officer`, do **not** implement officer screens, login, credentials, or privileged endpoints on mobile.
 
-`M0 (Baseline)` → `M1 (Foundation)` → `M2 (Design System)` → `M3 (Citizen C01–C12)` → `M4 (Officer O01–O13)` → `M5 (Extensions E01–E07)` → `M6 (Mobile Optimization)` → `M7 (Complete Testing)` → `M8 (Release APK)`
+Existing milestone numbering is preserved:
+
+`M0 (Baseline)` → `M1 (Foundation)` → `M2 (Design System)` → `M3 (Citizen C01–C12)` → ~~`M4 (Officer — Out of Scope, Website Only)`~~ → `M5 (Citizen-Side Extensions)` → `M6 (Mobile Optimization)` → `M7 (Complete Testing)` → `M8 (Release APK)`
 
 Every phase follows:
 
@@ -40,9 +42,8 @@ If an existing API cannot support a required feature, **document the limitation*
 
 - Never log, commit, print, or screenshot API keys, `access_token`, `officer_token`, `recovery_nonce`, authorization headers, or real citizen data.
 - Store sensitive credentials only in Android Keystore-backed encrypted storage (or memory fallback if unavailable; never downgrade silently to plaintext).
-- Keep officer authentication session-scoped; clear officer credentials and private cached data on logout.
-- Never attach officer credentials to citizen requests.
-- Never attach unrelated ticket tokens.
+- Never store or accept officer tokens (`X-Officer-Token`) in the mobile app; officer workflows belong exclusively to the website.
+- Never attach unrelated ticket tokens or send ticket credentials to public endpoints.
 - Isolate credentials, cached data, and offline submissions per server origin.
 - Release builds enforce HTTPS and approved destinations only; never disable TLS validation.
 
