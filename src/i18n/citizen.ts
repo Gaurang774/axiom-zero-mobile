@@ -160,6 +160,7 @@ export interface CitizenStrings {
   ticketsNoMatchesTitle: string;
   ticketsNoMatchesDesc: string;
   ticketsRefreshBtn: string;
+  ticketsLoadOlderBtn: string;
   ticketsLastUpdatePrefix: string;
   lookupOpenBtn: string;
   lookupTitle: string;
@@ -391,6 +392,7 @@ const EN: CitizenStrings = {
   ticketsNoMatchesTitle: 'No matching tickets',
   ticketsNoMatchesDesc: 'Try a different search term or status filter.',
   ticketsRefreshBtn: 'Refresh',
+  ticketsLoadOlderBtn: 'Load older tickets',
   ticketsLastUpdatePrefix: 'Latest update',
   lookupOpenBtn: 'Find with Ticket ID',
   lookupTitle: 'Track another complaint',
@@ -624,6 +626,7 @@ const MR: CitizenStrings = {
   ticketsNoMatchesTitle: 'कोणतीही तक्रार सापडली नाही',
   ticketsNoMatchesDesc: 'वेगळे शब्द किंवा स्थिती फिल्टर वापरून पहा.',
   ticketsRefreshBtn: 'रिफ्रेश',
+  ticketsLoadOlderBtn: 'जुन्या तक्रारी पहा',
   ticketsLastUpdatePrefix: 'ताजे अद्यतन',
   lookupOpenBtn: 'तिकीट क्रमांकाने शोधा',
   lookupTitle: 'दुसरी तक्रार शोधा',
@@ -857,6 +860,7 @@ const HI: CitizenStrings = {
   ticketsNoMatchesTitle: 'कोई मेल खाने वाली शिकायत नहीं',
   ticketsNoMatchesDesc: 'दूसरा खोज शब्द या स्थिति फ़िल्टर आज़माएं।',
   ticketsRefreshBtn: 'रिफ्रेश',
+  ticketsLoadOlderBtn: 'पुरानी शिकायतें देखें',
   ticketsLastUpdatePrefix: 'ताज़ा अपडेट',
   lookupOpenBtn: 'टिकट नंबर से खोजें',
   lookupTitle: 'अन्य शिकायत खोजें',

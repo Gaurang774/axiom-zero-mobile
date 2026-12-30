@@ -36,6 +36,12 @@ export function getCitizenAllowedActions(ticket: CitizenTicket): CitizenAllowedA
   };
 }
 
+export function sortTicketIdsNewestFirst(ids: string[]): string[] {
+  return [...ids].sort((a, b) =>
+    b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' })
+  );
+}
+
 export function getLatestCitizenUpdate(ticket: CitizenTicket): string | null {
   if (Array.isArray(ticket.notifications) && ticket.notifications.length > 0) {
     const latest = ticket.notifications[ticket.notifications.length - 1];

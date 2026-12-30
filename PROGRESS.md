@@ -2,9 +2,9 @@
 
 ## Current State
 
-- **Active Branch:** `feat/citizen` (branched from verified `develop` `708539c`, pushed to `origin/feat/citizen`)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3.1 (`aceec83`), M3.2 (`37d5c04`, `e8a2225`), M3.3 (`e42d528`, `ba08c5f`), **M3.4 Ticket Tracking, History, Confirmation & Dispute** (`feat/citizen`, verified on `CPH2661`, pending final review)
-- **Next Step:** User review & approval of **M3.4** (and complete M3 citizen application `C01–C12`) before merging `feat/citizen` into `develop` or starting **M4 — Officer Application**. Do **not** merge or start M4 yet.
+- **Active Branch:** `feat/citizen` (branched from verified `develop` `708539c`, PR open into `develop`)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3.1 (`aceec83`), M3.2 (`37d5c04`, `e8a2225`), M3.3 (`e42d528`, `ba08c5f`), **M3.4 + Final Stabilization Audit** (`feat/citizen`)
+- **Next Step:** Merge PR (`feat/citizen` → `develop`) after review, then branch `feat/officer` for **M4 — Officer Application**. Do **not** merge or start M4 yet.
 
 ## Phase Summary (M0–M8)
 
@@ -16,7 +16,7 @@
 | M3.1 | `feat/citizen` (`aceec83`) | `DONE` | Citizen shell, EN/MR/HI localization, independent complaint language, Keystore draft persistence, `initSecureStorage()` race fix, `Continue editing` dialog, compact refresh warning, stripped phase labels |
 | M3.2 | `feat/citizen` (`37d5c04`, `e8a2225`) | `DONE` | Zero-dep `AxiomAudioPlugin`, centered M2.1 idle mic, action ordering, stale-response sequence guard, edited-transcript retranscription confirm, pinned header, live `gemini-3.1-flash-lite` E2E verified |
 | M3.3 | `feat/citizen` (`e42d528`, `ba08c5f`) | `DONE` | Draft Review + Location + Explicit Submission, D-08 immutable snapshot & correction protection, double-tap lock, E05 conditional retry/replay/409, post-create storage-failure resilience, citizen-safe Result screen, 9 `CPH2661` screenshots verified |
-| M3.4 | `feat/citizen` | `DONE_PENDING_REVIEW` | My Tickets (search, status filter chips, up to 25 saved, manual authenticated lookup, partial refresh preservation), Ticket Detail (copy ID, backend-only Timeline, null-safe manual triage), Confirm & Dispute/Reopen strictly via `allowed_citizen_transitions`, 409 & ambiguous-timeout GET reconciliation, local-only removal, EN/MR/HI copy, 10 `CPH2661` screenshots verified |
+| M3.4 | `feat/citizen` (`e79b10e` + stabilization) | `DONE_IN_PR` | My Tickets (search, filter chips, newest-first 25 + `Load older tickets`, all 30+ tokens retained, manual authenticated lookup), Ticket Detail (copy ID, backend-only Timeline, null-safe manual triage), Confirm & Dispute/Reopen strictly via `allowed_citizen_transitions`, 409 & timeout GET reconciliation, Back overlay ref fix, local-only removal, EN/MR/HI copy, 10 `CPH2661` screenshots verified |
 | M4–M8 | — | `TODO` | Officer O01–O13, Extensions E01–E07, Mobile polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
@@ -105,3 +105,14 @@
   - Logcat sensitive-data check (`logcatLength=0`, `logcatHasSensitiveLeak=false`): `PASS`
   - Live human Marathi/Hindi/mixed speech & ~30s recording soak: `NOT TESTED`
   - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## Final M3 Stabilization Audit
+
+- **30-ticket credential retention & 25-ticket limit defect caught & fixed:**
+  - `saveTicketToken()` already retained **all 30** tokens in storage without silently deleting older credentials.
+  - **Defect caught:** `CitizenApp.tsx` previously called `savedTicketIds.slice(0, 25)` on the ascending-sorted list from `listSavedTicketIds()`, which silently hid the 5 **newest** tickets (`GRV-00026`–`GRV-00030`) from `Home` and `My Tickets`.
+  - **Fix:** Added numeric-aware `sortTicketIdsNewestFirst()` in `src/citizen/ticketHelpers.ts`, fetched the newest 25 first, and added `Load older tickets (N)` pagination in `MyTicketsScreen.tsx` so all 30+ saved tickets remain accessible while zero tokens are ever silently deleted.
+- **Back-button overlay race caught & fixed:**
+  - `CitizenApp.tsx` previously listed `submitting` and `detailMutating` in the `registerOverlay()` dependency array, creating a brief race window after failed mutations where Android Back could read a stale closure or miss the overlay. Fixed by checking `submitInFlightRef.current` / `ticketMutationRef.current` directly inside the callback.
+- **C12 access recovery:** Explicitly preserved as a tracked **M5 E05** follow-up (`recoverTicketAccess()` API method ready; citizen recovery UI deferred to M5 E05).
+- **Compatibility with `origin/develop` (`708539c`):** Clean fast-forward base (`0` behind, no merge conflicts).

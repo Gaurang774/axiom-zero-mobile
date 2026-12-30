@@ -75,7 +75,7 @@ import {
   type IntakeSnapshot,
   type ReviewEditState,
 } from './draftReview';
-import { getCitizenAllowedActions } from './ticketHelpers';
+import { getCitizenAllowedActions, sortTicketIdsNewestFirst } from './ticketHelpers';
 import { cleanupOrphanRecordings } from '../audio/voiceService';
 
 const ACTIVE_DRAFT_ID = 'citizen_active_draft';
@@ -151,6 +151,7 @@ export function CitizenApp({
 
   const [tickets, setTickets] = useState<CitizenTicket[]>([]);
   const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketFetchLimit, setTicketFetchLimit] = useState(25);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
   const [ticketsPartialWarning, setTicketsPartialWarning] = useState<string | null>(null);
   const [selectedTicket, setSelectedTicket] = useState<CitizenTicket | null>(null);
@@ -281,7 +282,9 @@ export function CitizenApp({
     setTicketsError(null);
     setTicketsPartialWarning(null);
     try {
-      const ids = savedTicketIds.slice(0, 25);
+      // Sort newest IDs first so fresh tickets never fall off the initial batch; older tokens stay untouched in storage.
+      const orderedIds = sortTicketIdsNewestFirst(savedTicketIds);
+      const ids = orderedIds.slice(0, ticketFetchLimit);
       const settled = await Promise.allSettled(
         ids.map((id) => client.getCitizenTicket(id))
       );
@@ -308,7 +311,7 @@ export function CitizenApp({
     } finally {
       setTicketsLoading(false);
     }
-  }, [client, connected, savedTicketIds, s.ticketLoadErrorMsg, s.partialTicketLoadMsg]);
+  }, [client, connected, savedTicketIds, ticketFetchLimit, s.ticketLoadErrorMsg, s.partialTicketLoadMsg]);
 
   const upsertTicket = useCallback((updated: CitizenTicket) => {
     setTickets((prev) => {
@@ -549,7 +552,7 @@ export function CitizenApp({
       `citizen-tab-${activeTab}-${composeStep}-${selectedTicket ? 'detail' : 'list'}`,
       () => {
         if (tabRef.current === 'tickets' && selectedTicketRef.current) {
-          if (detailMutating) return;
+          if (ticketMutationRef.current) return;
           setSelectedTicket(null);
           setDetailBanner(null);
           return;
@@ -562,7 +565,7 @@ export function CitizenApp({
             return;
           }
           if (composeStepRef.current === 'review') {
-            if (submitting) return;
+            if (submitInFlightRef.current) return;
             setComposeStep('edit');
             return;
           }
@@ -574,7 +577,7 @@ export function CitizenApp({
         setActiveTab('home');
       }
     );
-  }, [activeTab, composeStep, discardDialogOpen, submitting, selectedTicket, detailMutating]);
+  }, [activeTab, composeStep, discardDialogOpen, selectedTicket]);
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
@@ -1257,6 +1260,8 @@ export function CitizenApp({
             connected={connected}
             interfaceLang={interfaceLang}
             strings={s}
+            hiddenOlderCount={Math.max(0, savedTicketIds.length - ticketFetchLimit)}
+            onLoadOlder={() => setTicketFetchLimit((prev) => prev + 25)}
             onRefresh={() => void loadSavedTickets()}
             onSelectTicket={(t) => {
               setDetailBanner(null);

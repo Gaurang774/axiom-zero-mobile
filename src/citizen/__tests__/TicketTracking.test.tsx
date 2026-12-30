@@ -16,6 +16,7 @@ import {
   buildCitizenTimeline,
   filterCitizenTickets,
   getCitizenAllowedActions,
+  sortTicketIdsNewestFirst,
 } from '../ticketHelpers';
 
 vi.mock('@capacitor/preferences', () => ({
@@ -301,5 +302,56 @@ describe('M3.4 CitizenApp My Tickets & Ticket Detail lifecycle', () => {
       dismissTopOverlay();
     });
     expect(await screen.findByRole('heading', { level: 1, name: 'My Tickets' })).toBeInTheDocument();
+  });
+
+  it('loads newest 25 of 30 saved tickets first and exposes older 5 without deleting any token', async () => {
+    const savedIds: string[] = [];
+    for (let i = 1; i <= 30; i += 1) {
+      const gid = `GRV-${String(i).padStart(5, '0')}`;
+      savedIds.push(gid);
+      await saveTicketToken(origin, gid, `tok-${i}`);
+    }
+
+    expect(sortTicketIdsNewestFirst(['GRV-00009', 'GRV-00010', 'GRV-00002'])).toEqual([
+      'GRV-00010',
+      'GRV-00009',
+      'GRV-00002',
+    ]);
+
+    const getSpy = vi.spyOn(client, 'getCitizenTicket').mockImplementation(async (gid: string) => ({
+      status: 200,
+      headers: {},
+      data: makeTicket({ grievance_id: gid, masked_text: `Complaint ${gid}` }),
+    }));
+
+    render(
+      <CitizenApp
+        client={client}
+        connected
+        storageMode="android-keystore"
+        savedTicketIds={savedIds}
+      />
+    );
+
+    // Home recent activity shows the 2 newest tickets first (GRV-00030, GRV-00029)
+    expect(await screen.findByText('GRV-00030')).toBeInTheDocument();
+    expect(screen.getByText('GRV-00029')).toBeInTheDocument();
+    expect(getSpy).toHaveBeenCalledWith('GRV-00030');
+    expect(getSpy).not.toHaveBeenCalledWith('GRV-00001');
+
+    // Open My Tickets -> Load older tickets (5) fetches remaining 5 tickets
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /My Tickets/ }));
+    const loadOlderBtn = await screen.findByRole('button', { name: /Load older tickets \(5\)/i });
+    fireEvent.click(loadOlderBtn);
+
+    expect(await screen.findByText('GRV-00001')).toBeInTheDocument();
+    expect(screen.getByText('GRV-00005')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Load older tickets/i })).not.toBeInTheDocument();
+
+    // All 30 access tokens remain intact in storage
+    for (let i = 1; i <= 30; i += 1) {
+      const gid = `GRV-${String(i).padStart(5, '0')}`;
+      expect(await getTicketToken(origin, gid)).toBe(`tok-${i}`);
+    }
   });
 });

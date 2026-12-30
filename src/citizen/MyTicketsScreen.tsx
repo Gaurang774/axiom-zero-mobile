@@ -42,6 +42,8 @@ export interface MyTicketsScreenProps {
   connected: boolean;
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
+  hiddenOlderCount?: number;
+  onLoadOlder?: () => void;
   onRefresh: () => void;
   onSelectTicket: (ticket: CitizenTicket) => void;
   onNewComplaint: () => void;
@@ -59,6 +61,8 @@ export function MyTicketsScreen({
   connected,
   interfaceLang,
   strings: s,
+  hiddenOlderCount = 0,
+  onLoadOlder,
   onRefresh,
   onSelectTicket,
   onNewComplaint,
@@ -231,6 +235,16 @@ export function MyTicketsScreen({
               </div>
             );
           })}
+          {hiddenOlderCount > 0 && onLoadOlder && (
+            <Button
+              variant="outline"
+              fullWidth
+              disabled={loading}
+              onClick={onLoadOlder}
+            >
+              {`${s.ticketsLoadOlderBtn} (${hiddenOlderCount})`}
+            </Button>
+          )}
         </div>
       )}
 
