@@ -2,18 +2,25 @@
 
 ## Current State
 
-- **Active Branch:** `feat/foundation`
-- **Completed Phases:** M0 (`develop`, `202ec43`), M1 + M1.1 physical-device verification on `CPH2661` (`f709a472`)
-- **Next Step:** User review & approval to merge `feat/foundation` → `develop` and begin M2 (`feat/design-system`). Do **not** start M2 yet.
+- **Active Phase:** M0 and M1 foundation **COMPLETE** (merged to `develop`); preparing M2 read-only UI/UX proposal on `feat/design-system`.
+- **Next Step:** Review & approve the M2 Mobile UI/UX Design Proposal before implementing any M2 components.
 
 ## Phase Summary (M0–M8)
 
 | Phase | Branch | Status | Notes |
 | --- | --- | --- | --- |
 | M0 | `develop` (`202ec43`) | `DONE` | Baseline (`53585aa` local vs `9af41e5` `origin/extensions`), API contracts, M0–M8 parity, memory docs, sanitized screenshots |
-| M1 / M1.1 | `feat/foundation` | `DONE_PENDING_REVIEW` | 3 real defects found & fixed on physical Android (`CPH2661`); Keystore, native HTTP, paired E04 photo upload + binary GET, back button, restart persistence, logout, and offline safety all verified on-device |
-| M2 | `feat/design-system` | `TODO` | Wait for user approval |
+| M1 / M1.1 | `feat/foundation` → `develop` | `DONE` | Foundation, Keystore storage, native HTTP, 3 physical-device defects fixed, verified on `CPH2661` (`f709a472`) |
+| M2 | `feat/design-system` | `PROPOSAL` | Read-only UI/UX design proposal pending review; no M2 component code written yet |
 | M3–M8 | — | `TODO` | Citizen C01–C12, Officer O01–O13, Extensions E01–E07, Mobile polish, Complete testing, Signed release APK |
+
+## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
+
+1. **Live voice transcription verification (target: M3):** `POST /api/intake` multipart WAV transport parsed cleanly (`HTTP 400` missing `GEMINI_API_KEY` on isolated server), but real STT transcription with a configured provider key is `BLOCKED` / pending M3.
+2. **Physical-device E05 replay & lost-response recovery with `VITE_EXT_E05=true` (target: before completing M5 E05):** Verified backend-only against isolated `5055` and fail-safe blocked on-device when `VITE_EXT_E05=false`; full on-device run with E05 enabled is `NOT TESTED`.
+3. **Development dependency advisory remediation (target: before M8 release):** `npm audit --omit=dev` has `0` vulnerabilities, while dev-only `jsdom` → `parse5` carries 2 high-severity advisories (`GHSA-wp8c-jm64-5g84`). Remediate in a separate dependency-hygiene commit.
+4. **Network connectivity detection during USB reconnection (target: M6):** `@capacitor/network` briefly reported `OFFLINE` during USB re-enumeration while using `adb reverse`.
+5. **Real browser console UI verification of mobile-created complaints (target: cross-platform testing / M7):** Queue appearance was verified via `/api/queue` API; visual verification inside the rendered `/console` browser UI remains pending.
 
 ## Verified Toolchain & Dependency Versions
 
