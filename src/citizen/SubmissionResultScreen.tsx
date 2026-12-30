@@ -29,9 +29,11 @@ export interface SubmissionResultScreenProps {
   outcome: 'CREATED' | 'REPLAYED';
   response: GrievanceSubmitResponse | GrievanceReplayResponse;
   storageSaved: boolean;
+  needsRecovery?: boolean;
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
   onViewTicket: () => void;
+  onRecoverAccess?: () => void;
   onReturnHome: () => void;
 }
 
@@ -43,9 +45,11 @@ export function SubmissionResultScreen({
   outcome,
   response,
   storageSaved,
+  needsRecovery = false,
   interfaceLang,
   strings: s,
   onViewTicket,
+  onRecoverAccess,
   onReturnHome,
 }: SubmissionResultScreenProps) {
   const replayed = outcome === 'REPLAYED' || isReplayResponse(response);
@@ -86,6 +90,13 @@ export function SubmissionResultScreen({
           tone="warning"
           title={s.resultStorageWarningTitle}
           message={s.resultStorageWarningDesc}
+        />
+      )}
+
+      {needsRecovery && (
+        <NotificationBanner
+          tone="info"
+          message={s.resultNeedsRecoveryNote}
         />
       )}
 
@@ -152,9 +163,15 @@ export function SubmissionResultScreen({
       </section>
 
       <div className="space-y-2.5 pt-1 pb-2">
-        <Button variant="primary" size="lg" fullWidth onClick={onViewTicket}>
-          {s.resultViewTicketBtn}
-        </Button>
+        {needsRecovery && onRecoverAccess ? (
+          <Button variant="primary" size="lg" fullWidth onClick={onRecoverAccess}>
+            {s.resultRecoverAccessBtn}
+          </Button>
+        ) : (
+          <Button variant="primary" size="lg" fullWidth onClick={onViewTicket}>
+            {s.resultViewTicketBtn}
+          </Button>
+        )}
         <Button variant="outline" fullWidth onClick={onReturnHome}>
           {s.resultReturnHomeBtn}
         </Button>

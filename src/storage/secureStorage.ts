@@ -7,13 +7,28 @@ import { safeLog } from '../security/redact';
 
 export type SecureStorageBackendMode = 'android-keystore' | 'memory-only';
 
+export type PendingSubmissionStatus =
+  | 'WAITING_CONNECTIVITY'
+  | 'PENDING_SEND'
+  | 'IN_FLIGHT'
+  | 'UNCERTAIN'
+  | 'NEEDS_RECOVERY'
+  | 'CONFIRMED'
+  | 'CONFLICT';
+
 export interface PendingSubmissionRecord {
   idempotencyKey: string;
   recoveryNonce: string;
   payload: GrievanceSubmitRequest;
+  /** Origin recorded at creation for defense-in-depth isolation. */
+  origin?: string;
   createdAt: string;
-  status: 'PENDING_SEND' | 'UNCERTAIN' | 'CONFIRMED' | 'CONFLICT';
+  updatedAt?: string;
+  lastAttemptAt?: string;
+  status: PendingSubmissionStatus;
   grievanceId?: string;
+  /** High-level non-sensitive error code only (never keys, nonces, or tokens). */
+  lastErrorKind?: string;
 }
 
 export interface SensitiveDraftRecord {
@@ -218,7 +233,14 @@ export async function getPendingSubmission(
 export async function listPendingSubmissions(origin: string): Promise<PendingSubmissionRecord[]> {
   const raw = await readSecretString(pendingSubmissionsKey(origin));
   if (!raw) return [];
-  return JSON.parse(raw) as PendingSubmissionRecord[];
+  const parsed = JSON.parse(raw) as PendingSubmissionRecord[];
+  if (!Array.isArray(parsed)) return [];
+  const expectedNs = getOriginNamespace(origin);
+  return parsed.filter((rec) => {
+    if (!rec || !rec.idempotencyKey) return false;
+    if (rec.origin && getOriginNamespace(rec.origin) !== expectedNs) return false;
+    return true;
+  });
 }
 
 export async function savePendingSubmission(
@@ -227,10 +249,15 @@ export async function savePendingSubmission(
 ): Promise<void> {
   const all = await listPendingSubmissions(origin);
   const idx = all.findIndex((r) => r.idempotencyKey === record.idempotencyKey);
+  const scoped: PendingSubmissionRecord = {
+    ...record,
+    origin: record.origin ?? origin,
+    updatedAt: record.updatedAt ?? new Date().toISOString(),
+  };
   if (idx >= 0) {
-    all[idx] = record;
+    all[idx] = scoped;
   } else {
-    all.unshift(record);
+    all.unshift(scoped);
   }
   await writeSecretString(pendingSubmissionsKey(origin), JSON.stringify(all));
 }
@@ -241,6 +268,10 @@ export async function removePendingSubmission(
 ): Promise<void> {
   const all = await listPendingSubmissions(origin);
   const filtered = all.filter((r) => r.idempotencyKey !== idempotencyKey);
+  if (filtered.length === 0) {
+    await removeSecretKey(pendingSubmissionsKey(origin));
+    return;
+  }
   await writeSecretString(pendingSubmissionsKey(origin), JSON.stringify(filtered));
 }
 

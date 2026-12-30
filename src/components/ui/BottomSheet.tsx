@@ -14,11 +14,13 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const unregister = registerOverlay(`sheet-${titleId}`, onClose);
+    const unregister = registerOverlay(`sheet-${titleId}`, () => onCloseRef.current());
 
     const focusTimer = setTimeout(() => {
       const first = sheetRef.current?.querySelector<HTMLElement>(
@@ -30,7 +32,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && sheetRef.current) {
@@ -59,7 +61,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: BottomSh
       document.removeEventListener('keydown', onKeyDown);
       previousFocus.current?.focus();
     };
-  }, [open, onClose, titleId]);
+  }, [open, titleId]);
 
   if (!open) return null;
 

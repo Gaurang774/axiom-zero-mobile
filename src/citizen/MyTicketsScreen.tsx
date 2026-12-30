@@ -43,6 +43,7 @@ export interface MyTicketsScreenProps {
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
   hiddenOlderCount?: number;
+  pendingBanner?: { count: number; onOpen: () => void };
   onLoadOlder?: () => void;
   onRefresh: () => void;
   onSelectTicket: (ticket: CitizenTicket) => void;
@@ -62,6 +63,7 @@ export function MyTicketsScreen({
   interfaceLang,
   strings: s,
   hiddenOlderCount = 0,
+  pendingBanner,
   onLoadOlder,
   onRefresh,
   onSelectTicket,
@@ -173,6 +175,19 @@ export function MyTicketsScreen({
             onSelect={(id) => setFilterId(id as TicketFilterId)}
           />
         </div>
+      )}
+
+      {pendingBanner && pendingBanner.count > 0 && (
+        <NotificationBanner
+          tone="warning"
+          title={`${s.pendingBannerTitle} (${pendingBanner.count})`}
+          message={s.pendingBannerDesc}
+          action={
+            <Button variant="outline" onClick={pendingBanner.onOpen}>
+              {s.pendingBannerOpenBtn}
+            </Button>
+          }
+        />
       )}
 
       {(error || partialWarning) && (

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import type { CitizenTicket } from '../api/types';
+import type { AxiomApiClient } from '../api/client';
+import type { CitizenTicket, SupplementResponse } from '../api/types';
 import {
   BottomSheet,
   Button,
@@ -14,6 +15,7 @@ import {
 import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
 import { buildCitizenTimeline, getCitizenAllowedActions } from './ticketHelpers';
+import { TicketSupplementSheet } from './TicketSupplementSheet';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
   'Pending Citizen Confirmation',
@@ -29,6 +31,8 @@ function toLifecycleStatus(raw: string): LifecycleStatus {
 
 export interface TicketDetailScreenProps {
   ticket: CitizenTicket;
+  client?: AxiomApiClient;
+  e01Enabled?: boolean;
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
   connected: boolean;
@@ -36,6 +40,7 @@ export interface TicketDetailScreenProps {
   mutating: boolean;
   feedbackBanner: { tone: 'success' | 'warning' | 'danger' | 'info'; message: string } | null;
   onRefresh: () => void;
+  onSupplementSaved?: (res: SupplementResponse) => void;
   onConfirmResolution: () => Promise<void>;
   onDisputeResolution: (reason: string) => Promise<boolean>;
   onRemoveLocal: () => void;
@@ -43,6 +48,8 @@ export interface TicketDetailScreenProps {
 
 export function TicketDetailScreen({
   ticket,
+  client,
+  e01Enabled = false,
   interfaceLang,
   strings: s,
   connected,
@@ -50,6 +57,7 @@ export function TicketDetailScreen({
   mutating,
   feedbackBanner,
   onRefresh,
+  onSupplementSaved,
   onConfirmResolution,
   onDisputeResolution,
   onRemoveLocal,
@@ -57,12 +65,18 @@ export function TicketDetailScreen({
   const [copied, setCopied] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [disputeOpen, setDisputeOpen] = useState(false);
+  const [supplementOpen, setSupplementOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [disputeError, setDisputeError] = useState<string | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const localLockRef = useRef(false);
 
   const actions = getCitizenAllowedActions(ticket);
+  const canOpenSupplement =
+    e01Enabled &&
+    Boolean(client) &&
+    !actions.isManualReview &&
+    Boolean((ticket.category_id ?? '').trim());
   const timeline = buildCitizenTimeline(ticket, interfaceLang, s);
   const locationParts = [ticket.broad_location_locality, ticket.broad_location_taluka]
     .map((x) => (x ?? '').trim())
@@ -228,6 +242,17 @@ export function TicketDetailScreen({
 
       {/* Authoritative citizen actions driven strictly by backend allowed_citizen_transitions */}
       <section className="space-y-2.5">
+        {canOpenSupplement && (
+          <Button
+            variant="outline"
+            fullWidth
+            disabled={busy}
+            onClick={() => setSupplementOpen(true)}
+          >
+            {s.e01AddDetailsBtn}
+          </Button>
+        )}
+
         {!actions.hasValidTransitions ? (
           <NotificationBanner
             tone="warning"
@@ -361,6 +386,21 @@ export function TicketDetailScreen({
         }}
         onCancel={() => setRemoveOpen(false)}
       />
+
+      {/* E01 Optional Additional Details Sheet */}
+      {canOpenSupplement && client && (
+        <TicketSupplementSheet
+          open={supplementOpen}
+          ticket={ticket}
+          client={client}
+          connected={connected}
+          strings={s}
+          onClose={() => setSupplementOpen(false)}
+          onSaved={(res) => {
+            onSupplementSaved?.(res);
+          }}
+        />
+      )}
     </div>
   );
 }
