@@ -123,3 +123,16 @@
 - **Reason:** Eliminates privileged-credential attack surface from mobile builds, reduces maintenance/testing duplication with the existing web officer console, and focuses Android engineering on citizen accessibility, multilingual voice/text intake, and offline resilience.
 - **Status:** Approved & implemented on `feat/citizen`.
 
+## ADR-017: Local-Only Encrypted Offline Drafts & Non-Rotating C12 Token Recovery (M5.1 / E05)
+- **Decision:**
+  - Keep all sensitive offline drafts and pending E05 submission records **strictly in Android Keystore encrypted storage** (memory-only fallback if unavailable), isolated per backend origin (enforced by storage namespace AND record-level `origin` check).
+  - **Disable / prohibit** calls to unauthenticated backend `POST /api/governance/drafts` and `GET /api/governance/drafts/<draft_id>` until proper access control exists.
+  - Normalize any pending submission stuck in `IN_FLIGHT` or legacy `PENDING_SEND` after app restart/force-stop to **`UNCERTAIN`**, preserving the original immutable payload, `Idempotency-Key`, `recovery_nonce`, and `createdAt`.
+  - Keep automatic network-reconnection submission **disabled**; citizens explicitly trigger `Retry safely` or `Recover access` from `Pending submissions` inside `More` (surfaced via compact warning banners on `Home` and `My Tickets`).
+  - Never downgrade an `UNCERTAIN` record back to `WAITING_CONNECTIVITY` on offline retry, and never auto-generate a new `Idempotency-Key` on `HTTP 409`.
+  - **Non-rotating `C12` recovery:** because backend `POST /api/governance/recover` rotates the ticket token and invalidates the old token (`401`), always check `GET /api/grievances/{id}` with any existing saved token **before** calling `/recover`. Skip rotation if the existing token works or if verification hits a transient network error. Serialize retries and recoveries per `idempotencyKey`. Persist the replacement token securely **before** verifying `GET /api/grievances/{id}` and clear the pending recovery record **only after both persistence and verification succeed**.
+  - Distinguish removing an unsent complaint (`WAITING_CONNECTIVITY`) from removing a potentially server-committed recovery record (`UNCERTAIN` / `NEEDS_RECOVERY` / `CONFLICT`) via explicit confirmation dialogs.
+- **Reason:** Eliminates plaintext/unauthenticated PII exposure on server draft endpoints, prevents accidental loss of valid ticket access via unnecessary token rotation, and guarantees exactly-once grievance creation under unstable mobile networks.
+- **Status:** Implemented & verified on `CPH2661` (`GRV-00801`, `grievances=801`, `work_orders=1`, `idempotency_keys=1`, `grievance_drafts=0`, zero logcat leaks).
+
+
