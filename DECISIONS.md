@@ -148,5 +148,13 @@
 - **Reason:** Matches backend E01 merge/validation semantics verbatim while maintaining full portability across alternative policy datasets and zero silent data loss.
 - **Status:** Implemented & verified on `CPH2661` (`V2-SYNTH-E01`, `GRV-00802`, `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`, zero logcat leaks).
 
+## ADR-019: E05 `originalAttemptProtected` Origin Tracking & Non-Fixed Flex `BottomNav` (M6.2)
+- **Decision:**
+  - **E05 `OFF → ON` transition protection (`1d99086`):** Persist `originalAttemptProtected?: boolean` on `PendingSubmissionRecord` **before** the very first `POST /api/grievances` leaves the device (set `true` only when `probeBackendE05Support()` returns `'supported'` beforehand). On retry of any `UNCERTAIN` record (including legacy records where the flag is `undefined`), fail closed immediately with `E05_ORIGIN_UNPROTECTED` and send zero `POST /api/grievances` requests — even if the backend currently reports E05 enabled.
+  - **Shared `BottomNav` layout clearance (`f9ca499`):** Render `BottomNav` as a non-fixed `shrink-0` flex child (`fixed={false}`) with `safe-bottom` inside `CitizenApp`'s `h-dvh overflow-hidden flex flex-col`, paired with `min-h-0` and clean `pb-6` on `<main>`, eliminating fixed-overlay bottom clipping across all screens and `1.3×` font scale.
+  - **Branded zero-delay splash & adaptive icon (`10da60e`):** Configure `androidx.core.splashscreen.SplashScreen.installSplashScreen(this)` and `Theme.SplashScreen` (`windowSplashScreenBackground` `#0F1F30`, `windowSplashScreenAnimatedIcon` `@drawable/ic_splash_logo`, `postSplashScreenTheme` `@style/AppTheme.NoActionBar`, solid `#0F1F30` fallback) with adaptive vector icons + Android 13 monochrome layer + legacy PNGs. Remove default Capacitor `drawable-v24/ic_launcher_foreground.xml` robot icon.
+  - **Reason:** Closes a real backend `E05=OFF → ON` duplicate-creation bug without backend changes (isolated DB proof: naive retry `802/2`, fixed client `801/1`), eliminates scattered fixed bottom-padding hacks, and removes the blank cold-launch frame.
+- **Status:** Implemented & verified on `CPH2661` (`91/91` tests PASS).
+
 
 

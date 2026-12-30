@@ -129,18 +129,26 @@ Measured directly on `CPH2661` from `Home` (excluding text typing / speaking tim
 
 ---
 
-## 6. Proposed M6.2–M6.4 Implementation Roadmap
+## 6. M6.2 Implementation Status (`P1` Findings + Part 8 E05 Safety Fix)
 
-No changes have been applied yet. Recommended breakdown on `feat/mobile-polish`:
+All eight `P1` findings were addressed on `feat/mobile-polish` and verified with automated tests (`91/91 PASS`), production bundle leak scan, and physical `CPH2661` screenshots (`docs/screenshots/m6.2/`):
 
-- **M6.2 — P1 Typography, Branding & Critical Usability Fixes (Low risk, highest impact)**
-  - `UX-01`: Fix Marathi precomposed `ॲ` (`U+0972`) + add regression test.
-  - `UX-02`: Add AXIOM ZERO adaptive launcher icon + branded navy Android splash screen.
-  - `UX-03`: Localize `StatusBadge` lifecycle & priority display labels in EN/MR/HI.
-  - `UX-04`: Place `Confirm resolution` & `Dispute resolution` visibly together above `BottomNav`.
-  - `UX-05` & `UX-06`: Add visible label to centered mic button & hide competing `Record` card during mic rationale.
-  - `UX-07`: Fix `<main>` bottom scroll clearance across `Home`, `Draft Review`, `Result`, and `1.3×` font scale.
-  - `UX-08`: Separate read-only `Refresh`/`Try again` label from E05 `Retry safely`.
+| ID | Status | Commit | Before Screenshot | After Verification / Screenshot |
+| --- | --- | --- | --- | --- |
+| **UX-01** | `FIXED` (`PASS`) | `f9ca499` | `m6.1/07-more-marathi.png` | `m6.2/04-more-marathi-fixed.png` — all 14 decomposed `अॅ` (`U+0905 U+0945`) replaced with precomposed `ॲ` (`U+0972`); regression unit test added. Zero dotted circles on `CPH2661`. |
+| **UX-02** | `FIXED` (`PASS`) | `10da60e` | `m6.1/01-app-launch-splash.png` | `m6.2/02a-splash-150ms.png`, `m6.2/01b-app-drawer-icon.png` — AXIOM ZERO adaptive icon (navy `#0F1F30` + white/emerald chevron + monochrome themed layer + legacy PNGs, Capacitor robot deleted) and branded `Theme.SplashScreen` (`SplashScreen.installSplashScreen`). Zero artificial delay, zero black flash. |
+| **UX-03** | `FIXED` (`PASS`) | `f9ca499` | `m3.4/10-detail-hindi.png` | `m6.2/08-detail-resolution-question-mr.png`, `m6.2/09-detail-resolution-question-hi.png` — `StatusBadge` lifecycle (`Submitted`/`In Progress`/`Pending Citizen Confirmation`/`Resolved`/`Closed`), `triage-hold`, and `priority` (`LOW`–`CRITICAL`) localized in EN/MR/HI while keeping raw backend enums untouched. |
+| **UX-04** | `FIXED` (`PASS`) | `f9ca499` | `m3.4/05-detail-awaiting-confirm.png` | `m6.2/07-detail-resolution-question-en.png`, `08-...-mr.png`, `09-...-hi.png`, `10-detail-font-scale-130.png` — direct question card placed above metadata with equal-prominence `Yes, it's fixed` (`primary`) & `No, it's still unresolved` (`danger-outline`), responsive stacking, confirm dialog & dispute sheet intact, reopen-only on `Closed`. |
+| **UX-05** | `FIXED` (`PASS`) | `f9ca499` | `m6.1/08-voice-idle-hindi.png` | `m6.2/05-voice-idle-labeled-hi.png` — crisp visible localized label (`Record` / `रेकॉर्ड` / `रिकॉर्ड`) directly beneath the centered emerald mic circle inside the same accessible button (`aria-label`). |
+| **UX-06** | `FIXED` (`UNIT PASS` / `DEVICE NOT TESTED`) | `f9ca499` | `m3.2/02-mic-rationale.png` | `VoiceIntakePanel.tsx` hides the competing `VoiceRecorder` card during `showRationale` (single `Allow microphone` CTA + `Cancel`, duplicate requests blocked). Verified via RTL unit test (`M62Usability.test.tsx`). Physical `CPH2661` re-capture blocked because ColorOS rejects `adb shell pm revoke` (`REVOKE_EXIT=255`, `USER_SET`). |
+| **UX-07** | `FIXED` (`PASS`) | `f9ca499` | `m6.1/04-home-hindi.png`, `m6.1/11-compose-font-scale-130.png` | `m6.2/03-home-en-bottom-clear.png`, `03b-home-en-scrolled-bottom.png`, `07b-detail-en-metadata.png`, `10-detail-font-scale-130.png`, `12-home-font-scale-130-scrolled.png` — switched `BottomNav` to non-fixed `shrink-0` flex child inside `h-dvh overflow-hidden flex flex-col` with `min-h-0` on `<main>` and clean `pb-6`. Zero clipping at `1.0×` and `1.3×`. |
+| **UX-08** | `FIXED` (`PASS`) | `f9ca499` | `m6.1/02-home-disconnected.png` | `m6.2/03-home-en-bottom-clear.png`, `03b-home-en-scrolled-bottom.png` — read-only GET refresh uses `Try again` (`पुन्हा प्रयत्न करा` / `फिर से प्रयास करें`), unsent offline complaint uses `Send complaint` (`तक्रार पाठवा` / `शिकायत भेजें`), verified idempotent retry reserves `Retry safely`, lost credentials use `Recover access`, and unprotected uncertain submissions hide retry. |
+| **Part 8 (E05 `OFF→ON`)** | `FIXED` (`PASS`) | `1d99086` | — | Added `originalAttemptProtected?: boolean` persisted before first `POST /api/grievances`. Verified against isolated SQLite DB: `E05=OFF` commit `GRV-00801` (`idempotency_keys=0`) → restart `E05=ON` same DB → naive retry duplicates (`802/2`), fixed client fails closed (`E05_ORIGIN_UNPROTECTED`, zero POST, `801/1`). |
+
+---
+
+## 7. Proposed M6.3–M6.4 Roadmap (Remaining `P2`/`P3` Items)
+
 - **M6.3 — P2 Copy Polish, Interaction & Accessibility Refinements**
   - `UX-09` & `UX-10`: Strip display-only `[GRV-xxx]`/`[AI-Assisted Estimate]` prefixes & rewrite `Privacy & safety` without jargon.
   - `UX-11`: Rename `Confirm` filter chip to `Action needed`.
@@ -148,4 +156,4 @@ No changes have been applied yet. Recommended breakdown on `feat/mobile-polish`:
   - `UX-13`–`UX-17`: Active recording guidance chip, balanced transcript header, concise location placeholder, duplicate summary hiding, and crisp `BottomNav` badge offset.
 - **M6.4 — Optional P3 Polish & Device Re-Verification**
   - `UX-18` (initial complaint-language sync), `UX-19` (offline banner debounce), optional `UX-20`.
-  - Full `CPH2661` screenshot re-verification in EN/MR/HI at `1.0×` and `1.3×` font scale, then PR into `develop` before **M7 (Complete Testing)**.
+  - Fresh-install `CPH2661` verification of `UX-06` mic rationale, then PR into `develop` before **M7 (Complete Testing)**.

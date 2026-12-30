@@ -3,9 +3,9 @@
 ## Current State
 
 - **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
-- **Active Branch:** `feat/mobile-polish` (branched from merged `develop` `09ba927`, M6.1 UX Audit complete — zero UI changes yet)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5 (`09ba927` — PR #5 merged with E05 capability-probe safety fix `7f07ed9`), **M6.1 UX Audit** (`docs/M6_UX_AUDIT.md`)
-- **Next Step:** Review **`docs/M6_UX_AUDIT.md`** and approve **M6.2** (P1 typography, splash, localization & layout fixes) before making visual edits. Do **not** merge `feat/mobile-polish` or start M6.2 yet.
+- **Active Branch:** `feat/mobile-polish` (M6.2 complete — awaiting visual review; **do not merge yet**)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3 (`5b15d8f`), M5 (`09ba927`), **M6.1 UX Audit** (`e5b60b6`), **M6.2 Critical Usability, Localization, Branding & E05 `OFF→ON` Guard** (`1d99086`, `f9ca499`, `10da60e`)
+- **Next Step:** Visual review of M6.2 (`docs/screenshots/m6.2/` & updated `docs/M6_UX_AUDIT.md`) before proceeding to **M6.3** (`P2` copy/interaction polish). Do **not** merge `feat/mobile-polish` or touch `main`.
 
 ## Phase Summary (M0–M8)
 
@@ -21,8 +21,9 @@
 | M4 | — | `OUT_OF_SCOPE` | Officer console (`O01–O13`) remains exclusively on the existing website (`ADR-016`). No `feat/officer` branch. |
 | M5.1 | `feat/citizen-extensions` (`f7d3bf6`) | `DONE` | **E05 Offline Resilience & `C12` Access Recovery:** approved & verified on `CPH2661` (`GRV-00801`) |
 | M5.2 | `develop` (`09ba927`) | `DONE` | PR #5 merged into `develop` (`09ba927`, incl. `7f07ed9` backend E05 capability-probe safety fix; 83/83 tests PASS, isolated `E05=OFF` drop-after-commit verified `grievances=801, work_orders=1`) |
-| M6.1 | `feat/mobile-polish` | `DONE_FOR_REVIEW` | Comprehensive citizen UX audit ONLY (`docs/M6_UX_AUDIT.md`): 30-state `CPH2661` screenshot inventory (incl. `font_scale 1.3×`), 7 personas, measured taps per task, 20 P1–P3 findings (caught broken MR `अॅ` dotted circle, blank launch frame, clipped bottom CTAs, English badges in MR/HI), proposed M6.2–M6.4 roadmap |
-| M6–M8 | — | `TODO` | Mobile polish, Complete testing, Signed release APK |
+| M6.1 | `feat/mobile-polish` (`e5b60b6`) | `DONE` | Comprehensive citizen UX audit ONLY (`docs/M6_UX_AUDIT.md`): 30-state `CPH2661` screenshot inventory (incl. `font_scale 1.3×`), 7 personas, measured taps, 20 P1–P3 findings |
+| M6.2 | `feat/mobile-polish` (`1d99086`, `f9ca499`, `10da60e`) | `DONE_FOR_REVIEW` | All 8 `P1` findings (`UX-01`–`UX-08`) fixed + Part 8 E05 `OFF→ON` `originalAttemptProtected` duplicate guard (`91/91` tests PASS, prod leak scan clean, `CPH2661` before/after screenshots captured; `UX-06` device shot blocked by ColorOS `pm revoke`, unit test PASS) |
+| M6.3–M8 | — | `TODO` | P2 polish, optional P3 polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
 
@@ -33,7 +34,9 @@
 5. **Development dependency advisory remediation (target: before M8 release):** `npm audit --omit=dev` has `0` vulnerabilities; dev-only `jsdom` → `parse5` carries 2 high-severity advisories (`GHSA-wp8c-jm64-5g84`).
 6. **Network connectivity detection during USB reconnection (target: M6):** `@capacitor/network` briefly reported `OFFLINE` during USB re-enumeration while using `adb reverse`.
 7. **Real browser console UI verification of mobile-created complaints (target: cross-platform testing / M7):** Verified via `/api/queue` API; visual `/console` browser check pending.
-8. **Localized `StatusBadge` / `Priority` labels inside Marathi/Hindi views (target: M6):** Dates, headers, buttons, banners, and timeline labels are localized; status badge & raw priority tokens remain English.
+8. **Localized `StatusBadge` / `Priority` labels inside Marathi/Hindi views (`COMPLETED` in M6.2 `f9ca499`):** Verified in EN/MR/HI on `CPH2661` (`08-detail-resolution-question-mr.png`, `09-detail-resolution-question-hi.png`).
+9. **Fresh-install `UX-06` mic rationale visual screenshot on `CPH2661` (`NOT TESTED` on device; unit test `PASS`):** ColorOS blocks `adb shell pm revoke` (`REVOKE_EXIT=255`, `USER_SET`); verify visually during M6.4 / M7 on a clean install.
+10. **`origin/main` divergence check (M6.2 Part 1):** `origin/main` (`e543989`) contains only 2 merge commits ahead of `5b15d8f` (`d0c27af` PR #2 and `e543989` PR #4 by Gaurang) — zero independent code commits on `main`; 37-file clean diff against `origin/develop` (`09ba927`, M5 PR #5). `main` left untouched.
 
 ## M3.4 Verification Summary
 
