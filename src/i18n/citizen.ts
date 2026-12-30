@@ -81,6 +81,8 @@ export interface CitizenStrings {
   voiceDetectedLangLabel: string;
   voiceNormalizedLabel: string;
   voiceUseTranscriptBtn: string;
+  voiceContinueToReviewBtn: string;
+  voiceEditInTextBtn: string;
   voiceReplaceDialogTitle: string;
   voiceReplaceDialogDesc: string;
   voiceReplaceConfirmBtn: string;
@@ -419,6 +421,8 @@ const EN: CitizenStrings = {
   voiceDetectedLangLabel: 'Detected language',
   voiceNormalizedLabel: 'English summary',
   voiceUseTranscriptBtn: 'Use this text in complaint',
+  voiceContinueToReviewBtn: 'Continue to review',
+  voiceEditInTextBtn: 'Edit in text box',
   voiceReplaceDialogTitle: 'Replace typed complaint?',
   voiceReplaceDialogDesc: 'You already typed text in this complaint. Replace it with this transcript, or keep what you typed?',
   voiceReplaceConfirmBtn: 'Replace with transcript',
@@ -760,6 +764,8 @@ const MR: CitizenStrings = {
   voiceDetectedLangLabel: 'ओळखलेली भाषा',
   voiceNormalizedLabel: 'इंग्रजी सारांश',
   voiceUseTranscriptBtn: 'हा मजकूर तक्रारीत वापरा',
+  voiceContinueToReviewBtn: 'तपासणीसाठी पुढे जा',
+  voiceEditInTextBtn: 'मजकूर बदला',
   voiceReplaceDialogTitle: 'लिहिलेला मजकूर बदलायचा का?',
   voiceReplaceDialogDesc: 'तुम्ही आधीच मजकूर लिहिला आहे. तो या रूपांतरित मजकुराने बदलायचा की आधीचाच ठेवायचा?',
   voiceReplaceConfirmBtn: 'नवीन मजकूर वापरा',
@@ -1101,6 +1107,8 @@ const HI: CitizenStrings = {
   voiceDetectedLangLabel: 'पहचानी गई भाषा',
   voiceNormalizedLabel: 'अंग्रेज़ी सारांश',
   voiceUseTranscriptBtn: 'यह पाठ शिकायत में उपयोग करें',
+  voiceContinueToReviewBtn: 'समीक्षा के लिए आगे बढ़ें',
+  voiceEditInTextBtn: 'पाठ में संपादित करें',
   voiceReplaceDialogTitle: 'लिखा हुआ पाठ बदलें?',
   voiceReplaceDialogDesc: 'आप पहले ही पाठ लिख चुके हैं। क्या इसे नए पाठ से बदलना चाहते हैं या पुराना रखना चाहते हैं?',
   voiceReplaceConfirmBtn: 'नया पाठ रखें',

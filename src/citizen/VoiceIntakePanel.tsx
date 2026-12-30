@@ -40,6 +40,8 @@ export interface VoiceIntakePanelProps {
   strings: CitizenStrings;
   existingTypedText: string;
   onApplyTranscript: (text: string, locality?: string, intake?: IntakeResponse | null) => void;
+  /** Optional 6-tap shortcut: proceed directly to Draft Review (never auto-submits). */
+  onProceedToReview?: (text: string, locality?: string, intake?: IntakeResponse | null) => void;
   onSwitchToText: () => void;
 }
 
@@ -62,6 +64,7 @@ export function VoiceIntakePanel({
   strings: s,
   existingTypedText,
   onApplyTranscript,
+  onProceedToReview,
   onSwitchToText,
 }: VoiceIntakePanelProps) {
   const [micPerm, setMicPerm] = useState<MicPermissionStatus | null>(null);
@@ -450,6 +453,20 @@ export function VoiceIntakePanel({
     onApplyTranscript(clean, locality, isTranscriptEdited ? null : intakeResult);
   };
 
+  const handleDirectReviewClick = () => {
+    const clean = editedTranscript.trim();
+    if (!clean || !onProceedToReview) return;
+    if (existingTypedText.trim().length > 0 && existingTypedText.trim() !== clean) {
+      setReplaceDialogOpen(true);
+      return;
+    }
+    const locality = intakeResult?.broad_location_locality || undefined;
+    const isTranscriptEdited = clean !== originalTranscript.trim();
+    onProceedToReview(clean, locality, isTranscriptEdited ? null : intakeResult);
+  };
+
+  const canDirectReview =
+    Boolean(onProceedToReview) && existingTypedText.trim().length === 0;
   const hasAudio = audioMeta !== null;
   const showDeniedBanner = micPerm?.state === 'denied';
   const showNormalized =
@@ -658,15 +675,37 @@ export function VoiceIntakePanel({
             {s.voiceNoAutoSubmitNote}
           </p>
 
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            disabled={editedTranscript.trim().length === 0 || transcribing}
-            onClick={handleApplyClick}
-          >
-            {s.voiceUseTranscriptBtn}
-          </Button>
+          {canDirectReview ? (
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={editedTranscript.trim().length === 0 || transcribing}
+                onClick={handleDirectReviewClick}
+              >
+                {s.voiceContinueToReviewBtn}
+              </Button>
+              <Button
+                variant="outline"
+                fullWidth
+                disabled={editedTranscript.trim().length === 0 || transcribing}
+                onClick={handleApplyClick}
+              >
+                {s.voiceEditInTextBtn}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={editedTranscript.trim().length === 0 || transcribing}
+              onClick={handleApplyClick}
+            >
+              {s.voiceUseTranscriptBtn}
+            </Button>
+          )}
 
           {transcribing ? (
             <Button variant="outline" fullWidth onClick={handleCancelTranscribe}>
