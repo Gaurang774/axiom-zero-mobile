@@ -2,37 +2,120 @@
 
 ## Current State
 
-- **Active Branch:** `feat/design-system` (includes M2 + M2.1 visual refinements & full-screen device previews)
-- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), **M2 + M2.1 Design System** (`feat/design-system`, pending final visual sign-off)
-- **Next Step:** User final visual sign-off on full-screen M2.1 screenshots before merging `feat/design-system` → `develop` and starting M3. Do **not** begin M3 yet.
+- **Official Scope (`ADR-016`):** **Citizen-only Android app.** Officer console remains exclusively on the existing website. M4 is intentionally `OUT_OF_SCOPE`; do **not** create `feat/officer`.
+- **Active Branch:** `feat/citizen` (branched from verified `develop` `708539c`, PR #3 open into `develop`)
+- **Completed Phases:** M0 (`develop`), M1 / M1.1 (`develop`), M2 / M2.1 (`develop` `708539c`), M3.1 (`aceec83`), M3.2 (`37d5c04`, `e8a2225`), M3.3 (`e42d528`, `ba08c5f`), M3.4 (`e79b10e`), Stabilization (`9a47231`), **Citizen-Only Scope Cleanup** (`feat/citizen`)
+- **Next Step:** Review & merge PR #3 (`feat/citizen` → `develop`), then proceed directly to **M5 — Citizen-Side Extensions (`E01` supplement + `E05` offline sync & `C12` recovery)**. Do **not** merge or start M5 yet.
 
 ## Phase Summary (M0–M8)
 
 | Phase | Branch | Status | Notes |
 | --- | --- | --- | --- |
 | M0 | `develop` (`202ec43`) | `DONE` | Baseline (`53585aa` local vs `9af41e5` `origin/extensions`), API contracts, M0–M8 parity, memory docs, sanitized screenshots |
-| M1 / M1.1 | `develop` (`4240d25`) | `DONE` | Foundation, Keystore storage, native HTTP, 3 physical-device defects fixed, verified on `CPH2661` (`f709a472`) |
-| M2 / M2.1 | `feat/design-system` | `DONE_PENDING_REVIEW` | Semantic tokens, 16 core + 2 supporting components, icons, `formatHumanDate`, compact `LanguageSelector`, `Search complaints`, full-screen production previews, 7 clean full-screen device screenshots |
-| M3–M8 | — | `TODO` | Citizen C01–C12, Officer O01–O13, Extensions E01–E07, Mobile polish, Complete testing, Signed release APK |
+| M1 / M1.1 | `develop` (`4240d25`) | `DONE` | Foundation, Keystore storage, native HTTP, 3 physical-device defects fixed, verified on `CPH2661` |
+| M2 / M2.1 | `develop` (`708539c`) | `DONE` | Semantic tokens, 18 reusable components, full-screen device previews approved |
+| M3.1 | `feat/citizen` (`aceec83`) | `DONE` | Citizen shell, EN/MR/HI localization, independent complaint language, Keystore draft persistence, `initSecureStorage()` race fix, `Continue editing` dialog, compact refresh warning, stripped phase labels |
+| M3.2 | `feat/citizen` (`37d5c04`, `e8a2225`) | `DONE` | Zero-dep `AxiomAudioPlugin`, centered M2.1 idle mic, action ordering, stale-response sequence guard, edited-transcript retranscription confirm, pinned header, live `gemini-3.1-flash-lite` E2E verified |
+| M3.3 | `feat/citizen` (`e42d528`, `ba08c5f`) | `DONE` | Draft Review + Location + Explicit Submission, D-08 immutable snapshot & correction protection, double-tap lock, E05 conditional retry/replay/409, post-create storage-failure resilience, citizen-safe Result screen, 9 `CPH2661` screenshots verified |
+| M3.4 | `feat/citizen` (`e79b10e`, `9a47231`) | `DONE_IN_PR` | My Tickets (search, filter chips, newest-first 25 + `Load older tickets`, all 30+ tokens retained, manual authenticated lookup), Ticket Detail (copy ID, backend-only Timeline, null-safe manual triage), Confirm & Dispute/Reopen strictly via `allowed_citizen_transitions`, 409 & timeout GET reconciliation, Back overlay ref fix, local-only removal, EN/MR/HI copy, 10 `CPH2661` screenshots verified |
+| M4 | — | `OUT_OF_SCOPE` | Officer console (`O01–O13`) remains exclusively on the existing website (`ADR-016`). No `feat/officer` branch. |
+| M5 | `feat/citizen-extensions` (after PR #3) | `TODO` | Citizen-side extensions: **E01** dynamic schema/supplement + **E05** offline queue/sync/`C12` recovery (`E02`/`E03`/`E04`/`E06`/`E07` officer-only or backend-only; see `docs/FEATURE_PARITY.md`) |
+| M6–M8 | — | `TODO` | Mobile polish, Complete testing, Signed release APK |
 
 ## Tracked Outstanding Verification Follow-Ups (Not Yet Passed)
 
-1. **Live voice transcription verification (target: M3):** `POST /api/intake` multipart WAV transport parsed cleanly (`HTTP 400` missing `GEMINI_API_KEY` on isolated server), but real STT transcription with a configured provider key is `BLOCKED` / pending M3.
-2. **Physical-device E05 replay & lost-response recovery with `VITE_EXT_E05=true` (target: before completing M5 E05):** Verified backend-only against isolated `5055` and fail-safe blocked on-device when `VITE_EXT_E05=false`; full on-device run with E05 enabled is `NOT TESTED`.
-3. **Development dependency advisory remediation (target: before M8 release):** `npm audit --omit=dev` has `0` vulnerabilities, while dev-only `jsdom` → `parse5` carries 2 high-severity advisories (`GHSA-wp8c-jm64-5g84`).
-4. **Network connectivity detection during USB reconnection (target: M6):** `@capacitor/network` briefly reported `OFFLINE` during USB re-enumeration while using `adb reverse`.
-5. **Real browser console UI verification of mobile-created complaints (target: cross-platform testing / M7):** Queue appearance was verified via `/api/queue` API; visual verification inside the rendered `/console` browser UI remains pending.
+1. **Human Marathi, Hindi & mixed-language live speech STT (pending M3.2 physical test):** Live English synthetic spoken WAV passed via `gemini-3.1-flash-lite`; human multilingual speech remains `NOT TESTED`.
+2. **Continuous voice recording for at least 30 seconds (pending M3.2 physical test):** Verified 3–5s live recordings; >=30s soak remains `NOT TESTED`.
+3. **Permanent microphone permission denial & OS Settings redirect (pending M3.2 physical test):** ColorOS `CPH2661` blocks `adb shell pm revoke`; UI states covered by unit tests only (`NOT TESTED` on device).
+4. **Physical-device E05 replay & lost-response recovery UI with `VITE_EXT_E05=true` (target: M5 E05):** API client supports `POST /api/governance/recover`, verified backend-only against isolated `5055`; citizen UI recovery screen & on-device E05 run remain `NOT TESTED` / pending M5 E05.
+5. **Development dependency advisory remediation (target: before M8 release):** `npm audit --omit=dev` has `0` vulnerabilities; dev-only `jsdom` → `parse5` carries 2 high-severity advisories (`GHSA-wp8c-jm64-5g84`).
+6. **Network connectivity detection during USB reconnection (target: M6):** `@capacitor/network` briefly reported `OFFLINE` during USB re-enumeration while using `adb reverse`.
+7. **Real browser console UI verification of mobile-created complaints (target: cross-platform testing / M7):** Verified via `/api/queue` API; visual `/console` browser check pending.
+8. **Localized `StatusBadge` / `Priority` labels inside Marathi/Hindi views (target: M6):** Dates, headers, buttons, banners, and timeline labels are localized; status badge & raw priority tokens remain English.
 
-## M2.1 Verification Summary
+## M3.4 Verification Summary
+
+- **Automated & Build:**
+  - `npm run typecheck`: `PASS` (0 errors)
+  - `npm test`: `PASS` (10 files, **54/54 tests** — includes M3.4 `allowed_citizen_transitions` fail-closed matrix, null `category_id`/`department_id`, backend-only Timeline, search/filter, manual lookup `401`/`404`/valid + origin isolation, confirm + dispute/reopen + local removal, `409` + ambiguous-timeout GET reconciliation, Back navigation)
+  - `npm run build` (production): `PASS` (`401.43 kB`, `PROD_LEAK=False`)
+  - `npm run cap:debug` + `gradlew.bat assembleDebug`: `PASS` (`BUILD SUCCESSFUL in 14s`, `app-debug.apk` `5,028,108` bytes)
+- **Physical Android Device (`CPH2661` / `f709a472` vs isolated `127.0.0.1:5055`):**
+  - APK install (`adb install -r`): `PASS` (`Success`)
+  - My Tickets search & status filter chips (`01-my-tickets.png`, `02-my-tickets-filtered.png`): `PASS` (`5` → `6` tickets synced)
+  - Manual triage restricted detail (`03-detail-triage-restricted.png`, `GRV-00809`): `PASS` (`Officer review`, no Confirm/Dispute buttons, backend-only Timeline)
+  - Manual lookup invalid token rejected (`04-manual-lookup-error.png`): `PASS` (masked input, honest `401`, zero token echoed)
+  - Full citizen lifecycle (`GRV-00811`): create → review → submit → isolated officer resolve → Refresh (`05-detail-awaiting-confirm.png`) → Confirm → `Closed` (`06-detail-confirmed-closed.png`, Confirm hidden, Reopen only) → Dispute/Reopen sheet (`07-dispute-reopen-sheet.png`) → `In Progress` (`08-detail-reopened.png`): `PASS`
+  - Persisted isolated backend verification (`GET /api/grievances/GRV-00811`): `PASS` (`status="In Progress"`, `disputed=1`, `citizen_feedback="Disputed: Leak started again near platform gate."`)
+  - Marathi & Hindi layouts (`09-my-tickets-marathi.png`, `10-detail-hindi.png`): `PASS` (`scrollW=354 clientW=354`, localized Devanagari dates)
+  - Logcat sensitive-data check (`logcatLength=0`, `logcatSensitiveLeak=false`): `PASS`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## M3.3 Verification Summary
+
+- **Automated & Build:**
+  - `npm run typecheck`: `PASS` (0 errors)
+  - `npm test`: `PASS` (9 files, **48/48 tests**)
+  - `npm run build` (production): `PASS` (`PROD_LEAK=False`)
+  - `npm run cap:debug` + `gradlew.bat assembleDebug`: `PASS`
+- **Isolated Backend Integration (`127.0.0.1:5055`, stub classifier, synthetic data):**
+  - `D08_PERSISTED`: `PASS` (`GRV-00806`, persisted `normalized_text="A water pipeline is leaking near Railway Station."`, `broad_location_locality="Railway Station"`, `broad_location_taluka="Haveli"`, stale streetlight summary replaced)
+  - `E05_REPLAY`: `PASS` (`HTTP 200`, `replayed: true`, same `GRV-00806`, no `access_token`)
+  - `E05_CONFLICT_409`: `PASS` (`HTTP 409` when reusing key with different payload)
+  - `MANUAL_TRIAGE_NULL`: `PASS` (`GRV-00807`, `triage_pending: true`, `category: null`, `department: null`)
+- **Physical Android Device (`CPH2661` / `f709a472`):**
+  - APK install (`adb install -r`): `PASS` (`Success`)
+  - Centered idle mic (`01-voice-idle-centered.png`, `96×96` px): `PASS`
+  - Draft review & D-08 live correction (`02-draft-review.png`, `03-draft-edited-location.png`): `PASS` (polished to hide internal `direct` badge)
+  - Disconnected failure warning (`04-submission-failure.png`): `PASS` (honest ambiguous timeout warning)
+  - Confirmed ticket submission (`05-submission-success.png`, `GRV-00808`, corrected summary, zero token shown): `PASS` (polished scroll-to-top on step transition)
+  - Manual triage result (`06-manual-triage-result.png`, `GRV-00809`, `Officer review`, null category/dept): `PASS`
+  - Updated Home (`07-updated-home.png`, badge updated to `4`): `PASS`
+  - Marathi & Hindi review screens (`08-review-marathi.png`, `09-review-hindi.png`, `scrollW=354 clientW=354`): `PASS`
+  - Logcat sensitive-data check (`logcatLength=0`, `logcatSensitiveLeak=false`): `PASS`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## M3.1 Follow-Up Verification Summary (`aceec83`)
+
+- **Fixed & Verified:**
+  - Real cold-start race condition in `src/storage/secureStorage.ts` fixed via shared `initPromise` (previously concurrent calls saw `memory-only`). Verified `Saved securely on this device.` on `More`, `Draft saved securely on this device.` on `Compose`, and `GRV-00804` / `GRV-00805` loaded on cold start.
+  - Compact `NotificationBanner` warning on refresh failure preserving any successfully loaded tickets (`Promise.allSettled`).
+  - Connected / disconnected (`adb reverse` removed) / reconnected (`Retry safely` cleared warning and reloaded tickets) verified on `CPH2661`.
+  - Unsent-draft `ConfirmDialog` now offers `Continue editing`, `Keep draft & go back`, and `Discard draft`; fixed Back overlay re-registration bug when choosing `Continue editing`.
+  - Encrypted draft survived real Android `am force-stop` + relaunch on `CPH2661`.
+  - `Clear draft` scrolled bottom clearance above `BottomNav`: `33 px`.
+  - Stripped all `M3.x` phase strings and dev-tool labels from production JS bundle (`PROD_LEAK=False`).
+
+## M3.2 Verification Summary
 
 - **Automated:**
   - `npm run typecheck`: `PASS` (0 errors)
-  - `npm test`: `PASS` (6 files, **25/25 tests** — includes `formatHumanDate` tests)
-  - `npm run build` (prod): `PASS` (`251.20 kB`, **`0` preview/showcase/diagnostics UI strings**)
-  - `npm run cap:debug` + `gradlew.bat assembleDebug`: `PASS` (`BUILD SUCCESSFUL in 18s`, `app-debug.apk` = `4,991,950` bytes)
-- **Physical Android Device (`CPH2661` / `f709a472` — full-screen production layouts):**
-  - Clean full-screen captures (`docs/screenshots/m2.1/`): Citizen Home (EN + Marathi nav/date), Complaint Compose (Voice + Text), Ticket Tracking, Officer Overview (KPI icons + dataset origin), Officer Queue (`Search complaints` unclipped, `266px` width): `PASS`
-  - Android Back exits Full-Screen Preview → Showcase: `PASS`
-  - Android Back dismisses `BottomSheet` first inside Officer Queue without exiting Queue: `PASS`
-  - Horizontal overflow (`scrollW == clientW`) across EN, Marathi, Hindi BottomNav, Voice/Text tabs, and `360×800` at **`130%` font scale**: `PASS`
-  - Note: Software keyboard dismissal/overlap (`adjustResize` on real typing) will be further tested during M3/M6 live form flows (`NOT TESTED` with real IME typing in M2.1).
+  - `npm test`: `PASS` (8 files, **39/39 tests** — includes 5 new M3.2 voice tests + Keystore concurrency test)
+  - `npm run build` (production): `PASS` (`335.74 kB`, `PROD_LEAK=False` — zero `M3.x`, dev labels, or provider env var names)
+  - `npm run cap:debug` + `gradlew.bat assembleDebug`: `PASS` (`BUILD SUCCESSFUL in 13s`, compiled `AxiomAudioPlugin.java`)
+- **Physical Android Device (`CPH2661` / `f709a472`):**
+  - Voice idle & pre-prompt microphone rationale (`01-voice-idle.png`, `02-mic-rationale.png`): `PASS`
+  - Real OS `RECORD_AUDIO` granted (`USER_SET`), native `MediaRecorder` recording (`03-recording.png`, `00:03 / 02:00`): `PASS`
+  - Recorded `.m4a` (`audio/mp4`, 33,693 bytes for 5s, mode `-rw-------` in app-private `cache/axiom_voice/`): `PASS`
+  - Native `MediaPlayer` play/pause (`04-recorded-playback.png`): `PASS`
+  - Delete removes temp `.m4a` file completely (`cache/axiom_voice/` empty): `PASS`
+  - Android Back during recording stops & preserves audio safely: `PASS`
+  - App backgrounding (`KEYCODE_HOME`) during recording stops, releases mic, shows interruption banner: `PASS`
+  - Voice ↔ Text switch preserves typed draft text: `PASS`
+  - No-key isolated server (`5055`) honest `HTTP 400` warning above `Retry safely`, preserving audio with zero synthetic transcript (`05-error-recovery.png`): `PASS`
+  - Live Gemini `gemini-3.1-flash-lite` transcription E2E (`synth_en_complaint.wav` via `FileUploadControl` → native `CapacitorHttp` multipart → `POST /api/intake` on temporary isolated `5056` → `Review transcript` → `Use this text in complaint` auto-filled `Station Road`, zero auto-submit) (`07-transcription-loading.png`, `08-live-transcription-success.png`): `PASS`
+  - Marathi Voice UI Devanagari layout (`06-voice-marathi.png`, `354px`, `scrollW=354 clientW=354`): `PASS`
+  - Logcat sensitive-data check (`logcatLength=0`, `logcatHasSensitiveLeak=false`): `PASS`
+  - Live human Marathi/Hindi/mixed speech & ~30s recording soak: `NOT TESTED`
+  - Backend repo `git status` & PID `33704` (`127.0.0.1:5050`): untouched (`PASS`)
+
+## Final M3 Stabilization Audit
+
+- **30-ticket credential retention & 25-ticket limit defect caught & fixed:**
+  - `saveTicketToken()` already retained **all 30** tokens in storage without silently deleting older credentials.
+  - **Defect caught:** `CitizenApp.tsx` previously called `savedTicketIds.slice(0, 25)` on the ascending-sorted list from `listSavedTicketIds()`, which silently hid the 5 **newest** tickets (`GRV-00026`–`GRV-00030`) from `Home` and `My Tickets`.
+  - **Fix:** Added numeric-aware `sortTicketIdsNewestFirst()` in `src/citizen/ticketHelpers.ts`, fetched the newest 25 first, and added `Load older tickets (N)` pagination in `MyTicketsScreen.tsx` so all 30+ saved tickets remain accessible while zero tokens are ever silently deleted.
+- **Back-button overlay race caught & fixed:**
+  - `CitizenApp.tsx` previously listed `submitting` and `detailMutating` in the `registerOverlay()` dependency array, creating a brief race window after failed mutations where Android Back could read a stale closure or miss the overlay. Fixed by checking `submitInFlightRef.current` / `ticketMutationRef.current` directly inside the callback.
+- **C12 access recovery:** Explicitly preserved as a tracked **M5 E05** follow-up (`recoverTicketAccess()` API method ready; citizen recovery UI deferred to M5 E05).
+- **Compatibility with `origin/develop` (`708539c`):** Clean fast-forward base (`0` behind, no merge conflicts).

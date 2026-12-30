@@ -117,7 +117,7 @@ export function TextArea({
         aria-describedby={hasDesc ? descId : undefined}
         className={[
           'ax-focus w-full rounded-[12px] bg-white px-3.5 py-3 text-[16px] leading-[1.55] text-[#0f1f30]',
-          'placeholder:text-[#526579] border resize-y',
+          'placeholder:text-[#526579] border resize-none',
           error ? 'border-[#b42318]' : 'border-[#c1cedc] focus:border-[#1f6b56]',
           'disabled:bg-[#f4f7fa] disabled:text-[#526579]',
           className,

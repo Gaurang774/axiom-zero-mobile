@@ -1,0 +1,160 @@
+import type { CitizenTicket } from '../api/types';
+import type { TimelineItem } from '../components/ui/Timeline';
+import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import { formatHumanDate } from '../utils/formatDate';
+
+export type TicketFilterId = 'all' | 'active' | 'confirm' | 'resolved' | 'closed';
+
+export interface CitizenAllowedActions {
+  canConfirm: boolean;
+  canDispute: boolean;
+  hasValidTransitions: boolean;
+  isManualReview: boolean;
+}
+
+/**
+ * Authoritative citizen permission check driven solely by backend
+ * `allowed_citizen_transitions` and citizen-safe nullable IDs.
+ * Never fabricates permissions when transitions are missing/invalid.
+ */
+export function getCitizenAllowedActions(ticket: CitizenTicket): CitizenAllowedActions {
+  const transitions = ticket.allowed_citizen_transitions;
+  const hasValidTransitions =
+    Array.isArray(transitions) && transitions.every((t) => typeof t === 'string');
+  const set = new Set(hasValidTransitions ? transitions : []);
+  const isManualReview =
+    !ticket.category_id ||
+    !ticket.department_id ||
+    !ticket.category ||
+    !ticket.department_name;
+
+  return {
+    canConfirm: hasValidTransitions && set.has('Closed'),
+    canDispute: hasValidTransitions && set.has('In Progress'),
+    hasValidTransitions,
+    isManualReview,
+  };
+}
+
+export function sortTicketIdsNewestFirst(ids: string[]): string[] {
+  return [...ids].sort((a, b) =>
+    b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' })
+  );
+}
+
+export function getLatestCitizenUpdate(ticket: CitizenTicket): string | null {
+  if (Array.isArray(ticket.notifications) && ticket.notifications.length > 0) {
+    const latest = ticket.notifications[ticket.notifications.length - 1];
+    if (latest?.message?.trim()) return latest.message.trim();
+  }
+  if (ticket.resolution_text?.trim()) {
+    return ticket.resolution_text.trim();
+  }
+  return null;
+}
+
+export function filterCitizenTickets(
+  tickets: CitizenTicket[],
+  searchQuery: string,
+  filterId: TicketFilterId
+): CitizenTicket[] {
+  const q = searchQuery.trim().toLowerCase();
+  return tickets.filter((t) => {
+    if (filterId === 'active') {
+      if (t.status !== 'Submitted' && t.status !== 'In Progress') return false;
+    } else if (filterId === 'confirm') {
+      if (t.status !== 'Pending Citizen Confirmation') return false;
+    } else if (filterId === 'resolved') {
+      if (t.status !== 'Resolved') return false;
+    } else if (filterId === 'closed') {
+      if (t.status !== 'Closed') return false;
+    }
+
+    if (!q) return true;
+    const haystack = [
+      t.grievance_id,
+      t.masked_text,
+      t.raw_text,
+      t.ai_summary,
+      t.category,
+      t.department_name,
+      t.broad_location_locality,
+      t.broad_location_taluka,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}
+
+/**
+ * Build vertical activity timeline strictly from backend-provided record fields.
+ * Never fabricates historical events, assignment timestamps, or resolution dates.
+ */
+export function buildCitizenTimeline(
+  ticket: CitizenTicket,
+  lang: InterfaceLanguage,
+  s: CitizenStrings
+): TimelineItem[] {
+  const items: TimelineItem[] = [];
+  const submitted = ticket.submitted_at || ticket.submission_date;
+  if (submitted) {
+    items.push({
+      id: 'submitted',
+      title: s.timelineSubmitted,
+      timestamp: formatHumanDate(submitted, lang),
+      tone: 'success',
+    });
+  }
+
+  if (ticket.department_name) {
+    items.push({
+      id: 'dept',
+      title: `${s.timelineAssignedPrefix}: ${ticket.department_name}`,
+      ...(ticket.category ? { description: ticket.category } : {}),
+      tone: 'active',
+    });
+  } else {
+    items.push({
+      id: 'manual-review',
+      title: s.manualReviewLabel,
+      tone: 'warning',
+    });
+  }
+
+  if (Array.isArray(ticket.notifications)) {
+    ticket.notifications.forEach((n, idx) => {
+      if (!n?.message?.trim()) return;
+      items.push({
+        id: `notif-${n.notification_id ?? idx}`,
+        title: s.timelineUpdateTitle,
+        description: n.message.trim(),
+        ...(n.created_at ? { timestamp: formatHumanDate(n.created_at, lang) } : {}),
+        tone: 'neutral',
+      });
+    });
+  }
+
+  const resolvedAt = ticket.resolved_at || ticket.resolution_date;
+  if (resolvedAt || ticket.resolution_text) {
+    items.push({
+      id: 'resolution',
+      title: s.timelineResolutionRecorded,
+      ...(resolvedAt ? { timestamp: formatHumanDate(resolvedAt, lang) } : {}),
+      ...(ticket.resolution_text ? { description: ticket.resolution_text } : {}),
+      tone: ticket.status === 'Closed' ? 'success' : 'active',
+    });
+  }
+
+  if (ticket.disputed && ticket.citizen_feedback?.trim()) {
+    items.push({
+      id: 'feedback',
+      title: s.timelineDisputedTitle,
+      description: ticket.citizen_feedback.trim(),
+      tone: 'warning',
+    });
+  }
+
+  return items;
+}

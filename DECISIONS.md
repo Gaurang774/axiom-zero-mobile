@@ -74,3 +74,52 @@
   - Android Back button uses an overlay stack (`src/navigation/overlayStack.ts`) so open dialogs/sheets dismiss before popping navigation routes.
 - **Status:** Approved & implemented in M2.
 
+## ADR-012: M3.1 Citizen Localization, Draft Guard & Backend Discrepancies
+- **Decision:**
+  - Lightweight typed dictionary (`src/i18n/citizen.ts`) supports English (`en`), Marathi (`mr`), and Hindi (`hi`) interface text with zero extra i18n library overhead. Interface language persists in `@capacitor/preferences` (non-sensitive setting), while complaint language (`en | mr | hi | mixed`) remains strictly independent.
+  - Hide fixed `BottomNav` while any `INPUT`/`TEXTAREA` is focused or `window.visualViewport` shrinks > `140px`, preventing soft-keyboard overlap observed on `CPH2661`.
+  - `ConfirmDialog` stacks vertically (`flex-col`) on mobile so safe cancel/keep actions sit above destructive actions.
+  - Citizen text intake enforces the verified backend limit (`MAX_TEXT_CHARS = 2000`) rather than the website textarea's `1000` display cap.
+  - **Audit discrepancy noted (security):** Web `index.html:831` attaches `sessionStorage.officerToken` on `GET /api/grievances/{id}` if present. Mobile **strictly refuses** to attach officer tokens to citizen requests.
+  - **Audit discrepancy noted (schema):** Web `index.html` references `langfuse_trace_url` and `audit_logs` on submission/tracking where present, whereas `serialize_citizen_submission()` and `serialize_citizen_ticket()` omit them; mobile follows the citizen-safe serializer contract strictly.
+- **Status:** Implemented in M3.1.
+
+## ADR-013: Local Zero-Dependency Native Audio Plugin (`AxiomAudioPlugin`) & Keystore Init Coalescing
+- **Decision:**
+  - Implement voice recording and playback via a minimal local Capacitor plugin (`android/app/src/main/java/com/axiomzero/mobile/AxiomAudioPlugin.java`) using Android `MediaRecorder` (`MPEG_4`/`AAC`, `audio/mp4`, `.m4a`, 16 kHz mono 48 kbps, 120s cap) and `MediaPlayer`, with a browser `MediaRecorder` fallback in `src/audio/voiceService.ts` for desktop dev and tests.
+  - Coalesce concurrent `initSecureStorage()` calls behind a single shared `initPromise` so parallel startup reads from `App` and `CitizenApp` never observe a premature `memory-only` state.
+  - **Reason:** Zero new npm or Gradle dependencies (zero added audit risk), avoids Chromium WebView WebM `Infinity` duration and OEM background-mic leaks, provides real `AudioFocus` and `handleOnPause()` interruption handling, enforces `RECORD_AUDIO` only (zero broad storage permissions), stores temporary audio exclusively in app-private `cache/axiom_voice/` (never base64 in Keystore/Preferences), and outputs `audio/mp4` natively accepted by backend `ALLOWED_AUDIO_MIMES`.
+- **Status:** Implemented & verified on `CPH2661` in M3.2.
+
+## ADR-014: D-08 Immutable Intake Snapshot, Conditional E05 Keys & Post-Create Storage Resilience (M3.3)
+- **Decision:**
+  - Preserve an immutable `IntakeSnapshot` (`src/citizen/draftReview.ts`) captured from `POST /api/intake/draft` or accepted **unedited** voice intake (`IntakeResponse`). Editing source text or transcript immediately invalidates the snapshot so stale normalization/summary cannot survive.
+  - Submit all source-verified D-08 fields (`original_normalized_english`, `original_broad_location_taluka`, `original_broad_location_locality`, `draft_edited`) matching `web.py:584-602` and `index.html:602-625`, and replace any stale AI summary locally when `draft_edited` is true.
+  - Never overwrite a citizen's manually entered location with AI-extracted location.
+  - When E05 is disabled, omit `Idempotency-Key` / pending-store writes and **never** auto-retry ambiguous timeout/network failures. When E05 is explicitly enabled, persist `{ idempotencyKey, recoveryNonce, payload }` before sending and reuse them on explicit retry.
+  - After a confirmed `HTTP 201`, local secure-storage write failures return `storageSaved: false` rather than throwing so the Result screen displays the Ticket ID honestly and never invites a duplicate resubmission.
+  - Pin `AppHeader` above a dedicated scrolling `<main className="flex-1 overflow-y-auto">` inside `h-dvh overflow-hidden` so scrolled content never bleeds behind white status-bar icons on Android `EdgeToEdge`.
+- **Status:** Implemented & verified on `CPH2661` in M3.3.
+
+## ADR-015: Authoritative Citizen Transitions, Reconciliation & Local-Only Ticket Removal (M3.4)
+- **Decision:**
+  - Drive Confirm and Dispute/Reopen controls **exclusively** from the backend `allowed_citizen_transitions` array (`Closed` enables Confirm, `In Progress` enables Dispute/Reopen). If missing or malformed, fail closed (disable mutations until refreshed).
+  - Treat null `category_id`, `department_id`, `category`, or `department_name` on the tracking serializer (`serialize_citizen_ticket()`) identically to `triage_pending` on the submission serializer so manual-review state is never lost.
+  - Build `Timeline` entries exclusively from verified record fields (`submitted_at`/`submission_date`, `department_name`, `notifications`, `resolved_at`/`resolution_date`, `resolution_text`, `disputed` + `citizen_feedback`).
+  - On `HTTP 409` conflict or ambiguous `timeout`/`network` mutation failure, **reconcile via `GET /api/grievances/{id}`** instead of blindly retrying a mutation.
+  - Provide local-only `Remove from this device` (`removeTicketToken`) with clear warning that backend grievances are never deleted.
+  - Load up to 25 saved citizen tickets in parallel via `Promise.allSettled` (never using officer-only `/api/grievances/history`).
+- **Status:** Implemented & verified on `CPH2661` in M3.4.
+
+## ADR-016: Citizen-Only Mobile Scope Revision (Supersedes M4 Officer Scope)
+- **Decision:** **AXIOM ZERO Mobile is officially a CITIZEN-ONLY application.** The officer console (`O01–O13` and all officer-only extension administration UIs) remains exclusively on the existing website (`agentic-ai-grievance-demo`).
+  - **Preserved numbering:** Existing `M0–M8` numbering stays intact; **M4 (Officer Application)** is marked `OUT_OF_SCOPE (Website Only)`. Do **not** create `feat/officer`.
+  - **Next phase:** After PR #3 (`feat/citizen` → `develop`) merges, proceed directly to **M5 (Citizen-Side Extensions)** focusing on `E01` citizen follow-up supplement intake and `E05` offline drafts, sync & `C12` lost-response token recovery (plus preserving backend-driven `E02`/`E03`/`E04`/`E07` citizen-safe behaviors).
+  - **Superseded clauses (historical records preserved above):**
+    - `ADR-004` officer session-scoped auth clause → removed from mobile runtime (`OfficerSession` helpers deleted).
+    - `ADR-006` officer `/status` & `/panel` call clause → removed from mobile runtime (`verifyOfficerToken`, `getModuleStatus`, `uploadEvidencePhotos`, `fetchEvidencePhoto`, `fetchBinary`, and `X-Officer-Token` header branch deleted from `AxiomApiClient`). Defensive `x-officer-token` redaction in `src/security/redact.ts` is intentionally **retained**.
+    - `ADR-011` officer bottom-navigation specification (`Overview / Queue / Operations / More`) → superseded (website only).
+  - **Retained citizen-facing text:** Plain-language status copy explaining that an officer reviews, assigns, or resolves a citizen's complaint remains untouched.
+- **Reason:** Eliminates privileged-credential attack surface from mobile builds, reduces maintenance/testing duplication with the existing web officer console, and focuses Android engineering on citizen accessibility, multilingual voice/text intake, and offline resilience.
+- **Status:** Approved & implemented on `feat/citizen`.
+

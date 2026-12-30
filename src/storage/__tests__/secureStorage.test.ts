@@ -1,15 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   __resetStorageForTests,
-  clearOfficerSession,
-  getOfficerSession,
   getTicketToken,
   initSecureStorage,
   listPendingSubmissions,
+  listSavedTicketIds,
   purgeOriginState,
+  removeTicketToken,
   savePendingSubmission,
   saveTicketToken,
-  setOfficerSession,
 } from '../secureStorage';
 
 describe('secureStorage', () => {
@@ -48,10 +47,35 @@ describe('secureStorage', () => {
     expect(await getTicketToken('http://10.0.2.2:5050', 'GRV-00801')).toBe('tok-emu');
   });
 
-  it('keeps officer credentials session-scoped and clears on logout', () => {
-    setOfficerSession({ officerId: 'officer_alpha', officerToken: 'tok-secret' });
-    expect(getOfficerSession()?.officerId).toBe('officer_alpha');
-    clearOfficerSession();
-    expect(getOfficerSession()).toBeNull();
+  it('coalesces concurrent initSecureStorage() calls to a single shared promise', async () => {
+    const [a, b, c] = await Promise.all([
+      initSecureStorage(),
+      initSecureStorage(),
+      initSecureStorage(),
+    ]);
+    expect(a).toEqual(b);
+    expect(b).toEqual(c);
+  });
+
+  it('retains all 30 saved ticket access tokens without silently deleting older credentials', async () => {
+    const origin = 'http://127.0.0.1:5050';
+    for (let i = 1; i <= 30; i += 1) {
+      const gid = `GRV-${String(i).padStart(5, '0')}`;
+      await saveTicketToken(origin, gid, `tok-${i}`);
+    }
+    const ids = await listSavedTicketIds(origin);
+    expect(ids).toHaveLength(30);
+    // Oldest & newest tokens must both remain intact
+    expect(await getTicketToken(origin, 'GRV-00001')).toBe('tok-1');
+    expect(await getTicketToken(origin, 'GRV-00005')).toBe('tok-5');
+    expect(await getTicketToken(origin, 'GRV-00026')).toBe('tok-26');
+    expect(await getTicketToken(origin, 'GRV-00030')).toBe('tok-30');
+
+    // Explicit single-ticket removal removes only that ticket
+    await removeTicketToken(origin, 'GRV-00015');
+    expect(await listSavedTicketIds(origin)).toHaveLength(29);
+    expect(await getTicketToken(origin, 'GRV-00001')).toBe('tok-1');
+    expect(await getTicketToken(origin, 'GRV-00015')).toBeNull();
+    expect(await getTicketToken(origin, 'GRV-00030')).toBe('tok-30');
   });
 });

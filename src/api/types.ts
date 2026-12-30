@@ -16,19 +16,6 @@ export interface MetaResponse {
   top_breaches: unknown[];
 }
 
-export interface ConsoleSummaryResponse {
-  decision_backend: string;
-  laya_serve_active: boolean;
-  embedding_backend: string;
-  embedding_error: string | null;
-  has_langfuse: boolean;
-  intake_model: string;
-  officer_auth_required: boolean;
-  version: string;
-  total_grievances?: number;
-  [key: string]: unknown;
-}
-
 export interface CategoryItem {
   category_id: string;
   category: string;
@@ -64,9 +51,12 @@ export interface IntakeResponse {
 export interface GrievanceSubmitRequest {
   raw_text: string;
   normalized_english: string;
+  original_normalized_english?: string;
   language?: string;
   broad_location_taluka?: string;
+  original_broad_location_taluka?: string;
   broad_location_locality?: string;
+  original_broad_location_locality?: string;
   ai_summary?: string;
   intake_model?: string;
   intake_ms?: number;
@@ -162,29 +152,4 @@ export interface CitizenTicket {
   resolved_at: string | null;
   notifications: CitizenNotification[];
   allowed_citizen_transitions: string[];
-}
-
-export interface OfficerMeResponse {
-  officer_id: string;
-}
-
-export interface ModuleStatusResponse {
-  module: 'intelligence' | 'governance' | 'operations';
-  flags: Record<string, boolean>;
-  registered: string[];
-  has_db: boolean;
-  has_lock: boolean;
-}
-
-export interface EvidenceSubmission {
-  submission_id: string;
-  grievance_id: string;
-  evidence_mode?: string;
-  review_status?: string;
-  work_note?: string;
-  before_mime?: string | null;
-  after_mime?: string | null;
-  before_size_bytes?: number | null;
-  after_size_bytes?: number | null;
-  [key: string]: unknown;
 }

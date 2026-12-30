@@ -11,6 +11,7 @@ import {
   getDefaultBaseUrl,
   validateEndpointUrl,
 } from './config/env';
+import { CitizenApp } from './citizen/CitizenApp';
 import { ComponentShowcase } from './showcase/ComponentShowcase';
 import {
   FullScreenPreview,
@@ -23,16 +24,11 @@ import {
   type FoundationRoute,
 } from './navigation/router';
 import {
-  clearOfficerSession,
-  getOfficerSession,
   getSavedDevServerUrl,
   initSecureStorage,
-  listPendingSubmissions,
   listSavedTicketIds,
   purgeOriginState,
   saveDevServerUrl,
-  setOfficerSession,
-  type PendingSubmissionRecord,
   type SecureStorageBackendMode,
 } from './storage/secureStorage';
 
@@ -68,8 +64,6 @@ export function App() {
   const [urlMessage, setUrlMessage] = useState<string | null>(null);
 
   const [savedTicketIds, setSavedTicketIds] = useState<string[]>([]);
-  const [pendingRecords, setPendingRecords] = useState<PendingSubmissionRecord[]>([]);
-  const [officerId, setOfficerId] = useState<string | null>(() => getOfficerSession()?.officerId ?? null);
 
   const extFlags = useMemo(() => getConfiguredExtensionFlags(), []);
   const client = useMemo(
@@ -90,11 +84,6 @@ export function App() {
   const [lastIdemKey, setLastIdemKey] = useState<string>('');
   const [lastNonce, setLastNonce] = useState<string>('');
   const [ticketView, setTicketView] = useState<CitizenTicket | null>(null);
-  const [officerTokenInput, setOfficerTokenInput] = useState<string>('');
-  const [lastSubmissionId, setLastSubmissionId] = useState<string>('');
-  const [beforePhotoFile, setBeforePhotoFile] = useState<File | null>(null);
-  const [afterPhotoFile, setAfterPhotoFile] = useState<File | null>(null);
-  const [evidencePreviewUrl, setEvidencePreviewUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const stackRef = useRef<FoundationRoute[]>(routeStack);
@@ -105,12 +94,8 @@ export function App() {
   };
 
   const refreshStored = async (activeUrl: string) => {
-    const [ids, pend] = await Promise.all([
-      listSavedTicketIds(activeUrl),
-      listPendingSubmissions(activeUrl),
-    ]);
+    const ids = await listSavedTicketIds(activeUrl);
     setSavedTicketIds(ids);
-    setPendingRecords(pend);
     if (!lastGrievanceId && ids[0]) setLastGrievanceId(ids[0]);
   };
 
@@ -159,12 +144,6 @@ export function App() {
     };
   }, [isNative]);
 
-  useEffect(() => {
-    return () => {
-      if (evidencePreviewUrl) URL.revokeObjectURL(evidencePreviewUrl);
-    };
-  }, [evidencePreviewUrl]);
-
   const navigate = (next: FoundationRoute) => {
     setRouteStack((prev) => pushRoute(prev, next));
   };
@@ -175,9 +154,8 @@ export function App() {
     try {
       const validated = validateEndpointUrl(raw, true);
       if (validated !== baseUrl) {
-        // Isolate credentials, cached data, and officer session on origin change
+        // Isolate citizen credentials and cached data on origin change
         await purgeOriginState(baseUrl);
-        setOfficerId(null);
         setTicketView(null);
         setMeta(null);
         setCounts(null);
@@ -311,39 +289,6 @@ export function App() {
     }
   };
 
-  const runOfficerVerify = async () => {
-    const tok = officerTokenInput.trim();
-    if (!tok) {
-      pushLog('Officer Verify', 'FAIL', 'Enter an officer token.');
-      return;
-    }
-    setBusy('officer');
-    try {
-      const res = await client.verifyOfficerToken(tok);
-      setOfficerSession({ officerId: res.data.officer_id, officerToken: tok });
-      setOfficerId(res.data.officer_id);
-      setOfficerTokenInput('');
-      pushLog('Officer Verify', 'PASS', `Session active for officer_id=${res.data.officer_id} (memory-only).`);
-      const modStatus = await client.getModuleStatus('operations');
-      pushLog(
-        'Operations Flags (Officer)',
-        'INFO',
-        `E03=${String(modStatus.data.flags.E03)} E04=${String(modStatus.data.flags.E04)} E05=${String(modStatus.data.flags.E05)}`
-      );
-    } catch (err) {
-      pushLog('Officer Verify', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runOfficerLogout = () => {
-    clearOfficerSession();
-    setOfficerId(null);
-    setEvidencePreviewUrl(null);
-    pushLog('Officer Logout', 'PASS', 'Cleared session-scoped officer credentials.');
-  };
-
   const handleAudioPick = async (file: File | undefined) => {
     if (!file) return;
     setBusy('audio');
@@ -357,75 +302,28 @@ export function App() {
     }
   };
 
-  const handlePairedPhotoUpload = async () => {
-    if (!beforePhotoFile || !afterPhotoFile || !lastGrievanceId) {
-      pushLog(
-        'Evidence Upload (E04)',
-        'FAIL',
-        'Select both before_photo and after_photo and enter a grievance ID first.'
-      );
-      return;
-    }
-    setBusy('photo');
-    try {
-      const res = await client.uploadEvidencePhotos({
-        grievanceId: lastGrievanceId,
-        workNote: 'M1 synthetic paired before_after multipart upload verification',
-        evidenceMode: 'before_after',
-        beforePhoto: {
-          blob: beforePhotoFile,
-          fileName: beforePhotoFile.name || 'before.png',
-          contentType: beforePhotoFile.type || 'image/png',
-        },
-        afterPhoto: {
-          blob: afterPhotoFile,
-          fileName: afterPhotoFile.name || 'after.png',
-          contentType: afterPhotoFile.type || 'image/png',
-        },
-      });
-      setLastSubmissionId(res.data.submission_id);
-      const hasPhotos = Boolean(res.data.before_mime && res.data.after_mime);
-      pushLog(
-        'Evidence Upload (E04)',
-        hasPhotos ? 'PASS' : 'FAIL',
-        `HTTP ${res.status} submission_id=${res.data.submission_id} mode=${res.data.evidence_mode ?? 'unknown'} before_mime=${res.data.before_mime ?? 'null'} after_mime=${res.data.after_mime ?? 'null'}`
-      );
-    } catch (err) {
-      pushLog('Evidence Upload (E04)', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleFetchEvidencePhoto = async () => {
-    if (!lastSubmissionId) {
-      pushLog('Evidence Photo GET', 'FAIL', 'Upload an evidence photo first.');
-      return;
-    }
-    setBusy('photo-get');
-    try {
-      const res = await client.fetchEvidencePhoto(lastSubmissionId, 'before');
-      if (evidencePreviewUrl) URL.revokeObjectURL(evidencePreviewUrl);
-      const objUrl = URL.createObjectURL(res.blob);
-      setEvidencePreviewUrl(objUrl);
-      pushLog(
-        'Evidence Photo GET',
-        'PASS',
-        `HTTP ${res.status} bytes=${res.blob.size} type=${res.contentType}`
-      );
-    } catch (err) {
-      pushLog('Evidence Photo GET', 'FAIL', formatError(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
   if (import.meta.env.MODE !== 'production' && fullScreenPreview !== null) {
     return (
       <FullScreenPreview
         preview={fullScreenPreview}
         onNavigate={setFullScreenPreview}
         onExit={() => setFullScreenPreview(null)}
+      />
+    );
+  }
+
+  // Production citizen shell (default route `'home'`).
+  if (currentRoute === 'home' || import.meta.env.MODE === 'production') {
+    return (
+      <CitizenApp
+        client={client}
+        connected={network.connected}
+        storageMode={storageMode}
+        savedTicketIds={savedTicketIds}
+        onTicketsChanged={() => void refreshStored(baseUrl)}
+        {...(import.meta.env.MODE !== 'production'
+          ? { onOpenDevTool: (tool: 'diagnostics' | 'showcase' | 'settings') => navigate(tool) }
+          : {})}
       />
     );
   }
@@ -464,67 +362,6 @@ export function App() {
           >
             <strong className="font-semibold">Storage Notice:</strong> {storageWarning}
           </div>
-        )}
-
-        {currentRoute === 'home' && (
-          <section className="space-y-4">
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-5 shadow-sm space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e6f4ee] text-[#1f6b56] text-[11px] font-semibold">
-                M1 Foundation Shell
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight">
-                Your Voice. <span className="text-[#1f6b56]">Our Priority.</span>
-              </h1>
-              <p className="text-sm text-[#5f7185]">
-                Mobile foundation verified for API connectivity, Android Keystore-backed encrypted
-                storage, native HTTP, and navigation. Full Citizen &amp; Officer screens begin in M2–M4.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <div className="text-[#5f7185]">Platform</div>
-                <div className="font-semibold mt-0.5">{isNative ? 'Capacitor Android' : 'Web Browser'}</div>
-              </div>
-              <div>
-                <div className="text-[#5f7185]">Protected Storage</div>
-                <div className="font-semibold mt-0.5">
-                  {storageMode === 'android-keystore' ? 'Android Keystore' : 'Memory Only'}
-                </div>
-              </div>
-              <div>
-                <div className="text-[#5f7185]">Saved Tickets (Origin)</div>
-                <div className="font-semibold tabular mt-0.5">{savedTicketIds.length}</div>
-              </div>
-              <div>
-                <div className="text-[#5f7185]">Pending Submissions</div>
-                <div className="font-semibold tabular mt-0.5">{pendingRecords.length}</div>
-              </div>
-              <div className="col-span-2">
-                <div className="text-[#5f7185]">Officer Session</div>
-                <div className="font-semibold mt-0.5">{officerId ? `Active (${officerId})` : 'Signed out'}</div>
-              </div>
-            </div>
-
-            {import.meta.env.MODE !== 'production' && (
-              <div className="grid grid-cols-1 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => navigate('showcase')}
-                  className="w-full min-h-[48px] rounded-xl bg-[#1f6b56] text-white font-semibold text-sm active:scale-[0.99]"
-                >
-                  Open M2 Component Showcase
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('diagnostics')}
-                  className="w-full min-h-[48px] rounded-xl bg-white border border-[#c1cedc] text-[#0f1f30] font-semibold text-sm active:scale-[0.99]"
-                >
-                  Open Dev Diagnostics (M1 Probes)
-                </button>
-              </div>
-            )}
-          </section>
         )}
 
         {import.meta.env.MODE !== 'production' && currentRoute === 'showcase' && (
@@ -662,39 +499,7 @@ export function App() {
             </div>
 
             <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
-              <h2 className="text-sm font-bold">4. Officer Auth &amp; Multipart Uploads</h2>
-              {!officerId ? (
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    aria-label="Officer token"
-                    value={officerTokenInput}
-                    onChange={(e) => setOfficerTokenInput(e.target.value)}
-                    placeholder="Officer token (session-only)"
-                    className="flex-1 rounded-xl border border-[#dce5ee] px-3 py-2 text-xs"
-                  />
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => void runOfficerVerify()}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#0f1f30] text-white text-xs font-semibold"
-                  >
-                    Verify
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between text-xs bg-[#e6f4ee] rounded-xl px-3 py-2">
-                  <span>Officer session: <strong>{officerId}</strong></span>
-                  <button
-                    type="button"
-                    onClick={runOfficerLogout}
-                    className="text-[#b42318] font-semibold"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
-
+              <h2 className="text-sm font-bold">4. Citizen Audio Upload Probe</h2>
               <div className="grid grid-cols-1 gap-2 text-xs">
                 <label className="rounded-xl border border-dashed border-[#dce5ee] p-3 block">
                   <span className="font-semibold block mb-1">Audio Upload Probe (POST /api/intake)</span>
@@ -704,50 +509,6 @@ export function App() {
                     onChange={(e) => void handleAudioPick(e.target.files?.[0])}
                   />
                 </label>
-                <div className="rounded-xl border border-dashed border-[#dce5ee] p-3 space-y-2">
-                  <span className="font-semibold block">Evidence Photo Upload Probe (E04 before_after)</span>
-                  <label className="block">
-                    <span className="text-[#5f7185] block">before_photo</span>
-                    <input
-                      aria-label="Before photo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => setBeforePhotoFile(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-[#5f7185] block">after_photo</span>
-                    <input
-                      aria-label="After photo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => setAfterPhotoFile(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    disabled={busy !== null || !beforePhotoFile || !afterPhotoFile}
-                    onClick={() => void handlePairedPhotoUpload()}
-                    className="w-full min-h-[44px] rounded-xl bg-[#1f6b56] text-white font-semibold disabled:opacity-50"
-                  >
-                    Upload Paired Evidence Photos
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy !== null || !lastSubmissionId}
-                  onClick={() => void handleFetchEvidencePhoto()}
-                  className="min-h-[44px] rounded-xl border border-[#dce5ee] font-semibold disabled:opacity-50"
-                >
-                  Fetch Uploaded Evidence Photo
-                </button>
-                {evidencePreviewUrl && (
-                  <img
-                    src={evidencePreviewUrl}
-                    alt="Verified E04 evidence"
-                    className="rounded-lg border border-[#dce5ee] max-h-40 object-contain"
-                  />
-                )}
               </div>
             </div>
 
@@ -784,8 +545,8 @@ export function App() {
             <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 space-y-3">
               <h2 className="text-sm font-bold">Development Server Endpoint</h2>
               <p className="text-xs text-[#5f7185]">
-                Only available in dev builds. Changing destination clears the active officer session
-                and isolates saved credentials per origin.
+                Only available in dev builds. Changing destination isolates saved citizen
+                credentials per origin.
               </p>
               <input
                 aria-label="Development server URL"
@@ -847,9 +608,7 @@ export function App() {
           <button
             type="button"
             onClick={() => navigate('home')}
-            className={`flex-1 min-h-[56px] text-xs font-semibold ${
-              currentRoute === 'home' ? 'text-[#1f6b56]' : 'text-[#5f7185]'
-            }`}
+            className="flex-1 min-h-[56px] text-xs font-semibold text-[#526579]"
           >
             Home
           </button>
