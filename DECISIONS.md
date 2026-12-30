@@ -54,3 +54,12 @@
   - Debug-only `android/app/src/debug/res/xml/network_security_config.xml` permits cleartext HTTP strictly for `127.0.0.1`, `localhost`, and `10.0.2.2`; main/release config strictly enforces HTTPS (`cleartextTrafficPermitted="false"`) and `android:allowBackup="false"`.
 - **Status:** Implemented in M1.
 
+## ADR-010: Physical-Device Defect Fixes & Logging Policy (M1.1)
+- **Decision:**
+  - Set `loggingBehavior: 'none'` in `capacitor.config.ts` after observing Capacitor's default debug bridge logger dumping `CapacitorHttp` request/response payloads to Android `logcat`.
+  - Match exact backend `GET /api/meta` contract (`seeded: { cached?, categories, departments, history }`) and E04 `EvidenceSubmission` fields (`before_mime`, `after_mime`, `review_status`).
+  - Explicitly pass `evidence_mode: 'before_after'` with both `before_photo` and `after_photo` when testing photo evidence uploads; `e04.py` silently stores `officer_note` without saving photos when `evidence_mode` is omitted and policy does not require photos.
+  - Note: USB `adb reverse` + `@capacitor/network` check showed transient `OFFLINE` rejection when cellular/Wi-Fi briefly fluctuated on the test device; keep `ensureOnline()` fail-safe for remote origins (consider loopback exemption only if approved in M6).
+  - Keep `jsdom`/`parse5` dev-only audit remediation deferred to a dedicated dependency-hygiene commit (`npm audit --omit=dev` has `0` vulnerabilities).
+- **Status:** Implemented in M1.1.
+

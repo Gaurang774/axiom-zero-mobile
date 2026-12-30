@@ -2,25 +2,20 @@
 
 ## Current State
 
-- **Completed Phases:** M0 (on `develop`) and M1 implementation/automated/isolated-live verification (on `feat/foundation`)
-- **Physical Device Status:** **NOT TESTED** — no Android device connected via `adb devices`
-- **Next Step:** User review, physical-device verification of `app-debug.apk`, then approval to merge `feat/foundation` → `develop` and begin M2 (`feat/design-system`)
+- **Active Branch:** `feat/foundation`
+- **Completed Phases:** M0 (`develop`, `202ec43`), M1 + M1.1 physical-device verification on `CPH2661` (`f709a472`)
+- **Next Step:** User review & approval to merge `feat/foundation` → `develop` and begin M2 (`feat/design-system`). Do **not** start M2 yet.
 
 ## Phase Summary (M0–M8)
 
 | Phase | Branch | Status | Notes |
 | --- | --- | --- | --- |
-| M0 | `develop` (`202ec43`) | `DONE` | Reconciled baseline (`53585aa` local vs `9af41e5` `origin/extensions`), source-verified API contracts, M0–M8 parity checklist, memory docs, sanitized screenshots |
-| M1 | `feat/foundation` | `IMPLEMENTED_PENDING_DEVICE` | Vite + React + TS (strict) + Tailwind + Capacitor 9.2.1 Android + Keystore storage + native HTTP + debug APK built (`4,877,239` bytes) |
-| M2 | `feat/design-system` | `TODO` | Do not start until user approves M1 |
-| M3 | `feat/citizen` | `TODO` | C01–C12 citizen workflow |
-| M4 | `feat/officer` | `TODO` | O01–O13 officer workflow |
-| M5 | `feat/ext-e01`..`e07` | `TODO` | 7 independent extension modules |
-| M6 | `feat/mobile-polish` | `TODO` | Back button, keyboard insets, permissions, Marathi/Hindi fonts, icon/splash |
-| M7 | `feat/testing` | `TODO` | Full unit, integration, system, sync, failure, parity tests |
-| M8 | `main` | `TODO` | Signed release APK & release docs |
+| M0 | `develop` (`202ec43`) | `DONE` | Baseline (`53585aa` local vs `9af41e5` `origin/extensions`), API contracts, M0–M8 parity, memory docs, sanitized screenshots |
+| M1 / M1.1 | `feat/foundation` | `DONE_PENDING_REVIEW` | 3 real defects found & fixed on physical Android (`CPH2661`); Keystore, native HTTP, paired E04 photo upload + binary GET, back button, restart persistence, logout, and offline safety all verified on-device |
+| M2 | `feat/design-system` | `TODO` | Wait for user approval |
+| M3–M8 | — | `TODO` | Citizen C01–C12, Officer O01–O13, Extensions E01–E07, Mobile polish, Complete testing, Signed release APK |
 
-## Verified Toolchain & Dependency Versions (M1)
+## Verified Toolchain & Dependency Versions
 
 | Tool / Package | Exact Version |
 | --- | --- |
@@ -28,40 +23,47 @@
 | JDK (global, unchanged) | `26.0.1` |
 | Gradle wrapper / AGP | `9.8.2` / `9.4.1` |
 | Android SDK compile / target / min | `37` / `37` / `26` (`build-tools 36.0.0`) |
-| `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` | `^9.2.1` (`package-lock.json` locked) |
+| Test device | `CPH2661` (`product:CPH2661IN`, `device:OP5E93L1`, Android WebView via `adb reverse tcp:5050 tcp:5055`) |
+| `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` | `^9.2.1` |
 | `@aparajita/capacitor-secure-storage` | `^9.0.0` (Android Keystore-backed) |
 | `@capacitor/app`, `@capacitor/network`, `@capacitor/preferences` | `^9.0.3` |
-| `react` / `react-dom` | `^19.3.1` |
-| `vite` / `tailwindcss` / `@tailwindcss/vite` | `^8.4.6` / `^4.3.5` / `^4.3.5` |
-| `typescript` / `vitest` / `@testing-library/react` | `^5.8.0` / `^5.1.2` / `^16.3.3` |
+| `react` / `react-dom` / `vite` / `tailwindcss` | `^19.3.1` / `^19.3.1` / `^8.4.6` / `^4.3.5` |
+| `typescript` / `vitest` / `@testing-library/react` / `jsdom` | `^5.8.0` / `^5.1.2` / `^16.3.3` / `^26.0.0` |
 
-## M1 Verification Status
+## M1.1 Defects Caught & Fixed on Physical Device
 
-- **Automated Checks (`PASS`):**
-  - `npm run typecheck` (`tsc --noEmit`): `PASS`
-  - `npm test` (`vitest run`): `PASS` (4 files, 12/12 tests)
-  - `npm run build` (production bundle): `PASS` (diagnostics UI stripped; `251.06 kB` vs `265.51 kB` dev bundle)
-  - `npm run cap:debug` (`vite build --mode development` + `cap sync android`): `PASS`
-  - Gradle `assembleDebug`: `PASS` (`BUILD SUCCESSFUL`, `app-debug.apk` = `4,877,239` bytes)
-- **Live Isolated Backend Checks (`http://127.0.0.1:5055`, synthetic CSV DB, stub classifier, E01–E07 ON):**
-  - Health & reference (`/api/meta`, `/categories`, `/departments`, `/console/summary`): `PASS`
-  - Grievance submit (`POST /api/grievances`): `PASS` (`201`)
-  - E05 idempotent replay (no duplicate, `access_token` omitted): `PASS` (`200`)
-  - E05 conflict with modified payload: `PASS` (`409`)
-  - E05 lost-response recovery (bad nonce `403`, valid nonce `200`, old token invalidated `401`, new token `200`): `PASS`
-  - Invalid ticket token rejection: `PASS` (`401`)
-  - Officer queue sync (unauth `401`, auth `200`, submitted ticket visible): `PASS`
-  - Officer allowed status update reflected on citizen GET + no officer fields leaked: `PASS`
-  - Manual triage hold (`triage_pending=true`, `category=null`, `department=null`): `PASS`
-  - Officer-only `/api/operations/status`: `PASS` (`401` unauth, `200` auth)
-  - Audio multipart transport (`POST /api/intake`): `BLOCKED` for live STT (no `GEMINI_API_KEY`/`SARVAM_API_KEY` in isolated mode; multipart parsed and returned expected `400`)
-  - E04 evidence photo multipart upload + binary GET (`Cache-Control: no-store`, exact byte match) + second-person review (`403` self / `200` peer): `PASS`
-- **Physical Android Device Checks:** `NOT TESTED` (no device connected via `adb devices`).
+1. **`MetaResponse.seeded` crash (`Minified React error #31`):** `GET /api/meta` returns `seeded: { cached, categories, departments, history }`, not a `number`. Fixed typing in `src/api/types.ts`, rendering in `src/App.tsx`, and added regression unit test.
+2. **Capacitor bridge logcat exposure:** Default Capacitor debug bridge logging printed `CapacitorHttp` request/response payloads to Android `logcat`. Set `loggingBehavior: 'none'` in `capacitor.config.ts` → verified `0` secret leaks in `logcat`.
+3. **E04 paired `before_after` upload probe & response field names:** Backend `e04.py` defaults to `evidence_mode: "officer_note"` and ignores photos unless `evidence_mode: "before_after"` is sent with **both** `before_photo` and `after_photo`. Updated M1 Diagnostics probe to send both photos with `evidence_mode: "before_after"`, assert `before_mime && after_mime`, and align `EvidenceSubmission` fields (`before_mime`, `after_mime`, `review_status`).
 
-## Active Blockers & Limitations
+## M1.1 `npm audit` Findings
 
-1. **Physical Android device required** to execute on-device APK install, native `CapacitorHttp` multipart upload, hardware back-button, and `Android Keystore` runtime checks over `adb reverse tcp:5050 tcp:5050`.
-2. **Live STT audio transcription** requires `GEMINI_API_KEY` or `SARVAM_API_KEY` on the backend (intentionally disabled in isolated test server).
-3. **Production dist note:** `10.0.2.2` remains as a literal inside the `ALLOWED_DEV_HTTP_HOSTS` guard in `src/config/env.ts` (unreachable when `devMode` is `false`; diagnostics UI components are fully tree-shaken out of production `dist/`).
-4. **Known backend gap:** `serialize_citizen_ticket()` omits `missing_fields` / `missing_fields_json`.
-5. **Known `npm audit` note:** 2 high severity advisories reported by npm during install (review before M8 release).
+- `npm audit --omit=dev`: **`0` vulnerabilities** (no production/APK exposure).
+- `npm audit` (all deps): **`2` high-severity dev-only advisories** — `jsdom` (`20.0.0 - 27.0.0`, direct devDependency) → `parse5` (`7.0.0 - 8.1.0`, transitive), `GHSA-wp8c-jm64-5g84` (`CWE-248`, CVSS `7.5`, DoS via incorrect low-surrogate pairing).
+- **Impact:** Local Vitest unit-test environment only; not bundled in `dist/` or Android APK.
+- **Smallest compatible remediation:** Upgrade `jsdom` (`^31.3.0`) or add an npm override for `parse5 >= 8.1.1` in a separate dependency-hygiene commit (deferred here to avoid unrelated upgrades).
+
+## M1.1 Verification Summary
+
+### Physical Android Device (`CPH2661`, `adb reverse tcp:5050 tcp:5055` → isolated `127.0.0.1:5055`)
+- Launch without crash (`TotalTime: 1034ms`), Android Keystore active: `PASS`
+- Hardware back button pops Diagnostics → Home without closing app: `PASS`
+- API connectivity (`/api/meta`, 30 categories, 20 departments, 800 seeded): `PASS`
+- Synthetic complaint submit (`GRV-00804`, `HTTP 201`) + visible in backend `/api/queue`: `PASS`
+- Ticket retrieval from Android Keystore (`HTTP 200`): `PASS`
+- Officer status update (`Closed`) reflected on mobile: `PASS`
+- Invalid ticket token rejected (`HTTP 401`): `PASS`
+- Ticket access survives force-stop & relaunch (`Saved Tickets: 1`, `GRV-00804 Closed`): `PASS`
+- Officer session auth verify + clear on logout & restart (`Signed out`): `PASS`
+- E04 paired `before_after` PNG multipart upload (`HTTP 201 EVD-GRV-00804-4D1780`, `before_mime=image/png`, `after_mime=image/png`): `PASS`
+- E04 authenticated binary photo GET (`HTTP 200`, `117 bytes`, `image/png`, WebView preview `32×32`): `PASS`
+- Audio multipart transport (`POST /api/intake`, WAV bytes): `BLOCKED` for live STT (`HTTP 400`, missing `GEMINI_API_KEY` on isolated test server; multipart parsed cleanly)
+- Offline / dropped reverse submit safety (0 duplicates, `total_before=804`, `total_after=804`, pending record kept): `PASS`
+- Idempotent replay on-device with `VITE_EXT_E05=false`: fail-safe blocked retry as designed (`VALIDATION`); live E05 replay (`200`), conflict (`409`), and recovery (`403`/`200`/`401`) verified separately against isolated backend (`PASS` backend-only, `NOT TESTED` on-device with `VITE_EXT_E05=true`)
+- Logcat secret & crash scan: `PASS` (`0` secrets, `0` crashes)
+
+### Automated & Production Build Hygiene
+- `npm run typecheck`: `PASS`
+- `npm test`: `PASS` (4 files, 13/13 tests — mocked fetch/storage)
+- `npm run build` (production): `PASS` (`0` matches for Diagnostics/endpoint UI strings; `251.10 kB` vs `266.55 kB` dev)
+- `npm run cap:debug` + Gradle `assembleDebug`: `PASS` (`BUILD SUCCESSFUL in 15s`)
