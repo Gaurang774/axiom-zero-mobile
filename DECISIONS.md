@@ -123,3 +123,38 @@
 - **Reason:** Eliminates privileged-credential attack surface from mobile builds, reduces maintenance/testing duplication with the existing web officer console, and focuses Android engineering on citizen accessibility, multilingual voice/text intake, and offline resilience.
 - **Status:** Approved & implemented on `feat/citizen`.
 
+## ADR-017: Local-Only Encrypted Offline Drafts & Non-Rotating C12 Token Recovery (M5.1 / E05)
+- **Decision:**
+  - Keep all sensitive offline drafts and pending E05 submission records **strictly in Android Keystore encrypted storage** (memory-only fallback if unavailable), isolated per backend origin (enforced by storage namespace AND record-level `origin` check).
+  - **Disable / prohibit** calls to unauthenticated backend `POST /api/governance/drafts` and `GET /api/governance/drafts/<draft_id>` until proper access control exists.
+  - Normalize any pending submission stuck in `IN_FLIGHT` or legacy `PENDING_SEND` after app restart/force-stop to **`UNCERTAIN`**, preserving the original immutable payload, `Idempotency-Key`, `recovery_nonce`, and `createdAt`.
+  - Keep automatic network-reconnection submission **disabled**; citizens explicitly trigger `Retry safely` or `Recover access` from `Pending submissions` inside `More` (surfaced via compact warning banners on `Home` and `My Tickets`).
+  - Never downgrade an `UNCERTAIN` record back to `WAITING_CONNECTIVITY` on offline retry, and never auto-generate a new `Idempotency-Key` on `HTTP 409`.
+  - **Non-rotating `C12` recovery:** because backend `POST /api/governance/recover` rotates the ticket token and invalidates the old token (`401`), always check `GET /api/grievances/{id}` with any existing saved token **before** calling `/recover`. Skip rotation if the existing token works or if verification hits a transient network error. Serialize retries and recoveries per `idempotencyKey`. Persist the replacement token securely **before** verifying `GET /api/grievances/{id}` and clear the pending recovery record **only after both persistence and verification succeed**.
+  - Distinguish removing an unsent complaint (`WAITING_CONNECTIVITY`) from removing a potentially server-committed recovery record (`UNCERTAIN` / `NEEDS_RECOVERY` / `CONFLICT`) via explicit confirmation dialogs.
+- **Reason:** Eliminates plaintext/unauthenticated PII exposure on server draft endpoints, prevents accidental loss of valid ticket access via unnecessary token rotation, and guarantees exactly-once grievance creation under unstable mobile networks.
+- **Status:** Implemented & verified on `CPH2661` (`GRV-00801`, `grievances=801`, `work_orders=1`, `idempotency_keys=1`, `grievance_drafts=0`, zero logcat leaks).
+
+## ADR-018: Post-Submission E01 Dynamic Intake Supplement & Missing-Fields Gap Safeguard (M5.2)
+- **Decision:**
+  - Integrate E01 citizen dynamic intake **post-submission via `TicketDetailScreen` (`Add details`)** when `VITE_EXT_E01` is enabled and the ticket has an assigned `category_id` (not manual triage). Do **not** invent pre-submission category IDs or duplicate classification on mobile.
+  - Render backend-defined `text`, `integer` (with optional `min..max` range), `boolean`, and `enum` (`|`-separated) fields strictly without executable HTML/scripts or hardcoded municipal values. Fail unknown or malformed definitions safely to an informational note.
+  - Preserve strict JSON types (`boolean` `false` and `integer` `0` are valid answers) and **submit only intentionally entered/changed fields** so existing server answers are never overwritten with empty defaults.
+  - Never reuse E05 `Idempotency-Key` headers for `POST /api/governance/grievances/{id}/supplement`.
+  - Inspect `missing_fields`, `invalid_fields`, and `remaining_gaps` on every `HTTP 200` reply; never display complete success if any gap or invalid field remains.
+  - Because `serialize_citizen_ticket()` omits `missing_fields`, `missing_fields_json`, and `answers`, label reopened forms as optional **Additional details** and never fabricate unanswered question counts.
+  - Fix `BottomSheet` focus-steal bug by storing `onClose` in a ref so inline parent closures never re-run the mount focus effect during typing.
+  - Keep E05 mismatch safety strict: block unsafe retry whenever backend E05 is known to be disabled (`lastErrorKind: 'e05_disabled'`), and keep EN/MR/HI offline wording explicit about manual sending.
+- **Reason:** Matches backend E01 merge/validation semantics verbatim while maintaining full portability across alternative policy datasets and zero silent data loss.
+- **Status:** Implemented & verified on `CPH2661` (`V2-SYNTH-E01`, `GRV-00802`, `answers_json: { houses_count: 0, blocks_road: false, landmark_detail: "Platform Gate 2", urgency_level: "medium" }`, `missing_fields_json: []`, zero logcat leaks).
+
+## ADR-019: E05 `originalAttemptProtected` Origin Tracking & Non-Fixed Flex `BottomNav` (M6.2)
+- **Decision:**
+  - **E05 `OFF → ON` transition protection (`1d99086`):** Persist `originalAttemptProtected?: boolean` on `PendingSubmissionRecord` **before** the very first `POST /api/grievances` leaves the device (set `true` only when `probeBackendE05Support()` returns `'supported'` beforehand). On retry of any `UNCERTAIN` record (including legacy records where the flag is `undefined`), fail closed immediately with `E05_ORIGIN_UNPROTECTED` and send zero `POST /api/grievances` requests — even if the backend currently reports E05 enabled.
+  - **Shared `BottomNav` layout clearance (`f9ca499`):** Render `BottomNav` as a non-fixed `shrink-0` flex child (`fixed={false}`) with `safe-bottom` inside `CitizenApp`'s `h-dvh overflow-hidden flex flex-col`, paired with `min-h-0` and clean `pb-6` on `<main>`, eliminating fixed-overlay bottom clipping across all screens and `1.3×` font scale.
+  - **Branded zero-delay splash & adaptive icon (`10da60e`):** Configure `androidx.core.splashscreen.SplashScreen.installSplashScreen(this)` and `Theme.SplashScreen` (`windowSplashScreenBackground` `#0F1F30`, `windowSplashScreenAnimatedIcon` `@drawable/ic_splash_logo`, `postSplashScreenTheme` `@style/AppTheme.NoActionBar`, solid `#0F1F30` fallback) with adaptive vector icons + Android 13 monochrome layer + legacy PNGs. Remove default Capacitor `drawable-v24/ic_launcher_foreground.xml` robot icon.
+  - **Reason:** Closes a real backend `E05=OFF → ON` duplicate-creation bug without backend changes (isolated DB proof: naive retry `802/2`, fixed client `801/1`), eliminates scattered fixed bottom-padding hacks, and removes the blank cold-launch frame.
+- **Status:** Implemented & verified on `CPH2661` (`91/91` tests PASS).
+
+
+

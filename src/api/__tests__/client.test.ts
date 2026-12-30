@@ -82,7 +82,8 @@ describe('AxiomApiClient', () => {
     const saved = await listPendingSubmissions('http://127.0.0.1:5050');
     expect(saved[0]?.idempotencyKey).toBe('idem-fixed');
     expect(saved[0]?.recoveryNonce).toBe('nonce-fixed');
-    expect(saved[0]?.status).toBe('CONFIRMED');
+    // Without a saved ticket token on device, replay honestly records NEEDS_RECOVERY (not false CONFIRMED).
+    expect(saved[0]?.status).toBe('NEEDS_RECOVERY');
   });
 
   it('blocks retry when E05 is disabled', async () => {

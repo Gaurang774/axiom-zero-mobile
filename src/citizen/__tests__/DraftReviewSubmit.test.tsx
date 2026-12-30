@@ -115,6 +115,13 @@ describe('M3.3 CitizenApp Review & Submission workflow', () => {
     __clearOverlaysForTests();
     __resetStorageForTests();
     vi.restoreAllMocks();
+    vi.spyOn(client, 'request').mockRejectedValue(
+      new ApiError({
+        kind: 'http',
+        status: 400,
+        message: 'idempotency_key and recovery_nonce are required.',
+      })
+    );
   });
 
   it('prevents double-tap, handles manual triage (null category/dept), and never shows access_token', async () => {
@@ -165,7 +172,9 @@ describe('M3.3 CitizenApp Review & Submission workflow', () => {
     const submitBtn = screen.getByRole('button', { name: 'Submit complaint' });
     fireEvent.click(submitBtn);
     fireEvent.click(submitBtn); // Rapid double tap must be ignored!
-    expect(submitSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+    });
 
     resolveSubmit({
       status: 201,

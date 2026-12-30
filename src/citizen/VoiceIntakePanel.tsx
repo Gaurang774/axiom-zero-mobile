@@ -515,7 +515,7 @@ export function VoiceIntakePanel({
 
       {voiceError && <NotificationBanner tone="danger" message={voiceError} />}
 
-      {audioMeta?.source !== 'file' && (
+      {audioMeta?.source !== 'file' && !showRationale && (
         <VoiceRecorder
           state={recState}
           layout="centered"

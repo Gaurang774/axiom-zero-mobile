@@ -19,6 +19,7 @@ export interface DraftReviewScreenProps {
   edits: ReviewEditState;
   strings: CitizenStrings;
   connected: boolean;
+  e05Enabled?: boolean;
   submitting: boolean;
   submitError: {
     message: string;
@@ -49,6 +50,7 @@ export function DraftReviewScreen({
   edits,
   strings: s,
   connected,
+  e05Enabled = false,
   submitting,
   submitError,
   intakeWarning,
@@ -206,7 +208,11 @@ export function DraftReviewScreen({
             onSubmit(false);
           }}
         >
-          {submitting ? s.reviewSubmittingBtn : s.reviewSubmitBtn}
+          {submitting
+            ? s.reviewSubmittingBtn
+            : !connected && e05Enabled
+              ? s.reviewQueuedOfflineBtn
+              : s.reviewSubmitBtn}
         </Button>
 
         <Button

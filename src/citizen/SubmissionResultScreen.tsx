@@ -10,7 +10,11 @@ import {
   StatusBadge,
   type LifecycleStatus,
 } from '../components/ui';
-import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
+import {
+  localizeLifecycleStatus,
+  type CitizenStrings,
+  type InterfaceLanguage,
+} from '../i18n/citizen';
 import { formatHumanDate } from '../utils/formatDate';
 
 const VALID_STATUSES: ReadonlySet<string> = new Set([
@@ -29,9 +33,11 @@ export interface SubmissionResultScreenProps {
   outcome: 'CREATED' | 'REPLAYED';
   response: GrievanceSubmitResponse | GrievanceReplayResponse;
   storageSaved: boolean;
+  needsRecovery?: boolean;
   interfaceLang: InterfaceLanguage;
   strings: CitizenStrings;
   onViewTicket: () => void;
+  onRecoverAccess?: () => void;
   onReturnHome: () => void;
 }
 
@@ -43,9 +49,11 @@ export function SubmissionResultScreen({
   outcome,
   response,
   storageSaved,
+  needsRecovery = false,
   interfaceLang,
   strings: s,
   onViewTicket,
+  onRecoverAccess,
   onReturnHome,
 }: SubmissionResultScreenProps) {
   const replayed = outcome === 'REPLAYED' || isReplayResponse(response);
@@ -89,6 +97,13 @@ export function SubmissionResultScreen({
         />
       )}
 
+      {needsRecovery && (
+        <NotificationBanner
+          tone="info"
+          message={s.resultNeedsRecoveryNote}
+        />
+      )}
+
       {triagePending && (
         <NotificationBanner
           tone="info"
@@ -102,12 +117,17 @@ export function SubmissionResultScreen({
             {s.resultStatusLabel}
           </span>
           {triagePending ? (
-            <StatusBadge kind="derived" state="triage-hold" />
+            <StatusBadge
+              kind="derived"
+              state="triage-hold"
+              label={s.badgeManualReview}
+            />
           ) : (
             <StatusBadge
               kind="lifecycle"
               status={toLifecycleStatus(response.status)}
               audience="citizen"
+              label={localizeLifecycleStatus(response.status ?? 'In Progress', s)}
             />
           )}
         </div>
@@ -152,9 +172,15 @@ export function SubmissionResultScreen({
       </section>
 
       <div className="space-y-2.5 pt-1 pb-2">
-        <Button variant="primary" size="lg" fullWidth onClick={onViewTicket}>
-          {s.resultViewTicketBtn}
-        </Button>
+        {needsRecovery && onRecoverAccess ? (
+          <Button variant="primary" size="lg" fullWidth onClick={onRecoverAccess}>
+            {s.resultRecoverAccessBtn}
+          </Button>
+        ) : (
+          <Button variant="primary" size="lg" fullWidth onClick={onViewTicket}>
+            {s.resultViewTicketBtn}
+          </Button>
+        )}
         <Button variant="outline" fullWidth onClick={onReturnHome}>
           {s.resultReturnHomeBtn}
         </Button>
