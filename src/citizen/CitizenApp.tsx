@@ -164,6 +164,14 @@ export function CitizenApp({
   draftRef.current = draft;
   const intakeSeqRef = useRef(0);
   const submitInFlightRef = useRef(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Reset scroll position when switching tabs or compose steps so result/review headers never clip.
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [activeTab, composeStep]);
 
   // Clean up any orphaned temporary audio files left from a prior crash/session.
   useEffect(() => {
@@ -656,6 +664,7 @@ export function CitizenApp({
       )}
 
       <main
+        ref={mainRef}
         className={`flex-1 overflow-y-auto max-w-2xl w-full mx-auto px-4 pt-5 space-y-5 ${
           keyboardOpen ? 'pb-8' : 'pb-32'
         }`}
