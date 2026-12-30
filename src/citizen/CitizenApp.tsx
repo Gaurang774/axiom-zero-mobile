@@ -77,6 +77,7 @@ import {
   queueOfflinePendingSubmission,
   recoverPendingTicketAccess,
   retryPendingSubmission,
+  type PendingAction,
   verifyExistingTicketAccess,
 } from './pendingQueue';
 import {
@@ -597,13 +598,13 @@ export function CitizenApp({
   }, [loadPendingRecords]);
 
   const handleRetryPending = useCallback(
-    async (record: PendingSubmissionRecord) => {
+    async (record: PendingSubmissionRecord, action: PendingAction) => {
       if (pendingActionRef.current) return;
       pendingActionRef.current = true;
       setPendingBusyKey(record.idempotencyKey);
       setPendingBanner(null);
       try {
-        const res = await retryPendingSubmission(client, record);
+        const res = await retryPendingSubmission(client, record, action);
         await loadPendingRecords();
         if (res.outcome === 'CREATED') {
           onTicketsChanged?.();
@@ -620,6 +621,10 @@ export function CitizenApp({
           setPendingBanner({ tone: 'info', message: s.pendingDescRecovery });
         } else if (res.outcome === 'CONFLICT') {
           setPendingBanner({ tone: 'danger', message: s.pendingDescConflict });
+        } else if (res.outcome === 'READY') {
+          setPendingBanner({ tone: 'success', message: s.pendingRecheckReady });
+        } else if (res.outcome === 'FAILED' && res.errorKind === 'storage') {
+          setPendingBanner({ tone: 'warning', message: s.pendingRecheckDesc });
         } else if (res.outcome === 'E05_DISABLED') {
           setPendingBanner({ tone: 'warning', message: s.pendingErrE05Disabled });
         } else if (res.outcome === 'E05_UNVERIFIED') {
@@ -651,6 +656,8 @@ export function CitizenApp({
       loadPendingRecords,
       loadSavedTickets,
       onTicketsChanged,
+      s.pendingRecheckReady,
+      s.pendingRecheckDesc,
       s.pendingDescConflict,
       s.pendingDescRecovery,
       s.pendingDescUncertain,
@@ -938,6 +945,8 @@ export function CitizenApp({
 
   const handleSubmitComplaint = async (retrySameKey = false) => {
     if (!intakeSnapshot || submitInFlightRef.current || submitting) return;
+    if (submitError?.isAmbiguous && !retrySameKey) return;
+    if (retrySameKey && (!connected || !pendingAttempt || !submitError?.canSafeRetry)) return;
     const isE05 = Boolean(client.getExtensionFlags().E05);
     const payload =
       retrySameKey && pendingAttempt
@@ -1609,7 +1618,7 @@ export function CitizenApp({
             feedbackBanner={pendingBanner}
             interfaceLang={interfaceLang}
             strings={s}
-            onRetry={(rec) => void handleRetryPending(rec)}
+            onRetry={handleRetryPending}
             onRecover={(rec) => void handleRecoverPending(rec)}
             onDiscard={(rec) => void handleDiscardPending(rec)}
             onViewTicket={(gid) => {

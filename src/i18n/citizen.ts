@@ -214,6 +214,9 @@ export interface CitizenStrings {
   priorityMedium: string;
   priorityHigh: string;
   priorityCritical: string;
+  pendingRecheckBtn: string;
+  pendingRecheckDesc: string;
+  pendingRecheckReady: string;
   pendingSendBtn: string;
   detailRemoveLocalBtn: string;
   detailRemoveLocalTitle: string;
@@ -549,6 +552,9 @@ const EN: CitizenStrings = {
   priorityMedium: 'Medium',
   priorityHigh: 'High',
   priorityCritical: 'Critical',
+  pendingRecheckBtn: 'Check connection again',
+  pendingRecheckDesc: 'We need to check duplicate protection. Checking won’t send your complaint.',
+  pendingRecheckReady: 'Duplicate protection is available. Nothing was sent during this check.',
   pendingSendBtn: 'Send complaint',
   detailRemoveLocalBtn: 'Remove from this device',
   detailRemoveLocalTitle: 'Remove saved ticket?',
@@ -886,6 +892,9 @@ const MR: CitizenStrings = {
   priorityMedium: 'मध्यम',
   priorityHigh: 'उच्च',
   priorityCritical: 'अतितातडीचे',
+  pendingRecheckBtn: 'जोडणी पुन्हा तपासा',
+  pendingRecheckDesc: 'दुबार नोंद टाळता येते का ते तपासूया. तपासणी करताना तक्रार पाठवली जाणार नाही.',
+  pendingRecheckReady: 'दुबार नोंद टाळण्याची सुविधा उपलब्ध आहे. तपासणी करताना तक्रार पाठवली नाही.',
   pendingSendBtn: 'तक्रार पाठवा',
   detailRemoveLocalBtn: 'या उपकरणावरून काढा',
   detailRemoveLocalTitle: 'जतन तिकीट काढायचे का?',
@@ -1223,6 +1232,9 @@ const HI: CitizenStrings = {
   priorityMedium: 'मध्यम',
   priorityHigh: 'उच्च',
   priorityCritical: 'अत्यंत गंभीर',
+  pendingRecheckBtn: 'कनेक्शन फिर से जाँचें',
+  pendingRecheckDesc: 'हमें जाँचना है कि दोहरी एंट्री रोकी जा सकती है या नहीं। जाँच के दौरान शिकायत नहीं भेजी जाएगी।',
+  pendingRecheckReady: 'दोहरी एंट्री रोकने की सुविधा उपलब्ध है। जाँच के दौरान शिकायत नहीं भेजी गई।',
   pendingSendBtn: 'शिकायत भेजें',
   detailRemoveLocalBtn: 'इस डिवाइस से हटाएं',
   detailRemoveLocalTitle: 'सहेजा टिकट हटाएं?',
