@@ -1,0 +1,103 @@
+# AXIOM ZERO Mobile — Architecture Decision Records
+
+## ADR-001: Mobile Framework & Minimal Stack
+- **Decision:** Use **Vite + React + TypeScript (strict) + Tailwind CSS (local bundle) + Capacitor Android + Vitest + React Testing Library**.
+- **Reason:** React + strict TypeScript simplifies reusable M2 design-system components, modular M3–M5 screens, and automated component/unit testing while keeping runtime overhead small. Avoid Redux, Firebase, and heavy UI frameworks.
+- **Status:** Approved.
+
+## ADR-002: Native HTTP + Vite Dev Proxy (Zero Backend CORS Edits)
+- **Decision:** Use Capacitor's native `CapacitorHttp` plugin on Android (bypasses WebView CORS) and Vite's dev proxy forwarding `/api` during browser development.
+- **Reason:** The read-only backend emits no CORS headers (`Access-Control-Allow-Origin`). Native HTTP works directly without modifying backend source.
+- **Status:** Approved.
+
+## ADR-003: Development Connectivity via USB `adb reverse`
+- **Decision:** Primary physical-device dev endpoint is `http://127.0.0.1:5050` over `adb reverse tcp:5050 tcp:5050`. Emulator dev endpoint is `http://10.0.2.2:5050`. Allow custom endpoint configuration **only in development builds** and isolate credentials/cached data/pending submissions per server origin.
+- **Reason:** Avoids binding the backend to `0.0.0.0`, avoids committing personal LAN IPs, and keeps release builds HTTPS-only with approved destinations.
+- **Status:** Approved.
+
+## ADR-004: Android Keystore-Backed Encrypted Storage
+- **Decision:** Do **not** persist sensitive values (`access_token`, `recovery_nonce`, pending submission credentials, sensitive offline drafts) in plain Capacitor `Preferences` or browser `localStorage`. Use an Android Keystore-backed encrypted storage plugin (falling back to **in-memory only** if unavailable, never silently downgrading to plaintext). Use `Preferences` strictly for non-sensitive settings. Keep officer auth **session-scoped** (in memory, cleared on logout).
+- **Reason:** Protects citizen ticket ownership tokens and recovery credentials on-device.
+- **Status:** Approved.
+
+## ADR-005: Idempotent Retry & Recovery Semantics (E05)
+- **Decision:** Never auto-retry state-changing requests blindly. For `POST /api/grievances`, persist the exact submission payload, `Idempotency-Key`, and `recovery_nonce` in encrypted storage *before* sending. Source-verified backend contract (`extensions/governance/idempotency.py`):
+  - Idempotent replay returns `HTTP 200` with `{ grievance_id, status, review_queue, department_id, due_date, idempotency_key, replayed: true }` — **no `access_token`**.
+  - Recovering a ticket token after a lost response requires `POST /api/governance/recover` with `{ idempotency_key, recovery_nonce }`, which rotates and returns a fresh `access_token`.
+  - When E05 is disabled/unavailable, never auto-resubmit after an uncertain failure; surface an honest unknown-status message.
+- **Status:** Approved.
+
+## ADR-006: Extension Feature Detection Without Public `/panel` or `/status`
+- **Decision:** Do **not** call `GET /api/{module}/panel` or `GET /api/{module}/status` from unauthenticated citizen flows — source audit of `extensions/http.py` confirms both endpoints call `require_officer()`.
+- **Reason:** Officer credentials must never be embedded in the app or sent on citizen requests. Citizen flows use verified non-secret configuration flags in dev builds; authenticated officer sessions may call `/status` and `/panel`. Always distinguish `401` (auth), `404` (disabled extension vs missing route), `503` (uninitialized service), and network errors.
+- **Status:** Approved.
+
+## ADR-007: Reconciled Phase Numbering (M0–M8)
+- **Decision:** Standardize all docs on **M0–M8** (`M0 Baseline`, `M1 Foundation`, `M2 Design System`, `M3 Citizen`, `M4 Officer`, `M5 Seven Extensions`, `M6 Mobile Optimization`, `M7 Complete Testing`, `M8 Release APK`).
+- **Reason:** Replaces the earlier M0–M6 numbering in `docs/FEATURE_PARITY.md` so progress tracking matches the project execution plan.
+- **Status:** Approved.
+
+## ADR-008: Backend Baseline & Contract Discrepancies (Document Only)
+- **Decision:** Record verified differences between local backend checkout and remote reference without modifying the backend repository:
+  1. Local `extensions` checkout (`53585aa`) is **7 commits behind** `origin/extensions` (`9af41e5`); all 7 commits are UI-only changes in `src/demo_zero/static/extensions/governance.js` and `src/demo_zero/templates/console.html` (zero Python/API differences).
+  2. `serialize_citizen_ticket()` omits `missing_fields` / `missing_fields_json` (affects E01 follow-up UI after ticket reload).
+  3. Web citizen textarea displays `0 / 1000`, while backend enforces `MAX_TEXT_CHARS = 2000`.
+  4. `POST /api/intake` returns `422` on `IntakeIncompleteError` (long/unclear audio) and `400` when STT API keys (`GEMINI_API_KEY` / `SARVAM_API_KEY`) are absent.
+  5. `extensions/http.py` registers blueprint flag groups as: `intelligence` (`E02`, `E06`), `governance` (`E01`, `E07`), `operations` (`E03`, `E04`, `E05`), while E05 draft/recover routes sit under `/api/governance/*` and E05 reminders / E07 escalations sit under `/api/intelligence/*`.
+- **Status:** Recorded (no backend changes authorized).
+
+## ADR-009: Capacitor 9 Multipart & Build-Mode Diagnostics Gating
+- **Decision:**
+  - Verified directly from installed Capacitor 9.2.1 Android source (`CapacitorHttpUrlConnection.java`): native Android multipart requests must use `dataType: 'formData'`, `headers: { 'Content-Type': 'multipart/form-data' }`, and an array of `{ type: 'string', key, value }` / `{ type: 'base64File', key, value, fileName, contentType }` entries rather than raw browser `FormData`.
+  - Gate dev Diagnostics & Settings UI directly on `import.meta.env.MODE !== 'production'` so `npm run build` (production) tree-shakes them out while `npm run cap:debug` (`vite build --mode development`) includes them in `app-debug.apk`.
+  - Verified Gradle `9.8.2` + AGP `9.4.1` + `compileSdkVersion 37` build cleanly on global JDK `26.0.1` without installing JDK 21 or modifying system-wide Java settings.
+  - Debug-only `android/app/src/debug/res/xml/network_security_config.xml` permits cleartext HTTP strictly for `127.0.0.1`, `localhost`, and `10.0.2.2`; main/release config strictly enforces HTTPS (`cleartextTrafficPermitted="false"`) and `android:allowBackup="false"`.
+- **Status:** Implemented in M1.
+
+## ADR-010: Physical-Device Defect Fixes & Logging Policy (M1.1)
+- **Decision:**
+  - Set `loggingBehavior: 'none'` in `capacitor.config.ts` after observing Capacitor's default debug bridge logger dumping `CapacitorHttp` request/response payloads to Android `logcat`.
+  - Match exact backend `GET /api/meta` contract (`seeded: { cached?, categories, departments, history }`) and E04 `EvidenceSubmission` fields (`before_mime`, `after_mime`, `review_status`).
+  - Explicitly pass `evidence_mode: 'before_after'` with both `before_photo` and `after_photo` when testing photo evidence uploads; `e04.py` silently stores `officer_note` without saving photos when `evidence_mode` is omitted and policy does not require photos.
+  - Note: USB `adb reverse` + `@capacitor/network` check showed transient `OFFLINE` rejection when cellular/Wi-Fi briefly fluctuated on the test device; keep `ensureOnline()` fail-safe for remote origins (consider loopback exemption only if approved in M6).
+  - Keep `jsdom`/`parse5` dev-only audit remediation deferred to a dedicated dependency-hygiene commit (`npm audit --omit=dev` has `0` vulnerabilities).
+- **Status:** Implemented in M1.1.
+
+## ADR-011: M2 Design System Tokens, Navigation, Contrast & Civic Language
+- **Decision:**
+  - Navigation labels approved: Citizen (`Home`, `New Complaint` [visually prominent], `My Tickets`, `More`); Officer (`Overview`, `Queue`, `Operations` [Groups + Work Orders], `More`).
+  - Citizen copy avoids architecture jargon (*"Saved securely on this device"*, *"An officer will review your complaint"*, *"Retry safely"*, *"Expected resolution date"*, *"Personal information screened"*). Idempotency keys & recovery nonces stay strictly internal.
+  - Voice-first parity: complaint composition presents *Speak your complaint* and *Type your complaint* as equally accessible primary actions.
+  - WCAG AA contrast verified mathematically & enforced via semantic tokens: `#526579` muted text on `#EEF3F7` canvas (`5.38:1` vs `#5F7185` `4.49:1`), `#924F04` dark amber text on `#FEF3DC` amber-soft (`5.70:1` vs `#C26D09` `3.48:1`).
+  - Light theme implemented first via semantic CSS custom properties structured for future `[data-theme="dark"]` without component rewrites.
+  - Preserve full parity in docs & design: E01 both 4-CSV and advanced raw JSON policy activation; E07 authorized demo simulation clock controls; E04 both `officer_note` and paired `before_after` modes; E05 secure recovery workflow.
+  - Android Back button uses an overlay stack (`src/navigation/overlayStack.ts`) so open dialogs/sheets dismiss before popping navigation routes.
+- **Status:** Approved & implemented in M2.
+
+## ADR-012: M3.1 Citizen Localization, Draft Guard & Backend Discrepancies
+- **Decision:**
+  - Lightweight typed dictionary (`src/i18n/citizen.ts`) supports English (`en`), Marathi (`mr`), and Hindi (`hi`) interface text with zero extra i18n library overhead. Interface language persists in `@capacitor/preferences` (non-sensitive setting), while complaint language (`en | mr | hi | mixed`) remains strictly independent.
+  - Hide fixed `BottomNav` while any `INPUT`/`TEXTAREA` is focused or `window.visualViewport` shrinks > `140px`, preventing soft-keyboard overlap observed on `CPH2661`.
+  - `ConfirmDialog` stacks vertically (`flex-col`) on mobile so safe cancel/keep actions sit above destructive actions.
+  - Citizen text intake enforces the verified backend limit (`MAX_TEXT_CHARS = 2000`) rather than the website textarea's `1000` display cap.
+  - **Audit discrepancy noted (security):** Web `index.html:831` attaches `sessionStorage.officerToken` on `GET /api/grievances/{id}` if present. Mobile **strictly refuses** to attach officer tokens to citizen requests.
+  - **Audit discrepancy noted (schema):** Web `index.html` references `langfuse_trace_url` and `audit_logs` on submission/tracking where present, whereas `serialize_citizen_submission()` and `serialize_citizen_ticket()` omit them; mobile follows the citizen-safe serializer contract strictly.
+- **Status:** Implemented in M3.1.
+
+## ADR-013: Local Zero-Dependency Native Audio Plugin (`AxiomAudioPlugin`) & Keystore Init Coalescing
+- **Decision:**
+  - Implement voice recording and playback via a minimal local Capacitor plugin (`android/app/src/main/java/com/axiomzero/mobile/AxiomAudioPlugin.java`) using Android `MediaRecorder` (`MPEG_4`/`AAC`, `audio/mp4`, `.m4a`, 16 kHz mono 48 kbps, 120s cap) and `MediaPlayer`, with a browser `MediaRecorder` fallback in `src/audio/voiceService.ts` for desktop dev and tests.
+  - Coalesce concurrent `initSecureStorage()` calls behind a single shared `initPromise` so parallel startup reads from `App` and `CitizenApp` never observe a premature `memory-only` state.
+  - **Reason:** Zero new npm or Gradle dependencies (zero added audit risk), avoids Chromium WebView WebM `Infinity` duration and OEM background-mic leaks, provides real `AudioFocus` and `handleOnPause()` interruption handling, enforces `RECORD_AUDIO` only (zero broad storage permissions), stores temporary audio exclusively in app-private `cache/axiom_voice/` (never base64 in Keystore/Preferences), and outputs `audio/mp4` natively accepted by backend `ALLOWED_AUDIO_MIMES`.
+- **Status:** Implemented & verified on `CPH2661` in M3.2.
+
+## ADR-014: D-08 Immutable Intake Snapshot, Conditional E05 Keys & Post-Create Storage Resilience (M3.3)
+- **Decision:**
+  - Preserve an immutable `IntakeSnapshot` (`src/citizen/draftReview.ts`) captured from `POST /api/intake/draft` or accepted **unedited** voice intake (`IntakeResponse`). Editing source text or transcript immediately invalidates the snapshot so stale normalization/summary cannot survive.
+  - Submit all source-verified D-08 fields (`original_normalized_english`, `original_broad_location_taluka`, `original_broad_location_locality`, `draft_edited`) matching `web.py:584-602` and `index.html:602-625`, and replace any stale AI summary locally when `draft_edited` is true.
+  - Never overwrite a citizen's manually entered location with AI-extracted location.
+  - When E05 is disabled, omit `Idempotency-Key` / pending-store writes and **never** auto-retry ambiguous timeout/network failures. When E05 is explicitly enabled, persist `{ idempotencyKey, recoveryNonce, payload }` before sending and reuse them on explicit retry.
+  - After a confirmed `HTTP 201`, local secure-storage write failures return `storageSaved: false` rather than throwing so the Result screen displays the Ticket ID honestly and never invites a duplicate resubmission.
+  - Pin `AppHeader` above a dedicated scrolling `<main className="flex-1 overflow-y-auto">` inside `h-dvh overflow-hidden` so scrolled content never bleeds behind white status-bar icons on Android `EdgeToEdge`.
+- **Status:** Implemented & backend-verified in M3.3 (pending physical-device screenshot run after USB reconnect).
+
