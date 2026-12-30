@@ -129,4 +129,31 @@ describe('AxiomApiClient', () => {
     expect(redacted.message).not.toContain('super-secret-val');
     expect(redacted.message).toContain('[REDACTED]');
   });
+
+  it('parses real backend /api/meta seeded object shape', async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          seeded: { cached: 1, categories: 30, departments: 20, history: 800 },
+          intake_model: 'disabled',
+          decision_backend: 'stub',
+          has_xkiro: false,
+          has_gemini: false,
+          has_langfuse: false,
+          embedding_backend: 'local-ngram-256',
+          embedding_error: null,
+          officer_auth_required: true,
+          top_breaches: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = new AxiomApiClient({ baseUrl: 'http://127.0.0.1:5050', devMode: true });
+    const res = await client.getMeta();
+    expect(res.data.seeded.history).toBe(800);
+    expect(res.data.seeded.categories).toBe(30);
+    expect(res.data.seeded.departments).toBe(20);
+  });
 });

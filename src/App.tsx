@@ -86,6 +86,8 @@ export function App() {
   const [ticketView, setTicketView] = useState<CitizenTicket | null>(null);
   const [officerTokenInput, setOfficerTokenInput] = useState<string>('');
   const [lastSubmissionId, setLastSubmissionId] = useState<string>('');
+  const [beforePhotoFile, setBeforePhotoFile] = useState<File | null>(null);
+  const [afterPhotoFile, setAfterPhotoFile] = useState<File | null>(null);
   const [evidencePreviewUrl, setEvidencePreviewUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -349,24 +351,39 @@ export function App() {
     }
   };
 
-  const handlePhotoPick = async (file: File | undefined) => {
-    if (!file || !lastGrievanceId) {
-      pushLog('Evidence Upload (E04)', 'FAIL', 'Select a photo and enter a grievance ID first.');
+  const handlePairedPhotoUpload = async () => {
+    if (!beforePhotoFile || !afterPhotoFile || !lastGrievanceId) {
+      pushLog(
+        'Evidence Upload (E04)',
+        'FAIL',
+        'Select both before_photo and after_photo and enter a grievance ID first.'
+      );
       return;
     }
     setBusy('photo');
     try {
       const res = await client.uploadEvidencePhotos({
         grievanceId: lastGrievanceId,
-        workNote: 'M1 synthetic multipart upload verification',
+        workNote: 'M1 synthetic paired before_after multipart upload verification',
+        evidenceMode: 'before_after',
         beforePhoto: {
-          blob: file,
-          fileName: file.name || 'before.png',
-          contentType: file.type || 'image/png',
+          blob: beforePhotoFile,
+          fileName: beforePhotoFile.name || 'before.png',
+          contentType: beforePhotoFile.type || 'image/png',
+        },
+        afterPhoto: {
+          blob: afterPhotoFile,
+          fileName: afterPhotoFile.name || 'after.png',
+          contentType: afterPhotoFile.type || 'image/png',
         },
       });
       setLastSubmissionId(res.data.submission_id);
-      pushLog('Evidence Upload (E04)', 'PASS', `HTTP ${res.status} submission_id=${res.data.submission_id}`);
+      const hasPhotos = Boolean(res.data.before_mime && res.data.after_mime);
+      pushLog(
+        'Evidence Upload (E04)',
+        hasPhotos ? 'PASS' : 'FAIL',
+        `HTTP ${res.status} submission_id=${res.data.submission_id} mode=${res.data.evidence_mode ?? 'unknown'} before_mime=${res.data.before_mime ?? 'null'} after_mime=${res.data.after_mime ?? 'null'}`
+      );
     } catch (err) {
       pushLog('Evidence Upload (E04)', 'FAIL', formatError(err));
     } finally {
@@ -506,7 +523,8 @@ export function App() {
                   <div>Embeddings: <strong>{meta.embedding_backend}</strong></div>
                   <div className="tabular">
                     Categories: <strong>{counts.categories}</strong> · Departments:{' '}
-                    <strong>{counts.departments}</strong> · Seeded: <strong>{meta.seeded}</strong>
+                    <strong>{counts.departments}</strong> · Seeded:{' '}
+                    <strong>{meta.seeded.history}</strong>
                   </div>
                 </div>
               )}
@@ -657,14 +675,35 @@ export function App() {
                     onChange={(e) => void handleAudioPick(e.target.files?.[0])}
                   />
                 </label>
-                <label className="rounded-xl border border-dashed border-[#dce5ee] p-3 block">
-                  <span className="font-semibold block mb-1">Evidence Photo Upload Probe (E04)</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => void handlePhotoPick(e.target.files?.[0])}
-                  />
-                </label>
+                <div className="rounded-xl border border-dashed border-[#dce5ee] p-3 space-y-2">
+                  <span className="font-semibold block">Evidence Photo Upload Probe (E04 before_after)</span>
+                  <label className="block">
+                    <span className="text-[#5f7185] block">before_photo</span>
+                    <input
+                      aria-label="Before photo"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => setBeforePhotoFile(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-[#5f7185] block">after_photo</span>
+                    <input
+                      aria-label="After photo"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => setAfterPhotoFile(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busy !== null || !beforePhotoFile || !afterPhotoFile}
+                    onClick={() => void handlePairedPhotoUpload()}
+                    className="w-full min-h-[44px] rounded-xl bg-[#1f6b56] text-white font-semibold disabled:opacity-50"
+                  >
+                    Upload Paired Evidence Photos
+                  </button>
+                </div>
                 <button
                   type="button"
                   disabled={busy !== null || !lastSubmissionId}

@@ -4,6 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.axiomzero.mobile',
   appName: 'AXIOM ZERO',
   webDir: 'dist',
+  loggingBehavior: 'none',
   plugins: {
     CapacitorHttp: {
       enabled: true,

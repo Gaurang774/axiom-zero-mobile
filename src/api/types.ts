@@ -1,5 +1,10 @@
 export interface MetaResponse {
-  seeded: number;
+  seeded: {
+    cached?: number;
+    categories: number;
+    departments: number;
+    history: number;
+  };
   intake_model: string;
   decision_backend: string;
   has_xkiro: boolean;
@@ -175,9 +180,11 @@ export interface EvidenceSubmission {
   submission_id: string;
   grievance_id: string;
   evidence_mode?: string;
-  status?: string;
+  review_status?: string;
   work_note?: string;
-  before_photo_mime?: string | null;
-  after_photo_mime?: string | null;
+  before_mime?: string | null;
+  after_mime?: string | null;
+  before_size_bytes?: number | null;
+  after_size_bytes?: number | null;
   [key: string]: unknown;
 }
