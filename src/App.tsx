@@ -11,6 +11,7 @@ import {
   getDefaultBaseUrl,
   validateEndpointUrl,
 } from './config/env';
+import { CitizenApp } from './citizen/CitizenApp';
 import { ComponentShowcase } from './showcase/ComponentShowcase';
 import {
   FullScreenPreview,
@@ -27,12 +28,10 @@ import {
   getOfficerSession,
   getSavedDevServerUrl,
   initSecureStorage,
-  listPendingSubmissions,
   listSavedTicketIds,
   purgeOriginState,
   saveDevServerUrl,
   setOfficerSession,
-  type PendingSubmissionRecord,
   type SecureStorageBackendMode,
 } from './storage/secureStorage';
 
@@ -68,7 +67,6 @@ export function App() {
   const [urlMessage, setUrlMessage] = useState<string | null>(null);
 
   const [savedTicketIds, setSavedTicketIds] = useState<string[]>([]);
-  const [pendingRecords, setPendingRecords] = useState<PendingSubmissionRecord[]>([]);
   const [officerId, setOfficerId] = useState<string | null>(() => getOfficerSession()?.officerId ?? null);
 
   const extFlags = useMemo(() => getConfiguredExtensionFlags(), []);
@@ -105,12 +103,8 @@ export function App() {
   };
 
   const refreshStored = async (activeUrl: string) => {
-    const [ids, pend] = await Promise.all([
-      listSavedTicketIds(activeUrl),
-      listPendingSubmissions(activeUrl),
-    ]);
+    const ids = await listSavedTicketIds(activeUrl);
     setSavedTicketIds(ids);
-    setPendingRecords(pend);
     if (!lastGrievanceId && ids[0]) setLastGrievanceId(ids[0]);
   };
 
@@ -430,6 +424,21 @@ export function App() {
     );
   }
 
+  // Production citizen shell (default route `'home'`).
+  if (currentRoute === 'home' || import.meta.env.MODE === 'production') {
+    return (
+      <CitizenApp
+        client={client}
+        connected={network.connected}
+        storageMode={storageMode}
+        savedTicketIds={savedTicketIds}
+        {...(import.meta.env.MODE !== 'production'
+          ? { onOpenDevTool: (tool: 'diagnostics' | 'showcase' | 'settings') => navigate(tool) }
+          : {})}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#eef3f7] text-[#0f1f30]">
       <header className="safe-top bg-[#0f1f30] text-white sticky top-0 z-20 border-b border-white/10">
@@ -464,67 +473,6 @@ export function App() {
           >
             <strong className="font-semibold">Storage Notice:</strong> {storageWarning}
           </div>
-        )}
-
-        {currentRoute === 'home' && (
-          <section className="space-y-4">
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-5 shadow-sm space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e6f4ee] text-[#1f6b56] text-[11px] font-semibold">
-                M1 Foundation Shell
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight">
-                Your Voice. <span className="text-[#1f6b56]">Our Priority.</span>
-              </h1>
-              <p className="text-sm text-[#5f7185]">
-                Mobile foundation verified for API connectivity, Android Keystore-backed encrypted
-                storage, native HTTP, and navigation. Full Citizen &amp; Officer screens begin in M2–M4.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-[#dce5ee] p-4 grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <div className="text-[#5f7185]">Platform</div>
-                <div className="font-semibold mt-0.5">{isNative ? 'Capacitor Android' : 'Web Browser'}</div>
-              </div>
-              <div>
-                <div className="text-[#5f7185]">Protected Storage</div>
-                <div className="font-semibold mt-0.5">
-                  {storageMode === 'android-keystore' ? 'Android Keystore' : 'Memory Only'}
-                </div>
-              </div>
-              <div>
-                <div className="text-[#5f7185]">Saved Tickets (Origin)</div>
-                <div className="font-semibold tabular mt-0.5">{savedTicketIds.length}</div>
-              </div>
-              <div>
-                <div className="text-[#5f7185]">Pending Submissions</div>
-                <div className="font-semibold tabular mt-0.5">{pendingRecords.length}</div>
-              </div>
-              <div className="col-span-2">
-                <div className="text-[#5f7185]">Officer Session</div>
-                <div className="font-semibold mt-0.5">{officerId ? `Active (${officerId})` : 'Signed out'}</div>
-              </div>
-            </div>
-
-            {import.meta.env.MODE !== 'production' && (
-              <div className="grid grid-cols-1 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => navigate('showcase')}
-                  className="w-full min-h-[48px] rounded-xl bg-[#1f6b56] text-white font-semibold text-sm active:scale-[0.99]"
-                >
-                  Open M2 Component Showcase
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('diagnostics')}
-                  className="w-full min-h-[48px] rounded-xl bg-white border border-[#c1cedc] text-[#0f1f30] font-semibold text-sm active:scale-[0.99]"
-                >
-                  Open Dev Diagnostics (M1 Probes)
-                </button>
-              </div>
-            )}
-          </section>
         )}
 
         {import.meta.env.MODE !== 'production' && currentRoute === 'showcase' && (
@@ -847,9 +795,7 @@ export function App() {
           <button
             type="button"
             onClick={() => navigate('home')}
-            className={`flex-1 min-h-[56px] text-xs font-semibold ${
-              currentRoute === 'home' ? 'text-[#1f6b56]' : 'text-[#5f7185]'
-            }`}
+            className="flex-1 min-h-[56px] text-xs font-semibold text-[#526579]"
           >
             Home
           </button>

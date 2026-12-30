@@ -32,6 +32,7 @@ export interface SensitiveDraftRecord {
 
 const KEY_PREFIX = 'axiom_zero_';
 const PREF_DEV_SERVER_URL = 'axiom_dev_server_url';
+const PREF_INTERFACE_LANGUAGE = 'axiom_interface_language';
 
 // Strictly in-memory session-scoped officer auth (never persisted to disk).
 let officerSession: OfficerSession | null = null;
@@ -156,6 +157,19 @@ export async function saveDevServerUrl(url: string): Promise<void> {
 
 export async function clearDevServerUrl(): Promise<void> {
   await Preferences.remove({ key: PREF_DEV_SERVER_URL });
+}
+
+export async function getSavedInterfaceLanguage(): Promise<string | null> {
+  try {
+    const res = await Preferences.get({ key: PREF_INTERFACE_LANGUAGE });
+    return res.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveInterfaceLanguage(lang: 'en' | 'mr' | 'hi'): Promise<void> {
+  await Preferences.set({ key: PREF_INTERFACE_LANGUAGE, value: lang });
 }
 
 // --- Session-scoped Officer Auth (memory only) ---
