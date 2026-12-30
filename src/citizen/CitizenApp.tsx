@@ -46,8 +46,10 @@ import {
   getSavedInterfaceLanguage,
   listSensitiveDrafts,
   removeSensitiveDraft,
+  removeTicketToken,
   saveInterfaceLanguage,
   saveSensitiveDraft,
+  saveTicketToken,
   type SecureStorageBackendMode,
 } from '../storage/secureStorage';
 import { formatHumanDate } from '../utils/formatDate';
@@ -62,6 +64,8 @@ import {
 import { VoiceIntakePanel } from './VoiceIntakePanel';
 import { DraftReviewScreen } from './DraftReviewScreen';
 import { SubmissionResultScreen } from './SubmissionResultScreen';
+import { MyTicketsScreen } from './MyTicketsScreen';
+import { TicketDetailScreen } from './TicketDetailScreen';
 import {
   buildDraftSubmitPayload,
   createDirectFallbackSnapshot,
@@ -71,6 +75,7 @@ import {
   type IntakeSnapshot,
   type ReviewEditState,
 } from './draftReview';
+import { getCitizenAllowedActions } from './ticketHelpers';
 import { cleanupOrphanRecordings } from '../audio/voiceService';
 
 const ACTIVE_DRAFT_ID = 'citizen_active_draft';
@@ -148,6 +153,13 @@ export function CitizenApp({
   const [ticketsLoading, setTicketsLoading] = useState(false);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
   const [ticketsPartialWarning, setTicketsPartialWarning] = useState<string | null>(null);
+  const [selectedTicket, setSelectedTicket] = useState<CitizenTicket | null>(null);
+  const [detailRefreshing, setDetailRefreshing] = useState(false);
+  const [detailMutating, setDetailMutating] = useState(false);
+  const [detailBanner, setDetailBanner] = useState<{
+    tone: 'success' | 'warning' | 'danger' | 'info';
+    message: string;
+  } | null>(null);
   const [draftHydrated, setDraftHydrated] = useState(false);
 
   const s = getCitizenStrings(interfaceLang);
@@ -164,6 +176,9 @@ export function CitizenApp({
   draftRef.current = draft;
   const intakeSeqRef = useRef(0);
   const submitInFlightRef = useRef(false);
+  const ticketMutationRef = useRef(false);
+  const selectedTicketRef = useRef<CitizenTicket | null>(selectedTicket);
+  selectedTicketRef.current = selectedTicket;
   const mainRef = useRef<HTMLElement>(null);
 
   // Reset scroll position when switching tabs or compose steps so result/review headers never clip.
@@ -171,7 +186,7 @@ export function CitizenApp({
     if (mainRef.current) {
       mainRef.current.scrollTop = 0;
     }
-  }, [activeTab, composeStep]);
+  }, [activeTab, composeStep, selectedTicket?.grievance_id]);
 
   // Clean up any orphaned temporary audio files left from a prior crash/session.
   useEffect(() => {
@@ -266,7 +281,7 @@ export function CitizenApp({
     setTicketsError(null);
     setTicketsPartialWarning(null);
     try {
-      const ids = savedTicketIds.slice(0, 5);
+      const ids = savedTicketIds.slice(0, 25);
       const settled = await Promise.allSettled(
         ids.map((id) => client.getCitizenTicket(id))
       );
@@ -294,6 +309,194 @@ export function CitizenApp({
       setTicketsLoading(false);
     }
   }, [client, connected, savedTicketIds, s.ticketLoadErrorMsg, s.partialTicketLoadMsg]);
+
+  const upsertTicket = useCallback((updated: CitizenTicket) => {
+    setTickets((prev) => {
+      const idx = prev.findIndex((t) => t.grievance_id === updated.grievance_id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = updated;
+        return next;
+      }
+      return [updated, ...prev];
+    });
+  }, []);
+
+  const refreshSingleTicket = useCallback(
+    async (grievanceId: string): Promise<CitizenTicket | null> => {
+      if (!connected) return null;
+      setDetailRefreshing(true);
+      try {
+        const res = await client.getCitizenTicket(grievanceId);
+        upsertTicket(res.data);
+        if (selectedTicketRef.current?.grievance_id === res.data.grievance_id) {
+          setSelectedTicket(res.data);
+        }
+        return res.data;
+      } catch {
+        return null;
+      } finally {
+        setDetailRefreshing(false);
+      }
+    },
+    [client, connected, upsertTicket]
+  );
+
+  const openTicketById = useCallback(
+    async (grievanceId: string) => {
+      setDetailBanner(null);
+      const cached = tickets.find((t) => t.grievance_id === grievanceId.trim().toUpperCase());
+      if (cached) {
+        setSelectedTicket(cached);
+        setActiveTab('tickets');
+        void refreshSingleTicket(cached.grievance_id);
+        return;
+      }
+      setActiveTab('tickets');
+      const fresh = await refreshSingleTicket(grievanceId);
+      if (fresh) setSelectedTicket(fresh);
+    },
+    [refreshSingleTicket, tickets]
+  );
+
+  const handleManualLookup = useCallback(
+    async (
+      grievanceId: string,
+      accessToken: string
+    ): Promise<{ ok: true; ticket: CitizenTicket } | { ok: false; message: string }> => {
+      try {
+        const res = await client.getCitizenTicket(grievanceId, accessToken);
+        try {
+          await saveTicketToken(origin, res.data.grievance_id, accessToken);
+        } catch {
+          // Even if local save fails, citizen can still inspect the verified ticket.
+        }
+        upsertTicket(res.data);
+        setDetailBanner({ tone: 'success', message: s.lookupSuccessNote });
+        onTicketsChanged?.();
+        return { ok: true, ticket: res.data };
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.status === 401 || err.status === 403) {
+            return { ok: false, message: s.lookupUnauthorizedErr };
+          }
+          if (err.status === 404) {
+            return { ok: false, message: s.lookupNotFoundErr };
+          }
+          if (err.kind === 'offline') {
+            return { ok: false, message: s.offlineMessage };
+          }
+        }
+        return { ok: false, message: s.ticketLoadErrorMsg };
+      }
+    },
+    [
+      client,
+      origin,
+      onTicketsChanged,
+      s.lookupNotFoundErr,
+      s.lookupSuccessNote,
+      s.lookupUnauthorizedErr,
+      s.offlineMessage,
+      s.ticketLoadErrorMsg,
+      upsertTicket,
+    ]
+  );
+
+  const handleConfirmTicket = useCallback(async () => {
+    const current = selectedTicketRef.current;
+    if (!current || ticketMutationRef.current || detailMutating) return;
+    ticketMutationRef.current = true;
+    setDetailMutating(true);
+    setDetailBanner(null);
+    try {
+      const res = await client.confirmCitizenTicket(current.grievance_id);
+      setSelectedTicket(res.data);
+      upsertTicket(res.data);
+      setDetailBanner({ tone: 'success', message: s.detailActionSuccessConfirm });
+      onTicketsChanged?.();
+      void loadSavedTickets();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        await refreshSingleTicket(current.grievance_id);
+        setDetailBanner({ tone: 'warning', message: s.detailActionConflictErr });
+      } else if (err instanceof ApiError && (err.kind === 'timeout' || err.kind === 'network')) {
+        await refreshSingleTicket(current.grievance_id);
+        setDetailBanner({ tone: 'warning', message: s.detailActionAmbiguousErr });
+      } else {
+        setDetailBanner({ tone: 'danger', message: s.detailActionFailedErr });
+      }
+    } finally {
+      ticketMutationRef.current = false;
+      setDetailMutating(false);
+    }
+  }, [
+    client,
+    detailMutating,
+    loadSavedTickets,
+    onTicketsChanged,
+    refreshSingleTicket,
+    s.detailActionAmbiguousErr,
+    s.detailActionConflictErr,
+    s.detailActionFailedErr,
+    s.detailActionSuccessConfirm,
+    upsertTicket,
+  ]);
+
+  const handleDisputeTicket = useCallback(
+    async (reason: string): Promise<boolean> => {
+      const current = selectedTicketRef.current;
+      if (!current || ticketMutationRef.current || detailMutating) return false;
+      ticketMutationRef.current = true;
+      setDetailMutating(true);
+      setDetailBanner(null);
+      try {
+        const res = await client.disputeCitizenTicket(current.grievance_id, reason);
+        setSelectedTicket(res.data);
+        upsertTicket(res.data);
+        setDetailBanner({ tone: 'success', message: s.detailActionSuccessDispute });
+        onTicketsChanged?.();
+        void loadSavedTickets();
+        return true;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          await refreshSingleTicket(current.grievance_id);
+          setDetailBanner({ tone: 'warning', message: s.detailActionConflictErr });
+        } else if (err instanceof ApiError && (err.kind === 'timeout' || err.kind === 'network')) {
+          await refreshSingleTicket(current.grievance_id);
+          setDetailBanner({ tone: 'warning', message: s.detailActionAmbiguousErr });
+        } else {
+          setDetailBanner({ tone: 'danger', message: s.detailActionFailedErr });
+        }
+        return false;
+      } finally {
+        ticketMutationRef.current = false;
+        setDetailMutating(false);
+      }
+    },
+    [
+      client,
+      detailMutating,
+      loadSavedTickets,
+      onTicketsChanged,
+      refreshSingleTicket,
+      s.detailActionAmbiguousErr,
+      s.detailActionConflictErr,
+      s.detailActionFailedErr,
+      s.detailActionSuccessDispute,
+      upsertTicket,
+    ]
+  );
+
+  const handleRemoveLocalTicket = useCallback(async () => {
+    const current = selectedTicketRef.current;
+    if (!current) return;
+    await removeTicketToken(origin, current.grievance_id);
+    setTickets((prev) => prev.filter((t) => t.grievance_id !== current.grievance_id));
+    setSelectedTicket(null);
+    setDetailBanner(null);
+    onTicketsChanged?.();
+  }, [onTicketsChanged, origin]);
 
   useEffect(() => {
     void loadSavedTickets();
@@ -342,27 +545,36 @@ export function CitizenApp({
   // Register Back button behavior for non-home tabs without silently discarding unsent drafts.
   useEffect(() => {
     if (activeTab === 'home' || discardDialogOpen) return;
-    return registerOverlay(`citizen-tab-${activeTab}-${composeStep}`, () => {
-      if (tabRef.current === 'compose') {
-        if (composeStepRef.current === 'result') {
-          setComposeStep('edit');
-          setSubmissionResult(null);
-          setActiveTab('home');
+    return registerOverlay(
+      `citizen-tab-${activeTab}-${composeStep}-${selectedTicket ? 'detail' : 'list'}`,
+      () => {
+        if (tabRef.current === 'tickets' && selectedTicketRef.current) {
+          if (detailMutating) return;
+          setSelectedTicket(null);
+          setDetailBanner(null);
           return;
         }
-        if (composeStepRef.current === 'review') {
-          if (submitting) return;
-          setComposeStep('edit');
-          return;
+        if (tabRef.current === 'compose') {
+          if (composeStepRef.current === 'result') {
+            setComposeStep('edit');
+            setSubmissionResult(null);
+            setActiveTab('home');
+            return;
+          }
+          if (composeStepRef.current === 'review') {
+            if (submitting) return;
+            setComposeStep('edit');
+            return;
+          }
+          if (hasUnsentDraft(draftRef.current)) {
+            setDiscardDialogOpen(true);
+            return;
+          }
         }
-        if (hasUnsentDraft(draftRef.current)) {
-          setDiscardDialogOpen(true);
-          return;
-        }
+        setActiveTab('home');
       }
-      setActiveTab('home');
-    });
-  }, [activeTab, composeStep, discardDialogOpen, submitting]);
+    );
+  }, [activeTab, composeStep, discardDialogOpen, submitting, selectedTicket, detailMutating]);
 
   const handleSelectInterfaceLang = async (next: InterfaceLanguage) => {
     setInterfaceLang(next);
@@ -649,9 +861,18 @@ export function CitizenApp({
 
       {activeTab === 'tickets' && (
         <AppHeader
-          title={s.ticketsTitle}
+          title={selectedTicket ? s.detailTitle : s.ticketsTitle}
           backLabel={s.backLabel}
-          onBack={() => setActiveTab('home')}
+          onBack={() => {
+            if (selectedTicket) {
+              if (!detailMutating) {
+                setSelectedTicket(null);
+                setDetailBanner(null);
+              }
+              return;
+            }
+            setActiveTab('home');
+          }}
         />
       )}
 
@@ -779,23 +1000,30 @@ export function CitizenApp({
                       />
                     )
                   ) : (
-                    tickets.slice(0, 2).map((t) => (
-                      <CitizenComplaintCard
-                        key={t.grievance_id}
-                        grievanceId={t.grievance_id}
-                        summary={t.masked_text || t.raw_text || t.grievance_id}
-                        status={toLifecycleStatus(t.status)}
-                        categoryLabel={t.category}
-                        departmentLabel={t.department_name}
-                        manualReviewLabel={s.manualReviewLabel}
-                        expectedResolutionPrefix={s.expectedResolutionPrefix}
-                        {...(t.due_date
-                          ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
-                          : {})}
-                        {...(t.category === null ? { derivedState: 'triage-hold' as const } : {})}
-                        onPress={() => setActiveTab('tickets')}
-                      />
-                    ))
+                    tickets.slice(0, 2).map((t) => {
+                      const actions = getCitizenAllowedActions(t);
+                      return (
+                        <CitizenComplaintCard
+                          key={t.grievance_id}
+                          grievanceId={t.grievance_id}
+                          summary={t.masked_text || t.raw_text || t.grievance_id}
+                          status={toLifecycleStatus(t.status)}
+                          categoryLabel={actions.isManualReview ? null : t.category}
+                          departmentLabel={actions.isManualReview ? null : t.department_name}
+                          manualReviewLabel={s.manualReviewLabel}
+                          expectedResolutionPrefix={s.expectedResolutionPrefix}
+                          {...(t.due_date
+                            ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
+                            : {})}
+                          {...(actions.isManualReview ? { derivedState: 'triage-hold' as const } : {})}
+                          onPress={() => {
+                            setSelectedTicket(t);
+                            setDetailBanner(null);
+                            setActiveTab('tickets');
+                          }}
+                        />
+                      );
+                    })
                   )}
                 </div>
               )}
@@ -817,11 +1045,12 @@ export function CitizenApp({
             interfaceLang={interfaceLang}
             strings={s}
             onViewTicket={() => {
+              const gid = submissionResult.response.grievance_id;
               setSubmissionResult(null);
               setComposeStep('edit');
               onTicketsChanged?.();
               void loadSavedTickets();
-              setActiveTab('tickets');
+              void openTicketById(gid);
             }}
             onReturnHome={() => {
               setSubmissionResult(null);
@@ -1002,60 +1231,41 @@ export function CitizenApp({
           </div>
         )}
 
-        {/* MY TICKETS (genuine saved tickets only) */}
-        {activeTab === 'tickets' && (
-          <div className="space-y-4">
-            <NotificationBanner tone="info" message={s.ticketsInfoNote} />
+        {/* MY TICKETS & TICKET DETAIL (genuine saved tickets + authenticated manual lookup) */}
+        {activeTab === 'tickets' && selectedTicket && (
+          <TicketDetailScreen
+            ticket={selectedTicket}
+            interfaceLang={interfaceLang}
+            strings={s}
+            connected={connected}
+            refreshing={detailRefreshing}
+            mutating={detailMutating}
+            feedbackBanner={detailBanner}
+            onRefresh={() => void refreshSingleTicket(selectedTicket.grievance_id)}
+            onConfirmResolution={handleConfirmTicket}
+            onDisputeResolution={handleDisputeTicket}
+            onRemoveLocal={() => void handleRemoveLocalTicket()}
+          />
+        )}
 
-            {ticketsLoading ? (
-              <LoadingSkeleton variant="card" count={2} label={s.loadingTickets} />
-            ) : (
-              <div className="space-y-2.5">
-                {(ticketsError || ticketsPartialWarning) && (
-                  <NotificationBanner
-                    tone="warning"
-                    message={ticketsPartialWarning ?? ticketsError ?? s.ticketLoadErrorMsg}
-                    action={
-                      <Button
-                        variant="outline"
-                        onClick={() => void loadSavedTickets()}
-                      >
-                        {s.retryBtn}
-                      </Button>
-                    }
-                  />
-                )}
-                {tickets.length === 0 ? (
-                  !ticketsError && (
-                    <EmptyState
-                      icon={<TicketIcon className="w-6 h-6" />}
-                      title={s.emptyTicketsTitle}
-                      description={s.emptyTicketsDesc}
-                      actionLabel={s.emptyTicketsAction}
-                      onAction={() => handleOpenCompose('text')}
-                    />
-                  )
-                ) : (
-                  tickets.map((t) => (
-                    <CitizenComplaintCard
-                      key={t.grievance_id}
-                      grievanceId={t.grievance_id}
-                      summary={t.masked_text || t.raw_text || t.grievance_id}
-                      status={toLifecycleStatus(t.status)}
-                      categoryLabel={t.category}
-                      departmentLabel={t.department_name}
-                      manualReviewLabel={s.manualReviewLabel}
-                      expectedResolutionPrefix={s.expectedResolutionPrefix}
-                      {...(t.due_date
-                        ? { expectedResolutionDate: formatHumanDate(t.due_date, interfaceLang) }
-                        : {})}
-                      {...(t.category === null ? { derivedState: 'triage-hold' as const } : {})}
-                    />
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+        {activeTab === 'tickets' && !selectedTicket && (
+          <MyTicketsScreen
+            tickets={tickets}
+            loading={ticketsLoading}
+            error={ticketsError}
+            partialWarning={ticketsPartialWarning}
+            connected={connected}
+            interfaceLang={interfaceLang}
+            strings={s}
+            onRefresh={() => void loadSavedTickets()}
+            onSelectTicket={(t) => {
+              setDetailBanner(null);
+              setSelectedTicket(t);
+              void refreshSingleTicket(t.grievance_id);
+            }}
+            onNewComplaint={() => handleOpenCompose('text')}
+            onManualLookup={handleManualLookup}
+          />
         )}
 
         {/* MORE */}

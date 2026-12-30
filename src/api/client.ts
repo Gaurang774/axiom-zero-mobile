@@ -739,6 +739,42 @@ export class AxiomApiClient {
     return this.request<CitizenTicket>(opts);
   }
 
+  confirmCitizenTicket(
+    grievanceId: string,
+    options?: { ticketTokenOverride?: string; timeoutMs?: number }
+  ) {
+    const opts: RequestOptions = {
+      method: 'POST',
+      path: `/api/grievances/${encodeURIComponent(grievanceId.trim().toUpperCase())}/confirm`,
+      auth: 'citizen',
+      grievanceId,
+    };
+    if (options?.ticketTokenOverride !== undefined) {
+      opts.ticketTokenOverride = options.ticketTokenOverride;
+    }
+    if (options?.timeoutMs !== undefined) opts.timeoutMs = options.timeoutMs;
+    return this.request<CitizenTicket>(opts);
+  }
+
+  disputeCitizenTicket(
+    grievanceId: string,
+    reason: string,
+    options?: { ticketTokenOverride?: string; timeoutMs?: number }
+  ) {
+    const opts: RequestOptions = {
+      method: 'POST',
+      path: `/api/grievances/${encodeURIComponent(grievanceId.trim().toUpperCase())}/dispute`,
+      auth: 'citizen',
+      grievanceId,
+      body: { reason: reason.trim() },
+    };
+    if (options?.ticketTokenOverride !== undefined) {
+      opts.ticketTokenOverride = options.ticketTokenOverride;
+    }
+    if (options?.timeoutMs !== undefined) opts.timeoutMs = options.timeoutMs;
+    return this.request<CitizenTicket>(opts);
+  }
+
   parseIntakeText(
     text: string,
     options?: { useIntake?: boolean; signal?: AbortSignal; timeoutMs?: number }

@@ -35,18 +35,18 @@ Status legend: `TODO` | `IN_PROGRESS` | `DONE` | `BLOCKED`
 
 | Task ID | Feature | Web Source | API(s) | Status |
 | --- | --- | --- | --- | --- |
-| C01 | Citizen home | `index.html` | `/api/meta` | TODO |
-| C02 | Language selection (`en`/`mr`/`hi`/`mixed`) | `index.html` | — | TODO |
-| C03 | Text complaint submission | `index.html` | `POST /api/intake`, `POST /api/grievances` | TODO |
-| C04 | Voice complaint submission | `index.html` | `POST /api/intake` (multipart `audio`) | TODO |
-| C05 | Draft review and correction | `index.html` | `POST /api/intake/draft` | TODO |
-| C06 | Location selection (taluka/locality) | `index.html` | — (dynamic from intake/draft) | TODO |
-| C07 | Submission confirmation (`triage_pending` safe) | `index.html` | `POST /api/grievances` | TODO |
-| C08 | Ticket tracking | `index.html` | `GET /api/grievances/{id}` | TODO |
-| C09 | Ticket details and timeline | `index.html` | `GET /api/grievances/{id}` | TODO |
-| C10 | Confirm resolution | `index.html` | `POST /api/grievances/{id}/confirm` | TODO |
-| C11 | Dispute resolution | `index.html` | `POST /api/grievances/{id}/dispute` | TODO |
-| C12 | Ticket history & access recovery | `index.html` + `governance.js` | Keystore + `POST /api/governance/recover` | TODO |
+| C01 | Citizen home | `index.html` | Keystore saved tickets + `GET /api/grievances/{id}` | `DONE` |
+| C02 | Language selection (`en`/`mr`/`hi` UI + independent `en`/`mr`/`hi`/`mixed` complaint) | `index.html` | — | `DONE` |
+| C03 | Text complaint submission (max 2000, explicit confirm) | `index.html` | `POST /api/intake/draft`, `POST /api/grievances` | `DONE` |
+| C04 | Voice complaint submission (native `AxiomAudioPlugin`, audio upload, live Gemini STT) | `index.html` | `POST /api/intake` (multipart `audio`) | `DONE` *(human MR/HI/mixed speech & ≥30s soak pending)* |
+| C05 | Draft review and D-08 correction protection | `index.html` | `POST /api/intake/draft`, `POST /api/grievances` | `DONE` |
+| C06 | Location selection (editable taluka/locality, max 80, user-wins merge) | `index.html` | — (dynamic from intake/draft) | `DONE` |
+| C07 | Submission confirmation (`triage_pending` safe, storage-failure safe) | `index.html` | `POST /api/grievances` | `DONE` |
+| C08 | Ticket tracking (saved history, search, filter chips, manual ID+token lookup) | `index.html` | `GET /api/grievances/{id}` | `DONE` |
+| C09 | Ticket details and backend-only timeline (null `category_id`/`department_id` safe) | `index.html` | `GET /api/grievances/{id}` | `DONE` |
+| C10 | Confirm resolution (strictly via `allowed_citizen_transitions`) | `index.html` | `POST /api/grievances/{id}/confirm` | `DONE` |
+| C11 | Dispute / reopen resolution with reason (`409` & timeout reconciled) | `index.html` | `POST /api/grievances/{id}/dispute` | `DONE` |
+| C12 | Ticket history & access recovery | `index.html` + `governance.js` | Keystore + `POST /api/governance/recover` | `IN_PROGRESS` *(saved history, local removal & API client recovery done; citizen E05 recovery UI deferred to M5 E05)* |
 
 ---
 

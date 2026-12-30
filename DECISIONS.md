@@ -99,5 +99,15 @@
   - When E05 is disabled, omit `Idempotency-Key` / pending-store writes and **never** auto-retry ambiguous timeout/network failures. When E05 is explicitly enabled, persist `{ idempotencyKey, recoveryNonce, payload }` before sending and reuse them on explicit retry.
   - After a confirmed `HTTP 201`, local secure-storage write failures return `storageSaved: false` rather than throwing so the Result screen displays the Ticket ID honestly and never invites a duplicate resubmission.
   - Pin `AppHeader` above a dedicated scrolling `<main className="flex-1 overflow-y-auto">` inside `h-dvh overflow-hidden` so scrolled content never bleeds behind white status-bar icons on Android `EdgeToEdge`.
-- **Status:** Implemented & backend-verified in M3.3 (pending physical-device screenshot run after USB reconnect).
+- **Status:** Implemented & verified on `CPH2661` in M3.3.
+
+## ADR-015: Authoritative Citizen Transitions, Reconciliation & Local-Only Ticket Removal (M3.4)
+- **Decision:**
+  - Drive Confirm and Dispute/Reopen controls **exclusively** from the backend `allowed_citizen_transitions` array (`Closed` enables Confirm, `In Progress` enables Dispute/Reopen). If missing or malformed, fail closed (disable mutations until refreshed).
+  - Treat null `category_id`, `department_id`, `category`, or `department_name` on the tracking serializer (`serialize_citizen_ticket()`) identically to `triage_pending` on the submission serializer so manual-review state is never lost.
+  - Build `Timeline` entries exclusively from verified record fields (`submitted_at`/`submission_date`, `department_name`, `notifications`, `resolved_at`/`resolution_date`, `resolution_text`, `disputed` + `citizen_feedback`).
+  - On `HTTP 409` conflict or ambiguous `timeout`/`network` mutation failure, **reconcile via `GET /api/grievances/{id}`** instead of blindly retrying a mutation.
+  - Provide local-only `Remove from this device` (`removeTicketToken`) with clear warning that backend grievances are never deleted.
+  - Load up to 25 saved citizen tickets in parallel via `Promise.allSettled` (never using officer-only `/api/grievances/history`).
+- **Status:** Implemented & verified on `CPH2661` in M3.4.
 
