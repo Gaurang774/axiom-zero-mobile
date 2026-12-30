@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(AxiomAudioPlugin.class);
         registerPlugin(AxiomCameraPlugin.class);
+        registerPlugin(AxiomCallAudioPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

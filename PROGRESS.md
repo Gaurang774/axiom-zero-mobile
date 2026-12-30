@@ -256,3 +256,5 @@
 - Glass surfaces with unchanged brand colors (ADR-025).
 - Typecheck, 136 tests, unsigned release build, CI leak terms, `npm audit`: `PASS`.
 - `NOT TESTED`: filing a real complaint by voice on the phone, spoken Marathi and Hindi, loudspeaker echo, removing a photo on the phone. See `docs/M7_M8_TEST_REPORT.md` section 5.
+
+- Call screen redesigned like a phone call, with output switching and call sounds (ADR-026): 138 tests `PASS`; Bluetooth, wired and proximity `NOT TESTED`.

@@ -193,6 +193,70 @@ export function PhoneIcon(props: IconProps) {
   );
 }
 
+/** The handset turned down, as on every phone's hang-up button. */
+export function HangUpIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path
+        fill="currentColor"
+        d="M12 9c-3.6 0-6.9 1-9.3 2.900a1.9 1.9 0 0 0-.6 2l.6 2a1.5 1.5 0 0 0 1.8 1l3-.7a1.5 1.5 0 0 0 1.1-1.300l.2-1.700a11.5 11.5 0 0 1 6.4 0l.2 1.700a1.5 1.5 0 0 0 1.1 1.300l3 .7a1.5 1.5 0 0 0 1.8-1l.6-2a1.9 1.9 0 0 0-.6-2C18.9 10 15.6 9 12 9z"
+      />
+    </svg>
+  );
+}
+
+export function MicOffIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9 9v2a3 3 0 0 0 5.1 2.100M15 10.500V6a3 3 0 0 0-5.7-1.300M5 11a7 7 0 0 0 11.5 5.300M19 11a7 7 0 0 1-.6 2.800M12 18v3M8 21h8M3 3l18 18" />
+    </svg>
+  );
+}
+
+export function SpeakerIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.300a8 8 0 0 1 0 11.4" />
+    </svg>
+  );
+}
+
+export function EarpieceIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M10.5 5.500h3M11.5 18.500h1" />
+    </svg>
+  );
+}
+
+export function HeadphonesIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 17v-4a8 8 0 0 1 16 0v4" />
+      <rect x="3" y="14" width="4.5" height="6.5" rx="1.8" />
+      <rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8" />
+    </svg>
+  );
+}
+
+export function BluetoothIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 7.500l10 9L12 21V3l5 4.5-10 9" />
+    </svg>
+  );
+}
+
+export function CaptionsIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M6.5 11h4M13.5 11h4M6.5 15h7M16.5 15h1" />
+    </svg>
+  );
+}
+
 export function TrashIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

@@ -1,3 +1,5 @@
+import { loadCallSounds, startCallAudio, type AudioRoute, type AudioRoutes, type CallAudioSession, type CallSound } from './callAudio';
+
 /**
  * Live voice call with Vaani. Same protocol as the website's `citizen_call.js`: the backend creates the
  * session (persona, tools, API key stay there) and the phone streams audio with a short-lived token.
@@ -6,6 +8,7 @@ export const LIVE_CALL_URL = 'wss://generativelanguage.googleapis.com/v1beta/int
 const INPUT_RATE = 16000;
 const OUTPUT_RATE = 24000;
 const CONNECT_TIMEOUT_MS = 20000;
+const END_SOUND_LIMIT_MS = 2000;
 
 export type CallPhase = 'idle' | 'connecting' | 'live' | 'ended';
 export type CallErrorCode = 'mic_denied' | 'mic_unavailable' | 'session_failed' | 'connection_lost';
@@ -27,6 +30,8 @@ export interface VaaniCallOptions {
   onPhase: (phase: CallPhase) => void;
   onError: (code: CallErrorCode) => void;
   onTranscript: (speaker: CallSpeaker, text: string) => void;
+  /** Outputs the citizen can choose from; never called in a browser. */
+  onRoutes?: (routes: AudioRoutes) => void;
 }
 
 interface LiveEvent {
@@ -105,6 +110,8 @@ export class VaaniCall {
   private userTranscripts = new Set<string>();
   private phase: CallPhase = 'idle';
   private muted = false;
+  private audio: CallAudioSession | null = null;
+  private sounds: Partial<Record<CallSound, AudioBuffer>> = {};
   private ringTimer: ReturnType<typeof setInterval> | null = null;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -115,6 +122,23 @@ export class VaaniCall {
     this.stream?.getAudioTracks().forEach((t) => {
       t.enabled = !muted;
     });
+  }
+
+  async setRoute(route: AudioRoute): Promise<void> {
+    await this.audio?.setRoute(route);
+  }
+
+  /** Returns false when the sound could not be played. */
+  playSound(name: CallSound, onDone?: () => void): boolean {
+    const ctx = this.outputCtx;
+    const buffer = this.sounds[name];
+    if (!ctx || !buffer) return false;
+    const node = ctx.createBufferSource();
+    node.buffer = buffer;
+    node.connect(ctx.destination);
+    if (onDone) node.onended = onDone;
+    node.start();
+    return true;
   }
 
   /** Call from a tap, so Android allows sound to play. */
@@ -146,6 +170,10 @@ export class VaaniCall {
       return;
     }
 
+    this.audio = startCallAudio((routes) => this.opts.onRoutes?.(routes));
+    void loadCallSounds(this.outputCtx).then((sounds) => {
+      this.sounds = sounds;
+    });
     this.startRinging();
     this.connectTimer = setTimeout(() => this.fail('session_failed'), CONNECT_TIMEOUT_MS);
     let session: CallSession;
@@ -213,9 +241,21 @@ export class VaaniCall {
       this.ws = null;
     }
     void this.inputCtx?.close().catch(() => {});
-    void this.outputCtx?.close().catch(() => {});
     this.inputCtx = null;
+
+    // The microphone and connection are already closed; only the hang-up sound is still playing.
+    const { outputCtx, audio } = this;
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      void outputCtx?.close().catch(() => {});
+      audio?.stop();
+    };
+    if (this.playSound('ended', close)) setTimeout(close, END_SOUND_LIMIT_MS);
+    else close();
     this.outputCtx = null;
+    this.audio = null;
   }
 
   private handleMessage(raw: unknown): void {
@@ -232,6 +272,7 @@ export class VaaniCall {
         if (this.phase !== 'connecting') return;
         if (this.connectTimer) clearTimeout(this.connectTimer);
         this.stopRinging();
+        this.playSound('accepted');
         this.setPhase('live');
         this.send({ event_type: 'input', content: [{ type: 'text', text: this.opts.openingText }] });
         this.startMicrophone();

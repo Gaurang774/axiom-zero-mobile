@@ -1,9 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AxiomApiClient } from '../api/client';
 import { openAppSettingsForMic } from '../audio/voiceService';
-import { AppHeader, Button, MicIcon, NotificationBanner, PhoneIcon } from '../components/ui';
+import {
+  AppHeader,
+  BluetoothIcon,
+  BottomSheet,
+  Button,
+  CaptionsIcon,
+  CloseIcon,
+  EarpieceIcon,
+  HangUpIcon,
+  HeadphonesIcon,
+  MicOffIcon,
+  NotificationBanner,
+  PhoneIcon,
+  SpeakerIcon,
+} from '../components/ui';
 import type { CitizenStrings, InterfaceLanguage } from '../i18n/citizen';
 import { registerOverlay } from '../navigation/overlayStack';
+import type { AudioRoute, AudioRoutes } from './callAudio';
+import { CallButton } from './CallButton';
 import { createFileGrievanceTool, createTicketStatusTool, type CallFilingNotice } from './callTools';
 import { VaaniCall, type CallErrorCode, type CallPhase, type CallSpeaker } from './vaaniCall';
 
@@ -17,6 +33,13 @@ function buildOpeningText(lang: InterfaceLanguage): string {
     "To check a complaint saved on this phone, call check_ticket_status with its number and the token 'saved'. This works without asking the caller for a token, so never ask for one.",
   ].join(' ');
 }
+
+const ROUTE_ICONS: Record<AudioRoute, typeof SpeakerIcon> = {
+  earpiece: EarpieceIcon,
+  speaker: SpeakerIcon,
+  wired: HeadphonesIcon,
+  bluetooth: BluetoothIcon,
+};
 
 interface TranscriptTurn {
   speaker: CallSpeaker;
@@ -53,6 +76,10 @@ export function VaaniCallScreen({
   const [seconds, setSeconds] = useState(0);
   const [turns, setTurns] = useState<TranscriptTurn[]>([]);
   const [notices, setNotices] = useState<CallFilingNotice[]>([]);
+  const [audio, setAudio] = useState<AudioRoutes | null>(null);
+  const [audioSheetOpen, setAudioSheetOpen] = useState(false);
+  const [routeFailed, setRouteFailed] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(true);
   const callRef = useRef<VaaniCall | null>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
 
@@ -68,6 +95,7 @@ export function VaaniCallScreen({
     () => ({
       file_grievance: createFileGrievanceTool(client, (notice) => {
         setNotices((prev) => [...prev, notice]);
+        if (notice.kind !== 'uncertain') callRef.current?.playSound('filed');
         onFilingChangedRef.current();
       }),
       check_ticket_status: createTicketStatusTool(client, (id) => savedIdsRef.current.includes(id)),
@@ -113,7 +141,11 @@ export function VaaniCallScreen({
   useEffect(() => {
     const box = transcriptRef.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [turns]);
+  }, [turns, captionsOn]);
+
+  useEffect(() => {
+    if (!active) setAudioSheetOpen(false);
+  }, [active]);
 
   const startCall = () => {
     callRef.current?.end();
@@ -121,12 +153,15 @@ export function VaaniCallScreen({
     setMuted(false);
     setSeconds(0);
     setTurns([]);
+    setAudio(null);
+    setRouteFailed(false);
     const call = new VaaniCall({
       createSession: () => client.createCallSession(),
       openingText: buildOpeningText(interfaceLang),
       tools,
       onPhase: setPhase,
       onError: setError,
+      onRoutes: setAudio,
       onTranscript: (speaker, text) =>
         setTurns((prev) => {
           const last = prev[prev.length - 1];
@@ -143,6 +178,27 @@ export function VaaniCallScreen({
     callRef.current?.setMuted(!muted);
     setMuted(!muted);
   };
+
+  const chooseRoute = async (route: AudioRoute) => {
+    setRouteFailed(false);
+    try {
+      await callRef.current?.setRoute(route);
+      return true;
+    } catch {
+      setRouteFailed(true);
+      return false;
+    }
+  };
+  const routeLabel: Record<AudioRoute, string> = {
+    earpiece: s.callRouteEarpiece,
+    speaker: s.callSpeaker,
+    wired: s.callRouteWired,
+    bluetooth: s.callRouteBluetooth,
+  };
+  const routes = audio?.routes ?? [];
+  const onSpeaker = audio?.current === 'speaker';
+  const quietRoute = (['bluetooth', 'wired', 'earpiece'] as const).find((r) => routes.some((x) => x.route === r));
+  const RouteIcon = ROUTE_ICONS[audio?.current ?? 'earpiece'];
 
   const errorText: Record<CallErrorCode, string> = {
     mic_denied: s.callErrMic,
@@ -169,26 +225,33 @@ export function VaaniCallScreen({
       aria-label={s.callTitle}
       className="fixed inset-0 z-40 ax-backdrop flex flex-col text-[#0f1f30]"
     >
-      <AppHeader title={s.callTitle} backLabel={s.backLabel} onBack={onClose} />
+      <AppHeader
+        title={s.callTitle}
+        subtitle={s.callRole}
+        showLogo
+        {...(active ? {} : { backLabel: s.backLabel, onBack: onClose })}
+      />
 
-      <div className="flex-1 min-h-0 overflow-y-auto w-full max-w-2xl mx-auto px-4 py-5 space-y-4">
-        <section className="ax-glass rounded-[20px] border border-[#dce5ee] px-5 py-7 flex flex-col items-center gap-4 text-center">
-          <div
-            aria-hidden="true"
-            className={[
-              'ax-orb w-32 h-32 rounded-full flex items-center justify-center text-white',
-              phase === 'live' && !muted ? 'ax-orb-live' : '',
-              phase === 'connecting' ? 'ax-orb-ringing' : '',
-            ].join(' ')}
-          >
-            {phase === 'live' ? <MicIcon className="w-11 h-11" /> : <PhoneIcon className="w-11 h-11" />}
+      <div className="flex-1 min-h-0 overflow-y-auto w-full max-w-2xl mx-auto px-4 pt-6 pb-4 flex flex-col gap-4">
+        <section className="flex flex-col items-center text-center shrink-0">
+          <div className="relative w-28 h-28" aria-hidden="true">
+            {(phase === 'connecting' || (phase === 'live' && !muted)) && (
+              <>
+                <span className="ax-ripple" />
+                <span className="ax-ripple ax-ripple-late" />
+              </>
+            )}
+            <div className="ax-orb relative w-full h-full rounded-full flex items-center justify-center text-white text-[46px] font-bold">
+              V
+            </div>
           </div>
-          <p role="status" className="text-[16px] font-semibold leading-[1.45]">
+          <h2 className="mt-4 text-[28px] font-bold leading-[1.25]">Vaani</h2>
+          {(phase === 'live' || (phase === 'ended' && seconds > 0)) && (
+            <p className="tabular text-[17px] font-semibold text-[#1f6b56]">{clock}</p>
+          )}
+          <p role="status" className="mt-0.5 text-[15px] leading-[1.45] text-[#33465a]">
             {status}
           </p>
-          {(phase === 'live' || phase === 'ended') && (
-            <p className="tabular text-[15px] font-semibold text-[#1f6b56]">{clock}</p>
-          )}
         </section>
 
         {error && (
@@ -214,11 +277,15 @@ export function VaaniCallScreen({
               tone="success"
               title={`${s.callFiled}: ${notice.grievanceId}`}
               message={s.callFiledDesc}
-              action={
-                <Button variant="outline" onClick={() => onOpenTicket(notice.grievanceId)}>
-                  {s.callOpenTicket}
-                </Button>
-              }
+              {...(active
+                ? {}
+                : {
+                    action: (
+                      <Button variant="outline" onClick={() => onOpenTicket(notice.grievanceId)}>
+                        {s.callOpenTicket}
+                      </Button>
+                    ),
+                  })}
             />
           ) : (
             <NotificationBanner
@@ -226,19 +293,26 @@ export function VaaniCallScreen({
               tone="warning"
               title={notice.kind === 'uncertain' ? s.callUncertain : `${s.callRecover}: ${notice.grievanceId}`}
               message={notice.kind === 'uncertain' ? s.callUncertainDesc : s.callRecoverDesc}
-              action={
-                <Button variant="outline" onClick={onOpenPending}>
-                  {s.callOpenPending}
-                </Button>
-              }
+              {...(active
+                ? {}
+                : {
+                    action: (
+                      <Button variant="outline" onClick={onOpenPending}>
+                        {s.callOpenPending}
+                      </Button>
+                    ),
+                  })}
             />
           )
         )}
 
-        {turns.length > 0 && (
-          <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2">
-            <h2 className="text-[15px] font-bold">{s.callTranscript}</h2>
-            <div ref={transcriptRef} className="max-h-56 overflow-y-auto space-y-2 text-[14.5px] leading-[1.5]">
+        {captionsOn && (phase === 'live' || turns.length > 0) && (
+          <section
+            aria-label={s.callTranscript}
+            className="ax-glass rounded-[20px] border border-[#dce5ee] p-4 flex-1 min-h-[96px] flex flex-col"
+          >
+            <div ref={transcriptRef} className="flex-1 min-h-0 overflow-y-auto space-y-2 text-[15px] leading-[1.5]">
+              {turns.length === 0 && <p className="text-[#526579]">{s.callCaptionsEmpty}</p>}
               {turns.map((turn, i) => (
                 <p key={i} className="wrap-anywhere">
                   <span className={`font-semibold ${turn.speaker === 'user' ? 'text-[#0f1f30]' : 'text-[#1f6b56]'}`}>
@@ -251,8 +325,8 @@ export function VaaniCallScreen({
           </section>
         )}
 
-        {!active && (
-          <section className="ax-glass rounded-[16px] border border-[#dce5ee] p-4 space-y-2 text-[14px] leading-[1.5] text-[#33465a]">
+        {!active && turns.length === 0 && (
+          <section className="ax-glass rounded-[20px] border border-[#dce5ee] p-4 space-y-2 text-[14px] leading-[1.5] text-[#33465a]">
             <p>{s.callFilesNote}</p>
             <p>{s.callPrivacy}</p>
           </section>
@@ -260,31 +334,109 @@ export function VaaniCallScreen({
         {!connected && !active && <NotificationBanner tone="warning" message={s.callOffline} />}
       </div>
 
-      <div className="ax-glass safe-bottom border-t border-[#dce5ee]">
-        <div className="w-full max-w-2xl mx-auto px-4 py-3 flex gap-3">
+      <div className="ax-glass rounded-t-[28px] border-t border-[#dce5ee] safe-bottom">
+        <div className="w-full max-w-md mx-auto px-3 pt-5 pb-5">
           {active ? (
             <>
-              <Button variant="outline" size="lg" className="flex-1" disabled={phase !== 'live'} aria-pressed={muted} onClick={toggleMute}>
-                {muted ? s.callUnmute : s.callMute}
-              </Button>
-              <Button variant="danger" size="lg" className="flex-1" onClick={() => callRef.current?.end()}>
-                {s.callEnd}
-              </Button>
+              <div className="flex justify-around gap-1">
+                <CallButton
+                  label={muted ? s.callUnmute : s.callMute}
+                  icon={<MicOffIcon className="w-6 h-6" />}
+                  pressed={muted}
+                  disabled={phase !== 'live'}
+                  onClick={toggleMute}
+                />
+                {audio && (
+                  <>
+                    <CallButton
+                      label={s.callSpeaker}
+                      icon={<SpeakerIcon className="w-6 h-6" />}
+                      pressed={onSpeaker}
+                      disabled={!routes.some((x) => x.route === 'speaker') || !quietRoute}
+                      onClick={() => void chooseRoute(onSpeaker && quietRoute ? quietRoute : 'speaker')}
+                    />
+                    <CallButton
+                      label={s.callAudio}
+                      icon={<RouteIcon className="w-6 h-6" />}
+                      hasPopup
+                      onClick={() => {
+                        setRouteFailed(false);
+                        setAudioSheetOpen(true);
+                      }}
+                    />
+                  </>
+                )}
+                <CallButton
+                  label={s.callCaptions}
+                  icon={<CaptionsIcon className="w-6 h-6" />}
+                  pressed={captionsOn}
+                  onClick={() => setCaptionsOn(!captionsOn)}
+                />
+              </div>
+              {routeFailed && !audioSheetOpen && (
+                <p role="alert" className="mt-3 text-center text-[14px] text-[#b42318]">
+                  {s.callRouteFailed}
+                </p>
+              )}
+              <div className="mt-5 flex justify-center">
+                <CallButton
+                  label={s.callEnd}
+                  icon={<HangUpIcon className="w-8 h-8" />}
+                  tone="end"
+                  onClick={() => callRef.current?.end()}
+                />
+              </div>
             </>
           ) : (
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              disabled={!connected}
-              leftIcon={<PhoneIcon className="w-5 h-5" />}
-              onClick={startCall}
-            >
-              {phase === 'ended' ? s.callAgain : s.callStart}
-            </Button>
+            <div className="flex justify-evenly">
+              {phase === 'ended' && (
+                <CallButton label={s.callClose} icon={<CloseIcon className="w-7 h-7" />} tone="large" onClick={onClose} />
+              )}
+              <CallButton
+                label={phase === 'ended' ? s.callAgain : s.callStart}
+                icon={<PhoneIcon className="w-7 h-7" />}
+                tone="start"
+                disabled={!connected}
+                onClick={startCall}
+              />
+            </div>
           )}
         </div>
       </div>
+
+      <BottomSheet open={audioSheetOpen} title={s.callAudio} onClose={() => setAudioSheetOpen(false)}>
+        <div role="radiogroup" aria-label={s.callAudio} className="space-y-3">
+          {routes.map(({ route, name }) => {
+            const Icon = ROUTE_ICONS[route];
+            const selected = route === audio?.current;
+            return (
+              <button
+                key={route}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => void chooseRoute(route).then((ok) => ok && setAudioSheetOpen(false))}
+                className={[
+                  'ax-focus ax-press w-full min-h-[56px] px-4 rounded-[14px] border flex items-center gap-3 text-left font-semibold cursor-pointer',
+                  selected ? 'bg-[#e6f4ee] border-[#1f6b56] text-[#175242]' : 'bg-white/65 border-[#dce5ee]',
+                ].join(' ')}
+              >
+                <Icon className="w-6 h-6 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{name || routeLabel[route]}</span>
+                {selected && <span aria-hidden="true">✓</span>}
+              </button>
+            );
+          })}
+          {!routes.some((x) => x.route === 'bluetooth') && (
+            <p className="text-[14px] leading-[1.5] text-[#526579]">{s.callRouteHint}</p>
+          )}
+          {routeFailed && (
+            <p role="alert" className="text-[14px] text-[#b42318]">
+              {s.callRouteFailed}
+            </p>
+          )}
+        </div>
+      </BottomSheet>
     </div>
   );
 }

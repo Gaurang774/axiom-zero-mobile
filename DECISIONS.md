@@ -204,3 +204,14 @@
 - **Decision:** cards, navigation, sheets and dialogs are translucent with a backdrop blur, over a soft gradient made from the existing emerald and info colors. Brand colors, layout and type are unchanged. Use `ax-backdrop`, `ax-glass`, `ax-glass-strong` (on a scrim) and `ax-glass-dark` from `src/index.css`; do not style glass per component.
 - **Constraint:** an element with `backdrop-filter` becomes the containing block for `position: fixed` children, so sheets and dialogs must not be rendered inside an `ax-glass` element.
 - **Fallback:** solid surfaces when the WebView has no `backdrop-filter`, or when the phone asks for less transparency or more contrast.
+
+## ADR-026: Phone-Style Call Screen and Audio Routing
+- **Decision:**
+  - The Vaani call looks and behaves like a phone call: mute, speaker, output picker (phone, wired, Bluetooth), captions, timer.
+  - `AxiomCallAudioPlugin.java` owns the output. It uses `setCommunicationDevice` on Android 12+ and the older speaker/SCO calls below that. It applies the route again shortly after start, because the WebView chooses its own output when the microphone opens.
+  - Default output is Bluetooth, then wired, then the earpiece. Headphones connected during a call take over.
+  - The screen turns off at the ear (proximity lock) only while the earpiece is in use.
+  - Sounds for answered, complaint filed and call ended play through the call's own audio context, so they use the same output as her voice. A missing sound never affects the call.
+- **Permissions:** `WAKE_LOCK`, and `BLUETOOTH` on Android 11 and older only. Both are granted automatically.
+- **Sounds:** trimmed copies of Pixabay sound effects 522217 (answered), 374228 (complaint filed) and 270349 (ended), in `src/call/sounds/`.
+- **Status:** Implemented on `feat/vaani-call-glass`.

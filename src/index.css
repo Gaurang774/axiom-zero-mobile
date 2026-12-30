@@ -212,7 +212,9 @@ body {
 }
 
 .ax-glass-dark {
-  background: linear-gradient(120deg, rgba(15, 31, 48, 0.96), rgba(15, 31, 48, 0.84));
+  background:
+    radial-gradient(circle at 88% 130%, rgba(31, 107, 86, 0.6) 0, rgba(31, 107, 86, 0) 55%),
+    linear-gradient(120deg, rgba(15, 31, 48, 0.95), rgba(15, 31, 48, 0.78));
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -246,14 +248,23 @@ body {
     inset 0 0 0 1px rgba(255, 255, 255, 0.4),
     0 18px 40px -18px rgba(31, 107, 86, 0.8);
 }
-.ax-orb-live {
-  animation: ax-orb-pulse 2.4s ease-in-out infinite;
+.ax-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(31, 107, 86, 0.28);
+  animation: ax-ripple 2.4s ease-out infinite;
 }
-.ax-orb-ringing {
-  animation: ax-orb-pulse 1.1s ease-in-out infinite;
+.ax-ripple-late {
+  animation-delay: 1.2s;
 }
-@keyframes ax-orb-pulse {
-  50% {
-    transform: scale(1.06);
+@keyframes ax-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
   }
 }

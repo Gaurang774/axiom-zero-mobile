@@ -396,6 +396,17 @@ export interface CitizenStrings {
   callErrSession: string;
   callErrLost: string;
   callOffline: string;
+  callRole: string;
+  callSpeaker: string;
+  callAudio: string;
+  callCaptions: string;
+  callCaptionsEmpty: string;
+  callClose: string;
+  callRouteEarpiece: string;
+  callRouteWired: string;
+  callRouteBluetooth: string;
+  callRouteHint: string;
+  callRouteFailed: string;
   mediaDeleteTitle: string;
   mediaDeleteDesc: string;
   mediaDeleteErr: string;
@@ -800,6 +811,17 @@ const EN: CitizenStrings = {
   callErrSession: 'Vaani could not be reached. Please try again, or type your complaint.',
   callErrLost: 'The call was disconnected.',
   callOffline: 'You need an internet connection to call Vaani.',
+  callRole: 'AI assistant',
+  callSpeaker: 'Speaker',
+  callAudio: 'Audio',
+  callCaptions: 'Captions',
+  callCaptionsEmpty: 'What you both say will appear here.',
+  callClose: 'Close',
+  callRouteEarpiece: 'Phone',
+  callRouteWired: 'Wired headphones',
+  callRouteBluetooth: 'Bluetooth',
+  callRouteHint: 'To use Bluetooth, connect your headphones in the phone’s settings. They will then appear here.',
+  callRouteFailed: 'Could not switch the sound. Please try again.',
   mediaDeleteTitle: 'Remove this from the ticket?',
   mediaDeleteDesc: 'Officers will no longer be able to see it. This cannot be undone.',
   mediaDeleteErr: 'Could not remove this. Please try again.',
@@ -1204,6 +1226,17 @@ const MR: CitizenStrings = {
   callErrSession: 'वाणीशी संपर्क झाला नाही. पुन्हा प्रयत्न करा किंवा तक्रार लिहा.',
   callErrLost: 'कॉल तुटला.',
   callOffline: 'वाणीला कॉल करण्यासाठी इंटरनेट हवे.',
+  callRole: 'AI सहाय्यक',
+  callSpeaker: 'स्पीकर',
+  callAudio: 'ऑडिओ',
+  callCaptions: 'मजकूर',
+  callCaptionsEmpty: 'तुमचे बोलणे येथे दिसेल.',
+  callClose: 'बंद करा',
+  callRouteEarpiece: 'फोन',
+  callRouteWired: 'वायर्ड हेडफोन',
+  callRouteBluetooth: 'ब्लूटूथ',
+  callRouteHint: 'ब्लूटूथ वापरण्यासाठी फोनच्या सेटिंग्जमध्ये हेडफोन जोडा. मग ते येथे दिसतील.',
+  callRouteFailed: 'आवाज बदलता आला नाही. पुन्हा प्रयत्न करा.',
   mediaDeleteTitle: 'हे तक्रारीतून काढायचे?',
   mediaDeleteDesc: 'अधिकाऱ्यांना हे यापुढे दिसणार नाही. ही क्रिया मागे घेता येणार नाही.',
   mediaDeleteErr: 'हे काढता आले नाही. पुन्हा प्रयत्न करा.',
@@ -1608,6 +1641,17 @@ const HI: CitizenStrings = {
   callErrSession: 'वाणी से संपर्क नहीं हो सका। फिर कोशिश करें या शिकायत लिखें।',
   callErrLost: 'कॉल कट गई।',
   callOffline: 'वाणी को कॉल करने के लिए इंटरनेट चाहिए।',
+  callRole: 'AI सहायक',
+  callSpeaker: 'स्पीकर',
+  callAudio: 'ऑडियो',
+  callCaptions: 'टेक्स्ट',
+  callCaptionsEmpty: 'आपकी बातचीत यहाँ दिखेगी।',
+  callClose: 'बंद करें',
+  callRouteEarpiece: 'फ़ोन',
+  callRouteWired: 'वायर्ड हेडफ़ोन',
+  callRouteBluetooth: 'ब्लूटूथ',
+  callRouteHint: 'ब्लूटूथ के लिए फ़ोन की सेटिंग्स में हेडफ़ोन जोड़ें। फिर वे यहाँ दिखेंगे।',
+  callRouteFailed: 'आवाज़ बदली नहीं जा सकी। फिर कोशिश करें।',
   mediaDeleteTitle: 'इसे शिकायत से हटाएं?',
   mediaDeleteDesc: 'अधिकारी इसे अब नहीं देख पाएंगे। इसे वापस नहीं लाया जा सकता।',
   mediaDeleteErr: 'इसे हटाया नहीं जा सका। फिर कोशिश करें।',

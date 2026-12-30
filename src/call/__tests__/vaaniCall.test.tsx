@@ -8,6 +8,8 @@ import * as pendingQueue from '../../citizen/pendingQueue';
 import { getCitizenStrings } from '../../i18n/citizen';
 import { __clearOverlaysForTests, dismissTopOverlay } from '../../navigation/overlayStack';
 import { __resetStorageForTests, listPendingSubmissions } from '../../storage/secureStorage';
+import * as callAudio from '../callAudio';
+import type { AudioRoutes } from '../callAudio';
 import { createFileGrievanceTool, createTicketStatusTool, type CallFilingNotice } from '../callTools';
 import { downsample, toPcm16Base64 } from '../vaaniCall';
 
@@ -74,7 +76,7 @@ class FakeSocket {
   }
 }
 
-const sources: Array<{ start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }> = [];
+const sources: Array<{ buffer: unknown; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }> = [];
 class FakeAudioContext {
   currentTime = 0;
   sampleRate = 48000;
@@ -268,6 +270,63 @@ describe('Call Vaani screen', () => {
     expect(track.stop).toHaveBeenCalled();
     expect(ws.close).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: s.callAgain })).toBeInTheDocument();
+  });
+
+  it('plays a sound when she answers, when a complaint is filed, and when the call ends', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ arrayBuffer: async () => url })));
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeAudioContext {
+        decodeAudioData = async (url: unknown) => url;
+      }
+    );
+    const played = () => sources.filter((n) => n.start.mock.calls.length > 0).map((n) => /(\w+)\.mp3/.exec(String(n.buffer))?.[1]);
+    const client = makeClient();
+    stubRequests(client, async () => created());
+    await openCall(client);
+    const ws = await connect();
+    expect(played()).toEqual(['accepted']);
+    act(() => ws.emit({ event_type: 'function_call', name: 'file_grievance', call_id: 'c1', arguments: { complaint: 'No water' } }));
+    await screen.findByText(`${s.callFiled}: GRV-00901`);
+    expect(played()).toEqual(['accepted', 'filed']);
+    fireEvent.click(screen.getByRole('button', { name: s.callEnd }));
+    expect(track.stop).toHaveBeenCalled();
+    expect(played()).toEqual(['accepted', 'filed', 'ended']);
+  });
+
+  it('switches between phone, speaker and Bluetooth, and releases the audio after the call', async () => {
+    const setRoute = vi.fn(async () => {});
+    const stop = vi.fn();
+    let report: (r: AudioRoutes) => void = () => {};
+    vi.spyOn(callAudio, 'startCallAudio').mockImplementation((onRoutes) => {
+      report = onRoutes;
+      return { setRoute, stop };
+    });
+    const client = makeClient();
+    stubRequests(client, async () => created());
+    await openCall(client);
+    await connect();
+    expect(screen.queryByRole('button', { name: s.callSpeaker })).not.toBeInTheDocument();
+
+    const routes: AudioRoutes['routes'] = [{ route: 'earpiece' }, { route: 'speaker' }];
+    act(() => report({ routes, current: 'earpiece' }));
+    fireEvent.click(screen.getByRole('button', { name: s.callSpeaker }));
+    expect(setRoute).toHaveBeenLastCalledWith('speaker');
+    act(() => report({ routes, current: 'speaker' }));
+    expect(screen.getByRole('button', { name: s.callSpeaker })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: s.callSpeaker }));
+    expect(setRoute).toHaveBeenLastCalledWith('earpiece');
+
+    fireEvent.click(screen.getByRole('button', { name: s.callAudio }));
+    expect(screen.getByText(s.callRouteHint)).toBeInTheDocument();
+    act(() => report({ routes: [...routes, { route: 'bluetooth', name: 'My Buds' }], current: 'speaker' }));
+    fireEvent.click(screen.getByRole('radio', { name: /My Buds/ }));
+    expect(setRoute).toHaveBeenLastCalledWith('bluetooth');
+    await waitFor(() => expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument());
+
+    expect(stop).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: s.callEnd }));
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it('explains a refused microphone without opening a session', async () => {

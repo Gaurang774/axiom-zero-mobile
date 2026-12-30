@@ -102,3 +102,13 @@ Tested against an isolated copy of backend `extensions` (`ea5fdbb`) on port `505
 | Spoken Marathi and Hindi, echo on loudspeaker, long calls | `NOT TESTED` | Needs a person |
 | Remove a saved photo or video | `PASS` | Unit tests only |
 | Glass styling and scrolling on `CPH2661` | `PASS` | Median 16.6 ms, 95th percentile 16.7 ms per frame |
+
+### Call screen redesign (2026-12-31)
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| `npm run typecheck`, `npm test` | `PASS` | 17 files, 138 tests |
+| Live call on `CPH2661`: earpiece by default, speaker on, audio released after hang-up | `PASS` | Read from Android's audio service |
+| Complaint spoken and filed on the phone | `PASS` | Real call by the project owner |
+| Call limit | `BLOCKED` at times | The backend's AI key was on the free tier (20 calls a day) and returned `502` once it was used up |
+| Bluetooth, wired headphones, screen off at the ear, how the sounds are heard | `NOT TESTED` | Needs a person and a headset |
